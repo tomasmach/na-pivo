@@ -8,6 +8,7 @@ import { pickAndPrepareBeerPhoto, type BeerPhotoSource } from '@/data/beerPhotoP
 import { enqueueBeerPhoto, persistBeerPhotoLocally } from '@/data/beerPhotosQueue';
 import { t } from '@/i18n';
 import { nvBack } from '@/newlook/navigation';
+import { savePubRating } from '@/data/pubRatingsSync';
 import { MAX_PUB_TAGS, PUB_NOTE_MAX_LENGTH, PUB_TAGS, selectPubRating, usePubRatingsStore, type PubTag } from '@/stores/pubRatingsStore';
 import { useVycepStore } from '@/stores/vycepStore';
 
@@ -28,7 +29,6 @@ export function PubVerdictSheet() {
   const params = useLocalSearchParams<{ pubKey?: string; name?: string; sub?: string }>();
   const pubKey = params.pubKey ?? '';
   const saved = usePubRatingsStore(selectPubRating(pubKey));
-  const setRating = usePubRatingsStore((st) => st.setRating);
   const [stars, setStars] = useState(saved?.stars ?? 0);
   const [tags, setTags] = useState<PubTag[]>(saved?.tags ?? []);
   const [note, setNote] = useState(saved?.note ?? '');
@@ -71,7 +71,7 @@ export function PubVerdictSheet() {
           label: r.removeConfirm,
           kind: 'danger',
           onPress: () => {
-            setRating(pubKey, { stars: undefined, tags: undefined, note: undefined });
+            savePubRating(pubKey, { stars: undefined, tags: undefined, note: undefined });
             nvBack(router);
             toast({ kind: 'info', title: r.removed, icon: 'trash' });
           },
@@ -82,7 +82,7 @@ export function PubVerdictSheet() {
   const save = () => {
     if (!pubKey || !stars || saving) return;
     setSaving(true);
-    setRating(pubKey, { stars, tags, note, ...(params.name ? { name: params.name } : {}) });
+    savePubRating(pubKey, { stars, tags, note, ...(params.name ? { name: params.name } : {}) });
     if (photoUri) {
       const clientId = generateUuidV4();
       void persistBeerPhotoLocally(photoUri, clientId).then((localUri) =>

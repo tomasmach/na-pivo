@@ -1,27 +1,15 @@
 /**
- * Personal, private pub ratings — the "Stálo to za návrat?" memory.
+ * Personal pub ratings: 1–5 stars, up to three tags and a note, next to the old
+ * private thumb, tag and note that released apps still write.
  *
- * This is local-first: the user marks a pub they have been to with a thumbs up /
- * down, an optional quick memory tag and an optional free-text note in their own
- * words. It is NOT a public review,
- * not aggregated, and not shared — it is just the user's own memory of whether a
- * place was worth coming back to.
+ * The note and thumb stay with the account. Stars count, without the rater's
+ * name, into the public pub ranking. Sync runs outside this store in
+ * pubRatingsSync.ts: `savePubRating` queues the user's edit and
+ * `restorePubRatings` merges the server set through `hydrateRatings`.
  *
- * It DOES sync to the backend now, but stays PRIVATE and per-account: a rating
- * moves to the server only so the SAME anonymous account sees the same ratings
- * across devices / after a reinstall. It is never exposed to other users. The
- * sync is bidirectional and runs entirely outside this store:
- *   - PUSH: pubRatingsSync.ts subscribes to `ratings` and diffs each change into
- *     an upsert/delete on pubRatingsQueue (a persistent best-effort retry queue).
- *   - PULL: restorePubRatings() fetches the server set on launch and calls
- *     `hydrateRatings` to merge it in (last-write-wins by updatedAt).
- * To stop a pull from echoing straight back out as a push, hydrate runs under a
- * module-level suppress flag in pubRatingsSync (see `hydrateRatings`).
- *
- * Ratings are keyed by `pubKey` (the geohash-8 cell), the exact same durable
- * place key the tally store uses for a session, so a rating made here lines up
- * with every evening at that pub. The backend re-derives the same geohash-8
- * cache_key from the lat/lng we send, so the keys line up across the wire.
+ * Ratings are keyed by `pubKey` (the geohash-8 cell), the same place key the
+ * tally store uses for a session; the backend re-derives the same cache_key
+ * from the lat/lng we send.
  */
 
 import { create } from 'zustand';
@@ -80,13 +68,11 @@ interface PubRatingsState {
   clearRating: (pubKey: string) => void;
   /**
    * Merge a batch of server ratings into local state (the PULL side of sync).
-   * Last-write-wins by `updatedAt`: a server entry only overwrites the local one
-   * when its `updatedAt` is strictly newer; local-only ratings are left
-   * untouched (so a freshly-made local rating the server hasn't seen survives).
-   * `removed` lists ratings removed on another device: the local copy goes away
-   * unless it is newer than the removal.
-   * Pure state merge — it does NOT enqueue anything; pubRatingsSync runs it under
-   * the suppress flag so the resulting state change is not echoed back out.
+   * Last-write-wins by `updatedAt`: a server entry overwrites the local one when
+   * it is newer, or as old but different (the server accepted that write last);
+   * local-only ratings are left untouched. `removed` lists ratings removed on
+   * another device: the local copy goes away unless it is newer than the removal.
+   * Pure state merge; it does not enqueue anything.
    */
   hydrateRatings: (
     serverRatings: { pubKey: string; rating: PubRating }[],
@@ -104,6 +90,10 @@ function cleanText(value: string | undefined): string | undefined {
 /** True when a rating carries any signal worth persisting. */
 function hasSignal(rating: Pick<PubRating, 'verdict' | 'tag' | 'note' | 'stars' | 'tags'>): boolean {
   return rating.verdict != null || !!cleanText(rating.tag) || !!cleanText(rating.note) || rating.stars != null || !!rating.tags?.length;
+}
+
+function sameRating(a: PubRating, b: PubRating): boolean {
+  return a.verdict === b.verdict && a.tag === b.tag && a.note === b.note && a.stars === b.stars && String(a.tags ?? '') === String(b.tags ?? '');
 }
 
 export function isPubTag(value: unknown): value is PubTag {
@@ -214,7 +204,8 @@ export const usePubRatingsStore = create<PubRatingsState>()(
           if (local) {
             const localMs = Date.parse(local.updatedAt);
             const serverMs = Date.parse(rating.updatedAt);
-            if (!(Number.isFinite(serverMs) && serverMs > localMs)) continue;
+            if (!Number.isFinite(serverMs) || serverMs < localMs) continue;
+            if (serverMs === localMs && sameRating(local, rating)) continue;
           }
           next[pubKey] = rating;
           changed = true;

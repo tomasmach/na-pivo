@@ -205,13 +205,21 @@ describe('hydrateRatings — last-write-wins merge', () => {
     expect(getPubRating(PUB)?.verdict).toBe('like');
   });
 
-  it('keeps the local rating when timestamps are equal (no strict-newer win)', () => {
+  it('takes the server copy on a tie in time, since the server accepted that write last', () => {
     const stamp = '2026-06-14T12:00:00.000Z';
     usePubRatingsStore.setState({ ratings: { [PUB]: { verdict: 'like', updatedAt: stamp } } });
     usePubRatingsStore.getState().hydrateRatings([
       { pubKey: PUB, rating: { verdict: 'dislike', updatedAt: stamp } },
     ]);
-    expect(getPubRating(PUB)?.verdict).toBe('like');
+    expect(getPubRating(PUB)?.verdict).toBe('dislike');
+  });
+
+  it('does not rewrite the store for an identical copy', () => {
+    const stamp = '2026-06-14T12:00:00.000Z';
+    usePubRatingsStore.setState({ ratings: { [PUB]: { stars: 4, tags: ['noisy'], updatedAt: stamp } } });
+    const before = usePubRatingsStore.getState().ratings;
+    usePubRatingsStore.getState().hydrateRatings([{ pubKey: PUB, rating: { stars: 4, tags: ['noisy'], updatedAt: stamp } }]);
+    expect(usePubRatingsStore.getState().ratings).toBe(before);
   });
 
   it('leaves local-only ratings untouched', () => {
