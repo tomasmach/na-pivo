@@ -240,3 +240,14 @@ describe('selectPubRating', () => {
     expect(selectPubRating(OTHER)(usePubRatingsStore.getState())).toBeUndefined();
   });
 });
+
+describe('pubRatingsStorageSettled', () => {
+  it('settles when stored ratings cannot be read, so a pull is not stuck', async () => {
+    await jest.isolateModulesAsync(async () => {
+      const storage = require('@react-native-async-storage/async-storage');
+      jest.spyOn(storage, 'getItem').mockRejectedValueOnce(new Error('broken storage'));
+      const { pubRatingsStorageSettled } = require('@/stores/pubRatingsStore');
+      await expect(pubRatingsStorageSettled()).resolves.toBeUndefined();
+    });
+  });
+});

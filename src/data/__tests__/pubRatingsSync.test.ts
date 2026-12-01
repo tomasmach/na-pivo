@@ -9,11 +9,11 @@ jest.mock('../pubRatingsClient', () => ({
 
 const enqueueRatingOp: jest.Mock = jest.fn((_item?: unknown) => Promise.resolve(undefined));
 const flushPubRatingsQueue: jest.Mock = jest.fn(() => Promise.resolve(undefined));
-const getQueuedRatingDeletePubKeys: jest.Mock = jest.fn(async () => new Set<string>());
+const getQueuedRatingPubKeys: jest.Mock = jest.fn(async () => new Set<string>());
 jest.mock('../pubRatingsQueue', () => ({
   enqueueRatingOp: (...args: unknown[]) => enqueueRatingOp(...(args as [])),
   flushPubRatingsQueue: () => flushPubRatingsQueue(),
-  getQueuedRatingDeletePubKeys: () => getQueuedRatingDeletePubKeys(),
+  getQueuedRatingPubKeys: () => getQueuedRatingPubKeys(),
 }));
 
 import { clearLocalPubRatings, restorePubRatings, savePubRating } from '../pubRatingsSync';
@@ -41,7 +41,7 @@ function wire(over: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  getQueuedRatingDeletePubKeys.mockResolvedValue(new Set<string>());
+  getQueuedRatingPubKeys.mockResolvedValue(new Set<string>());
   usePubRatingsStore.setState({ ratings: {} });
   useTallyStore.setState({ current: null, history: [] });
 });
@@ -75,6 +75,15 @@ describe('restorePubRatings — pull + merge (LWW)', () => {
     const payload = (enqueueRatingOp.mock.calls[0][0] as { payload: Record<string, unknown> }).payload;
     expect(payload.verdict).toBe('dislike');
     expect('stars' in payload || 'tags' in payload).toBe(false);
+  });
+
+  it('does not replace an edit still waiting in the queue', async () => {
+    usePubRatingsStore.setState({ ratings: { [PUB]: { verdict: 'like', updatedAt: '2026-06-14T18:00:00.000Z' } } });
+    getQueuedRatingPubKeys.mockResolvedValue(new Set([PUB]));
+    fetchRatings.mockResolvedValue({ ratings: [wire({ stars: 4 })], removed: [] });
+    await restorePubRatings();
+    expect(enqueueRatingOp).not.toHaveBeenCalled();
+    expect(usePubRatingsStore.getState().ratings[PUB]?.stars).toBeUndefined();
   });
 
   it('keeps a rating saved while the pull was out', async () => {
@@ -191,7 +200,7 @@ describe('restorePubRatings — pull + merge (LWW)', () => {
   });
 
   it('does not hydrate server ratings with a pending local delete tombstone', async () => {
-    getQueuedRatingDeletePubKeys.mockResolvedValue(new Set([PUB]));
+    getQueuedRatingPubKeys.mockResolvedValue(new Set([PUB]));
     fetchRatings.mockResolvedValue({ ratings: [wire()], removed: [] });
     await restorePubRatings();
     expect(usePubRatingsStore.getState().ratings[PUB]).toBeUndefined();

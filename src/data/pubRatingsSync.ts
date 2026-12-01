@@ -21,12 +21,13 @@ import { decodeGeohash8 } from './geohash';
 import {
   enqueueRatingOp,
   flushPubRatingsQueue,
-  getQueuedRatingDeletePubKeys,
+  getQueuedRatingPubKeys,
   type RatingQueueItem,
 } from './pubRatingsQueue';
 import { fetchRatings, type WireRatingUpsert } from './pubRatingsClient';
 import {
   cleanStars,
+  pubRatingsStorageSettled,
   isPubTag,
   usePubRatingsStore,
   type PubRating,
@@ -38,16 +39,6 @@ import { useTallyStore } from '@/stores/tallyStore';
 /** Wipe this device's pub ratings at an account boundary, unsynced. */
 export function clearLocalPubRatings(): void {
   usePubRatingsStore.setState({ ratings: {} });
-}
-
-function waitForRatingsStorage(): Promise<void> {
-  if (usePubRatingsStore.persist.hasHydrated()) return Promise.resolve();
-  return new Promise((resolve) => {
-    const stop = usePubRatingsStore.persist.onFinishHydration(() => {
-      stop();
-      resolve();
-    });
-  });
 }
 
 /** The user's edit from the rating sheet: save it here and send exactly it. */
@@ -124,32 +115,32 @@ function enqueueDelete(pubKey: string): void {
  *     means "server has nothing here" — we push our local copy, unless the
  *     server lists it in `removed` with a time at or after our copy.
  *   - Server verdict null maps to an ABSENT verdict in the local PubRating shape.
- *   - hydrateRatings does the actual last-write-wins; we run it under
- *     suppressSync so the merged-in entries are not echoed back as upserts.
+ *   - A pub with an edit waiting in the queue when the pull starts or after it,
+ *     or edited while it was out, keeps its local copy and is not re-queued.
+ *   - hydrateRatings does the actual last-write-wins.
  */
 export async function restorePubRatings(signal?: AbortSignal): Promise<boolean> {
-  // Apply queued tombstones before reading, when possible. A delete still pending
-  // skips its server row below so a cleared rating does not reappear.
   const boundary = tourBoundary();
   if (boundary.changing) return false;
-  await waitForRatingsStorage();
+  await pubRatingsStorageSettled();
   const before = usePubRatingsStore.getState().ratings;
+  const held = await getQueuedRatingPubKeys();
   await flushPubRatingsQueue();
   const server = await fetchRatings(signal);
   if (server === null) return false;
-  const pendingDeleteKeys = await getQueuedRatingDeletePubKeys();
+  for (const pubKey of await getQueuedRatingPubKeys()) held.add(pubKey);
   const after = tourBoundary();
   if (after.changing || after.generation !== boundary.generation) return false;
   const now = usePubRatingsStore.getState().ratings;
   for (const pubKey of new Set([...Object.keys(before), ...Object.keys(now)])) {
-    if (now[pubKey] !== before[pubKey]) pendingDeleteKeys.add(pubKey);
+    if (now[pubKey] !== before[pubKey]) held.add(pubKey);
   }
 
   // Map wire → local PubRating, keyed by pubKey (= cache_key).
   const serverByKey = new Map<string, PubRating>();
   const merged: { pubKey: string; rating: PubRating }[] = [];
   for (const wire of server.ratings) {
-    if (pendingDeleteKeys.has(wire.cache_key)) continue;
+    if (held.has(wire.cache_key)) continue;
     const rating: PubRating = { updatedAt: wire.updated_at };
     if (wire.verdict === 'like' || wire.verdict === 'dislike') rating.verdict = wire.verdict;
     if (wire.tag) rating.tag = wire.tag;
@@ -164,7 +155,7 @@ export async function restorePubRatings(signal?: AbortSignal): Promise<boolean> 
   }
 
   const removed = server.removed
-    .filter((wire) => !pendingDeleteKeys.has(wire.cache_key))
+    .filter((wire) => !held.has(wire.cache_key))
     .map((wire) => ({ pubKey: wire.cache_key, updatedAt: wire.updated_at }));
 
   // Merge server → local (LWW), suppressing the push echo for the write. A
@@ -175,7 +166,7 @@ export async function restorePubRatings(signal?: AbortSignal): Promise<boolean> 
   // Push local ratings the server is missing, or where the local copy is newer.
   const localRatings = usePubRatingsStore.getState().ratings;
   for (const [pubKey, local] of Object.entries(localRatings)) {
-    if (pendingDeleteKeys.has(pubKey)) continue;
+    if (held.has(pubKey)) continue;
     const server = serverByKey.get(pubKey);
     if (!server) {
       enqueueUpsert(pubKey, local);

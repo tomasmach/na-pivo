@@ -150,6 +150,14 @@ export function migratePubRatings(persisted: unknown, version: number): PubRatin
   return { ...(base as PubRatingsState), ratings };
 }
 
+let settleStorage: () => void = () => undefined;
+const storageSettled = new Promise<void>((resolve) => (settleStorage = resolve));
+
+/** Resolves once stored ratings are loaded, or failed to load, so a pull never waits forever. */
+export function pubRatingsStorageSettled(): Promise<void> {
+  return storageSettled;
+}
+
 export const usePubRatingsStore = create<PubRatingsState>()(
   persist(
     (set, get) => ({
@@ -230,6 +238,7 @@ export const usePubRatingsStore = create<PubRatingsState>()(
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({ ratings: state.ratings }),
       migrate: migratePubRatings,
+      onRehydrateStorage: () => () => settleStorage(),
     },
   ),
 );
