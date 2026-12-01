@@ -86,6 +86,29 @@ describe('restorePubRatings — pull + merge (LWW)', () => {
     expect(usePubRatingsStore.getState().ratings[PUB]?.stars).toBeUndefined();
   });
 
+  it('takes a newer server copy once the queued edit went out before the GET', async () => {
+    usePubRatingsStore.setState({ ratings: { [PUB]: { verdict: 'like', updatedAt: '2026-06-14T10:00:00.000Z' } } });
+    flushPubRatingsQueue.mockImplementationOnce(async () => {
+      getQueuedRatingPubKeys.mockResolvedValue(new Set<string>());
+    });
+    getQueuedRatingPubKeys.mockResolvedValue(new Set([PUB]));
+    fetchRatings.mockResolvedValue({ ratings: [wire({ verdict: null, stars: 5, updated_at: '2026-06-14T12:00:00.000Z' })], removed: [] });
+    await restorePubRatings();
+    expect(usePubRatingsStore.getState().ratings[PUB]?.stars).toBe(5);
+  });
+
+  it('keeps out a rating made and deleted while the GET was out', async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    fetchRatings.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const pull = restorePubRatings();
+    await new Promise((resolve) => setImmediate(resolve));
+    savePubRating(PUB, { stars: 4 });
+    savePubRating(PUB, { stars: undefined, tags: undefined, note: undefined });
+    answer({ ratings: [wire({ verdict: null, stars: 4 })], removed: [] });
+    await pull;
+    expect(usePubRatingsStore.getState().ratings[PUB]).toBeUndefined();
+  });
+
   it('keeps a rating saved while the pull was out', async () => {
     let answer: (value: unknown) => void = () => undefined;
     fetchRatings.mockReturnValue(new Promise((resolve) => (answer = resolve)));

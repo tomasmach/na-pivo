@@ -41,8 +41,13 @@ export function clearLocalPubRatings(): void {
   usePubRatingsStore.setState({ ratings: {} });
 }
 
+/** Pubs the user saved while a pull was out; that pull keeps their local copy. */
+const editedDuringPull = new Set<string>();
+let pullsInFlight = 0;
+
 /** The user's edit from the rating sheet: save it here and send exactly it. */
 export function savePubRating(pubKey: string, input: PubRatingInput): void {
+  if (pullsInFlight > 0) editedDuringPull.add(pubKey);
   const before = usePubRatingsStore.getState().ratings[pubKey];
   usePubRatingsStore.getState().setRating(pubKey, input);
   const rating = usePubRatingsStore.getState().ratings[pubKey];
@@ -115,26 +120,33 @@ function enqueueDelete(pubKey: string): void {
  *     means "server has nothing here" — we push our local copy, unless the
  *     server lists it in `removed` with a time at or after our copy.
  *   - Server verdict null maps to an ABSENT verdict in the local PubRating shape.
- *   - A pub with an edit waiting in the queue when the pull starts or after it,
- *     or edited while it was out, keeps its local copy and is not re-queued.
+ *   - A pub with an edit still queued right before the GET or after it, or
+ *     saved by the user while the GET was out, keeps its local copy and is not
+ *     re-queued.
  *   - hydrateRatings does the actual last-write-wins.
  */
 export async function restorePubRatings(signal?: AbortSignal): Promise<boolean> {
   const boundary = tourBoundary();
   if (boundary.changing) return false;
   await pubRatingsStorageSettled();
-  const before = usePubRatingsStore.getState().ratings;
-  const held = await getQueuedRatingPubKeys();
   await flushPubRatingsQueue();
+  pullsInFlight += 1;
+  try {
+    return await pullAndMerge(boundary, signal);
+  } finally {
+    pullsInFlight -= 1;
+    if (pullsInFlight === 0) editedDuringPull.clear();
+  }
+}
+
+async function pullAndMerge(boundary: ReturnType<typeof tourBoundary>, signal?: AbortSignal): Promise<boolean> {
+  const held = await getQueuedRatingPubKeys();
   const server = await fetchRatings(signal);
   if (server === null) return false;
   for (const pubKey of await getQueuedRatingPubKeys()) held.add(pubKey);
+  for (const pubKey of editedDuringPull) held.add(pubKey);
   const after = tourBoundary();
   if (after.changing || after.generation !== boundary.generation) return false;
-  const now = usePubRatingsStore.getState().ratings;
-  for (const pubKey of new Set([...Object.keys(before), ...Object.keys(now)])) {
-    if (now[pubKey] !== before[pubKey]) held.add(pubKey);
-  }
 
   // Map wire → local PubRating, keyed by pubKey (= cache_key).
   const serverByKey = new Map<string, PubRating>();
@@ -158,9 +170,8 @@ export async function restorePubRatings(signal?: AbortSignal): Promise<boolean> 
     .filter((wire) => !held.has(wire.cache_key))
     .map((wire) => ({ pubKey: wire.cache_key, updatedAt: wire.updated_at }));
 
-  // Merge server → local (LWW), suppressing the push echo for the write. A
-  // rating removed on another device leaves this one too, so it is not pushed
-  // back below.
+  // Merge server → local (LWW). A rating removed on another device leaves this
+  // one too, so it is not pushed back below.
   usePubRatingsStore.getState().hydrateRatings(merged, removed);
 
   // Push local ratings the server is missing, or where the local copy is newer.
