@@ -20,6 +20,7 @@ const SHEETS = [
   'filtry',
   'kraj',
   'stupen',
+  'mesto',
   'vrstvy',
   'nesedi',
   'opravit-nazev',

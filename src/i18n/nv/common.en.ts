@@ -6,7 +6,7 @@ export const commonEn: Strings['nv']['common'] = {
   tabMapa: 'Map',
   tabVycep: 'Taproom',
   tabStamgast: 'Regular',
-  tabPiva: 'Beers',
+  tabPiva: 'Rankings',
   tabParta: 'Crew',
   close: 'Close',
   stepUp: 'Add',

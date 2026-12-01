@@ -181,7 +181,6 @@ export const stamgastCs = {
   edit: 'Upravit',
   pubSep: ' → ',
   pubVerdictTitle: 'Stálo to za návrat?',
-  pubVerdictPrivate: 'jen pro tebe',
   pubVerdictRowSub: (beers: number, from: string) => `${beers} ${czechPlural(beers, PIVO)} · od ${from}`,
   pubVerdictSheetSub: (day: string, beers: number) => `${day} · ${beers} ${czechPlural(beers, PIVO)}`,
   pubVerdictSave: 'Uložit',

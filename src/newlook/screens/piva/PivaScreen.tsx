@@ -27,35 +27,24 @@ import {
   type BeerSearchItem,
   type BeerStyle,
   type RankedBeer,
+  type RankingOrder,
 } from '@/data/beersClient';
 import { t } from '@/i18n';
 import { useBeerWatchStore } from '@/stores/beerWatchStore';
 
-import { STYLE_FILTERS, fmtCount, fmtDistance, fmtRating, kindLine, lastKnownPosition, styleFilterLabel } from './model';
+import { STYLE_FILTERS, fmtCount, fmtDistance, fmtRating, kindLine, lastKnownPosition, myRating, styleFilterLabel } from './model';
+import { PubList, type PubTab } from './PubRankingList';
+import { KIND_SWITCH_SPACE, KindSwitch, LeadText, RankGhosts, RankRow, RatingHead, type RankingKind } from './RankParts';
+import { useMyRatings } from './useMyRatings';
 import { degreeLabel, regionLabel, useRankingRegion } from './RankingFilterSheets';
 import { useLoad, type Load } from './states';
 import { useEdgeBleed } from '../../duo/paneContext';
 
-const SHADES = [C.yellow, '#F7F7F2B3', '#F7F7F273', '#F7F7F242', '#F7F7F229'];
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
-// Loading stand-ins at the size of what replaces them: ranking rows, the collection's count and taster card, a page of search rows.
-const RANK_ROW_HEIGHT = 77;
-const GHOST_ROWS = [0, 1, 2, 3, 4, 5];
+// Loading stand-ins at the size of what replaces them: the collection's count and taster card, a page of search rows.
 const COLLECTION_HERO_HEIGHT = 79;
 const COLLECTION_TASTER_HEIGHT = 174;
 const SEARCH_GHOST_HEIGHT = 5 * 62 + 8;
-
-/** Share of raters per star, 5★ first, as one bar. */
-export function DistBar({ shares, width = 230 }: { shares: number[]; width?: number }) {
-  const usable = width - 8;
-  return (
-    <View style={[s.row, { width, height: 6, gap: 2, borderRadius: 3, overflow: 'hidden' }]}>
-      {shares.map((x, i) => (
-        <View key={i} style={{ width: Math.max(2, x * usable), height: 6, backgroundColor: SHADES[i] }} />
-      ))}
-    </View>
-  );
-}
 
 export function openBeer(router: ReturnType<typeof useRouter>, productKey: string, replace = false) {
   const href = { pathname: '/nv/pivo/[id]' as const, params: { id: productKey } };
@@ -63,82 +52,7 @@ export function openBeer(router: ReturnType<typeof useRouter>, productKey: strin
   else router.push(href);
 }
 
-function RankRow({
-  b,
-  bottom,
-  onPress,
-  early,
-  inRegion,
-  selected,
-}: {
-  b: RankedBeer;
-  bottom?: boolean;
-  onPress: () => void;
-  early?: boolean;
-  inRegion?: boolean;
-  /** Open beside the list on the iPhone Duo, like a selected row in a split view. */
-  selected?: boolean;
-}) {
-  const p = t.nv.piva;
-  const sub = inRegion
-    ? [b.brandName, b.drunkTotal ? p.drunkInRegion(b.drunkTotal) : ''].filter(Boolean).join(' · ')
-    : bottom && b.topTag
-      ? p.mostOften(p.rating.tags[b.topTag])
-      : [b.brandName, kindLine(b.styles, b.degree)].filter(Boolean).join(' · ');
-  return (
-    <Press
-      onPress={onPress}
-      accessibilityState={selected ? { selected: true } : undefined}
-      style={[
-        s.row,
-        { paddingVertical: 12, gap: 12, borderBottomWidth: 1, borderBottomColor: C.hairline },
-        selected && { backgroundColor: C.yellowSoft, marginHorizontal: -12, paddingHorizontal: 12, borderRadius: 16, borderBottomColor: 'transparent' },
-      ]}
-    >
-      <View style={{ width: 34, alignItems: 'center', gap: 2 }}>
-        <D s={34} c={b.position === 1 && !bottom ? C.yellow : C.muted} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-          {String(b.position)}
-        </D>
-        {early ? (
-          <T s={11} w={700} c={C.muted}>
-            {p.rankNew}
-          </T>
-        ) : b.move ? (
-          <View style={[s.row, { gap: 1 }]}>
-            <Icon name={b.move > 0 ? 'arrow-up' : 'arrow-down'} size={11} color={b.move > 0 ? C.yellow : C.muted} />
-            <T s={11} w={700} c={b.move > 0 ? C.yellow : C.muted}>
-              {String(Math.abs(b.move))}
-            </T>
-          </View>
-        ) : (
-          <T s={11} w={700} c={C.muted}>
-            {NO_VALUE}
-          </T>
-        )}
-      </View>
-      <View style={[s.fill, { gap: 6 }]}>
-        <T s={16} w={700} numberOfLines={1}>
-          {b.name}
-        </T>
-        <T s={12} w={500} c={C.muted} numberOfLines={1}>
-          {sub}
-        </T>
-        <DistBar shares={b.stars} />
-      </View>
-      <View style={{ alignItems: 'flex-end', gap: 1 }}>
-        <D s={30}>{b.ratingAvg !== null ? fmtRating(b.ratingAvg) : NO_VALUE}</D>
-        <View style={[s.row, { gap: 3 }]}>
-          <Icon name="users" size={11} color={C.muted} />
-          <T s={11} w={600} c={C.muted}>
-            {fmtCount(b.ratingCount)}
-          </T>
-        </View>
-      </View>
-    </Press>
-  );
-}
-
-function useRanking(order: 'best' | 'bottom', style: BeerStyle | null, degree: BeerDegree | null, region: CzRegion | null, enabled: boolean) {
+function useRanking(order: RankingOrder, style: BeerStyle | null, degree: BeerDegree | null, region: CzRegion | null, enabled: boolean) {
   return useLoad<BeerRankingPage>(`${order}:${style ?? ''}:${degree ?? ''}:${region ?? ''}`, (signal) => fetchBeerRanking({ order, style, degree, region }, signal), enabled, 'beer-ranking');
 }
 
@@ -166,20 +80,28 @@ function useCollection() {
   };
 }
 
-type PivaTab = 'best' | 'bottom' | 'mine';
+type PivaTab = 'best' | 'drunk' | 'mine';
 
+/** The Žebříčky tab: the beer and the pub rankings, switched by the floating pill above the tab bar. */
 export function PivaScreen() {
-  const [tab, setTab] = useState<PivaTab>('best');
+  const [kind, setKind] = useState<RankingKind>('beers');
+  const [beerTab, setBeerTab] = useState<PivaTab>('best');
+  const [pubTab, setPubTab] = useState<PubTab>('best');
   const { book } = useBook();
   const duo = useIsDuo();
+  const switcher = <KindSwitch kind={kind} onKind={setKind} />;
   // The open Duo keeps your collection in the right half, so the left half switches only the rankings.
-  if (book) return <BookTab tab="piva" left={<PivaList tab={tab === 'mine' ? 'best' : tab} onTab={setTab} />} right={<PivaList tab="mine" />} />;
+  if (kind === 'pubs') {
+    const left = <PubList tab={book && pubTab === 'mine' ? 'best' : pubTab} onTab={setPubTab} switcher={switcher} />;
+    return <BookTab tab="piva" left={left} right={book || duo ? <PubList tab="mine" /> : undefined} />;
+  }
+  const left = <PivaList tab={book && beerTab === 'mine' ? 'best' : beerTab} onTab={setBeerTab} switcher={switcher} />;
   // Folded the collection half waits hidden, so unfolding finds it where it was.
-  return <BookTab tab="piva" left={<PivaList tab={tab} onTab={setTab} />} right={duo ? <PivaList tab="mine" /> : undefined} />;
+  return <BookTab tab="piva" left={left} right={book || duo ? <PivaList tab="mine" /> : undefined} />;
 }
 
 /** The rankings and your collection. Without `onTab` it is the collection in the right half of the open Duo. */
-function PivaList({ tab, onTab }: { tab: PivaTab; onTab?: (tab: PivaTab) => void }) {
+function PivaList({ tab, onTab, switcher }: { tab: PivaTab; onTab?: (tab: PivaTab) => void; switcher?: React.ReactNode }) {
   const router = useNvRouter();
   const insets = useSafeAreaInsets();
   const tabSpace = useTabBarSpace();
@@ -191,8 +113,11 @@ function PivaList({ tab, onTab }: { tab: PivaTab; onTab?: (tab: PivaTab) => void
   const [style, setStyle] = useState<BeerStyle | null>(null);
   const region = useRankingRegion((st) => st.region);
   const degree = useRankingRegion((st) => st.degree);
-  const ranking = useRanking(tab === 'bottom' ? 'bottom' : 'best', style, degree, region, tab !== 'mine');
+  const sort = useRankingRegion((st) => st.order);
+  const order: RankingOrder = tab === 'drunk' ? 'drunk' : sort;
+  const ranking = useRanking(order, style, degree, region, tab !== 'mine');
   const collection = useCollection();
+  const myRatings = useMyRatings();
   const watchedCount = useBeerWatchStore((st) => st.watches.length);
   const watchesLoaded = useBeerWatchStore((st) => st.loaded);
   useEffect(() => {
@@ -200,9 +125,51 @@ function PivaList({ tab, onTab }: { tab: PivaTab; onTab?: (tab: PivaTab) => void
   }, [watchesLoaded]);
 
   const page = ranking.state.status === 'ready' ? ranking.state.data : null;
-  const early = page?.early === true && tab === 'best';
+  const best = tab === 'best' && order === 'best';
+  const early = page?.early === true && best;
   const unrated = collection.state.status === 'ready' ? collection.state.data.unrated : [];
   const onScroll = useTabHeaderScroll(collectionHalf ? 'piva-sbirka' : 'piva');
+
+  const row = (b: RankedBeer) => {
+    const common = {
+      position: b.position,
+      title: b.name,
+      known: myRating(myRatings, b.name) !== null,
+      selected: openPage?.route === 'pivo' && openPage.params.id === b.productKey,
+      onPress: () => openBeer(router, b.productKey),
+    };
+    if (tab === 'drunk') {
+      const drunk = region ? b.drunkTotal : b.drunkWeek;
+      return (
+        <RankRow
+          key={b.productKey}
+          {...common}
+          move={region ? undefined : b.move}
+          sub={[b.brandName, kindLine(b.styles, b.degree)].filter(Boolean).join(' · ')}
+          score={fmtCount(drunk)}
+          unit={p.unitBeers(drunk)}
+        />
+      );
+    }
+    const sub = region
+      ? [b.brandName, b.drunkTotal ? p.drunkInRegion(b.drunkTotal) : ''].filter(Boolean).join(' · ')
+      : order === 'bottom' && b.topTag
+        ? p.mostOften(p.rating.tags[b.topTag])
+        : [b.brandName, kindLine(b.styles, b.degree)].filter(Boolean).join(' · ');
+    return (
+      <RankRow
+        key={b.productKey}
+        {...common}
+        lead={order === 'best'}
+        move={b.move}
+        early={early && !region}
+        sub={sub}
+        stars={b.stars}
+        score={b.ratingAvg !== null ? fmtRating(b.ratingAvg) : NO_VALUE}
+        raters={b.ratingCount}
+      />
+    );
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
@@ -210,7 +177,7 @@ function PivaList({ tab, onTab }: { tab: PivaTab; onTab?: (tab: PivaTab) => void
         onScroll={onScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: SCREEN_X, gap: 16, paddingBottom: tabSpace + 30 }}
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: SCREEN_X, gap: 16, paddingBottom: tabSpace + 30 + (switcher ? KIND_SWITCH_SPACE : 0) }}
       >
         {collectionHalf ? (
           <TabHeader tab="piva-sbirka" title={p.tabs.mine} />
@@ -223,7 +190,7 @@ function PivaList({ tab, onTab }: { tab: PivaTab; onTab?: (tab: PivaTab) => void
               height={38}
               options={[
                 { key: 'best', label: p.tabs.best },
-                { key: 'bottom', label: p.tabs.bottom },
+                { key: 'drunk', label: p.tabs.drunk },
                 ...(book ? [] : [{ key: 'mine' as const, label: p.tabs.mine }]),
               ]}
               value={tab}
@@ -240,46 +207,15 @@ function PivaList({ tab, onTab }: { tab: PivaTab; onTab?: (tab: PivaTab) => void
                 <Chip key={f ?? 'all'} label={styleFilterLabel(f)} active={style === f} plain onPress={() => setStyle(f)} />
               ))}
             </ScrollView>
-            {page?.items.length ? (
-              <View style={[s.row, { gap: 6, marginTop: -4 }]}>
-                <T s={12} w={500} c={C.muted}>
-                  {p.legendLead}
-                </T>
-                <T s={12} w={700} c={C.text2}>
-                  {p.legendTop}
-                </T>
-                <View style={[s.row, { gap: 2 }]}>
-                  {SHADES.map((c) => (
-                    <View key={c} style={{ width: 12, height: 6, borderRadius: 1, backgroundColor: c }} />
-                  ))}
-                </View>
-                <T s={12} w={700} c={C.text2}>
-                  {p.legendBottom}
-                </T>
-              </View>
-            ) : null}
+            {tab === 'drunk' ? <LeadText>{region ? p.drunkLeadRegion : p.drunkLead}</LeadText> : page?.items.length ? <RatingHead /> : null}
             {ranking.state.status === 'loading' ? (
-              <View>
-                {GHOST_ROWS.map((i) => (
-                  <Ghost key={i} height={RANK_ROW_HEIGHT - 8} radius={16} style={{ marginVertical: 4 }} />
-                ))}
-              </View>
+              <RankGhosts />
             ) : ranking.state.status === 'error' ? (
               <StatusCard text={p.rankingFailed} action={p.retry} onAction={ranking.retry} />
             ) : page && page.items.length ? (
-              <Animated.View entering={fadeIn}>
-                {page.items.map((b) => (
-                  <RankRow
-                    key={b.productKey}
-                    b={b}
-                    bottom={tab === 'bottom'}
-                    early={early && !region}
-                    inRegion={!!region}
-                    selected={openPage?.route === 'pivo' && openPage.params.id === b.productKey}
-                    onPress={() => openBeer(router, b.productKey)}
-                  />
-                ))}
-              </Animated.View>
+              <Animated.View entering={fadeIn}>{page.items.map(row)}</Animated.View>
+            ) : tab === 'drunk' ? (
+              <StatusCard text={p.drunkEmpty} />
             ) : (
               <StatusCard
                 text={region ? p.regionEmpty : p.rankingEmpty}
@@ -288,7 +224,7 @@ function PivaList({ tab, onTab }: { tab: PivaTab; onTab?: (tab: PivaTab) => void
                 onAction={() => router.push('/nv/hledat-pivo')}
               />
             )}
-            {tab === 'best' && (early || (page && !page.items.length)) && unrated.length ? (
+            {best && (early || (page && !page.items.length)) && unrated.length ? (
               <>
                 <View style={[s.row, { justifyContent: 'space-between' }]}>
                   <T s={17} w={700}>
@@ -336,7 +272,8 @@ function PivaList({ tab, onTab }: { tab: PivaTab; onTab?: (tab: PivaTab) => void
         )}
       </Animated.ScrollView>
       <TopFade />
-      <BottomFade height={tabSpace + 40} tabBar />
+      <BottomFade height={tabSpace + 40 + (switcher ? KIND_SWITCH_SPACE : 0)} tabBar />
+      {switcher}
     </View>
   );
 }

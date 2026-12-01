@@ -199,7 +199,6 @@ export const kompasCs = {
   regularsNeedsProfileSub: 'Potřebuješ veřejný profil s přezdívkou.',
   rating: (value: string, count: string) => `${value} z ${count} hodnocení`,
   visits: (count: number, date: string) => `Navštíveno ${count}× · naposledy ${date}`,
-  onlyForYou: 'Jen pro tebe',
   showOnCompass: 'Ukázat v kompasu',
   pubLoading: 'Načítám hospodu…',
   pubMissingTitle: 'Tuhle hospodu neznám.',

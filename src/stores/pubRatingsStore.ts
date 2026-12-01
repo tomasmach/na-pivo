@@ -34,14 +34,24 @@ export const PUB_NOTE_MAX_LENGTH = 280;
 /** The personal verdict on a pub. */
 export type PubVerdict = 'like' | 'dislike';
 
+/** What a pub can be tagged with when rated with stars. */
+export const PUB_TAGS = ['well_poured', 'fast_service', 'seating', 'noisy', 'slow_service', 'overpriced', 'regulars', 'never_again'] as const;
+export type PubTag = (typeof PUB_TAGS)[number];
+export const MAX_PUB_TAGS = 3;
+
 /** A single private rating of one pub. */
 export interface PubRating {
   /** Thumbs up / down. Optional so a user can leave only a tag or a note. */
   verdict?: PubVerdict;
-  /** A quick preset tag value — one of `cs.myBeers.notePresets`, mutually exclusive. */
+  /** A quick preset tag value from the old thumbs sheet, kept for released apps. */
   tag?: string;
   /** A free-text note in the user's own words. */
   note?: string;
+  /** 1–5 stars; these count, without the name of who gave them, into the pub ranking. */
+  stars?: number;
+  tags?: PubTag[];
+  /** The pub's name as the rater saw it, for lists of rated pubs. */
+  name?: string;
   /** ISO-8601 timestamp of the last change. */
   updatedAt: string;
 }
@@ -51,6 +61,9 @@ export interface PubRatingInput {
   verdict?: PubVerdict;
   tag?: string;
   note?: string;
+  stars?: number;
+  tags?: PubTag[];
+  name?: string;
 }
 
 interface PubRatingsState {
@@ -89,8 +102,23 @@ function cleanText(value: string | undefined): string | undefined {
 }
 
 /** True when a rating carries any signal worth persisting. */
-function hasSignal(rating: Pick<PubRating, 'verdict' | 'tag' | 'note'>): boolean {
-  return rating.verdict != null || !!cleanText(rating.tag) || !!cleanText(rating.note);
+function hasSignal(rating: Pick<PubRating, 'verdict' | 'tag' | 'note' | 'stars' | 'tags'>): boolean {
+  return rating.verdict != null || !!cleanText(rating.tag) || !!cleanText(rating.note) || rating.stars != null || !!rating.tags?.length;
+}
+
+export function isPubTag(value: unknown): value is PubTag {
+  return typeof value === 'string' && (PUB_TAGS as readonly string[]).includes(value);
+}
+
+/** Whole stars 1–5, or undefined for anything else. */
+export function cleanStars(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 5 ? value : undefined;
+}
+
+function cleanTags(value: unknown): PubTag[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const tags = [...new Set(value.filter(isPubTag))].slice(0, MAX_PUB_TAGS);
+  return tags.length ? tags : undefined;
 }
 
 /**
@@ -140,13 +168,17 @@ export const usePubRatingsStore = create<PubRatingsState>()(
             verdict: 'verdict' in input ? input.verdict : prev?.verdict,
             tag: 'tag' in input ? input.tag : prev?.tag,
             note: 'note' in input ? input.note : prev?.note,
+            stars: cleanStars('stars' in input ? input.stars : prev?.stars),
+            tags: cleanTags('tags' in input ? input.tags : prev?.tags),
+            name: cleanText('name' in input ? input.name : prev?.name),
             updatedAt: new Date().toISOString(),
           };
           if (merged.verdict == null) delete merged.verdict;
           merged.tag = cleanText(merged.tag);
           merged.note = cleanText(merged.note);
-          if (merged.tag == null) delete merged.tag;
-          if (merged.note == null) delete merged.note;
+          for (const key of ['tag', 'note', 'stars', 'tags', 'name'] as const) {
+            if (merged[key] == null) delete merged[key];
+          }
 
           if (!hasSignal(merged)) {
             // Nothing left to remember → drop the entry.

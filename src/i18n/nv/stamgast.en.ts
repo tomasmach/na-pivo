@@ -168,7 +168,6 @@ export const stamgastEn: typeof stamgastCs = {
   edit: 'Edit',
   pubSep: ' → ',
   pubVerdictTitle: 'Worth coming back?',
-  pubVerdictPrivate: 'only for you',
   pubVerdictRowSub: (beers: number, from: string) => `${beers} ${englishPlural(beers, BEER)} · from ${from}`,
   pubVerdictSheetSub: (day: string, beers: number) => `${day} · ${beers} ${englishPlural(beers, BEER)}`,
   pubVerdictSave: 'Save',

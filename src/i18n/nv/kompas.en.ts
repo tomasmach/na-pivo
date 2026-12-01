@@ -185,7 +185,6 @@ export const kompasEn: Strings['nv']['kompas'] = {
   regularsNeedsProfileSub: 'You need a public profile with a nickname.',
   rating: (value, count) => `${value} from ${count} ratings`,
   visits: (count, date) => `Visited ${count}× · last on ${date}`,
-  onlyForYou: 'Only for you',
   showOnCompass: 'Show on compass',
   pubLoading: 'Loading the pub…',
   pubMissingTitle: "I don't know this pub.",

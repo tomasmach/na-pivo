@@ -34,6 +34,8 @@ import {
 } from './pubRatingsQueue';
 import { fetchRatings, type WireRatingUpsert } from './pubRatingsClient';
 import {
+  cleanStars,
+  isPubTag,
   usePubRatingsStore,
   type PubRating,
 } from '@/stores/pubRatingsStore';
@@ -71,12 +73,14 @@ function pubNameForKey(pubKey: string): string {
 function buildUpsertPayload(pubKey: string, rating: PubRating): WireRatingUpsert {
   const { lat, lng } = decodeGeohash8(pubKey);
   return {
-    name: pubNameForKey(pubKey),
+    name: rating.name || pubNameForKey(pubKey),
     lat,
     lng,
     verdict: rating.verdict ?? null,
     tag: rating.tag ?? null,
     note: rating.note ?? null,
+    stars: rating.stars ?? null,
+    tags: rating.tags ?? [],
     updated_at: rating.updatedAt,
   };
 }
@@ -91,6 +95,8 @@ function buildDeletePayload(pubKey: string): WireRatingUpsert {
     verdict: null,
     tag: null,
     note: null,
+    stars: null,
+    tags: [],
     updated_at: new Date().toISOString(),
   };
 }
@@ -171,6 +177,11 @@ export async function restorePubRatings(signal?: AbortSignal): Promise<boolean> 
     if (wire.verdict === 'like' || wire.verdict === 'dislike') rating.verdict = wire.verdict;
     if (wire.tag) rating.tag = wire.tag;
     if (wire.note) rating.note = wire.note;
+    const stars = cleanStars(wire.stars);
+    if (stars) rating.stars = stars;
+    const tags = Array.isArray(wire.tags) ? wire.tags.filter(isPubTag) : [];
+    if (tags.length) rating.tags = tags;
+    if (wire.name) rating.name = wire.name;
     serverByKey.set(wire.cache_key, rating);
     merged.push({ pubKey: wire.cache_key, rating });
   }
