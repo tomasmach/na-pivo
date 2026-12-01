@@ -16,7 +16,7 @@ import { normalizeBeerName } from '@/data/communityHours';
 import { trackUiInteraction } from '@/data/uxTelemetry';
 import { isContextPubKey, normalizeDrinkType } from '@/drinks/drinkTypes';
 import { useNowTick } from '@/friends/useNowTick';
-import { beerCountLabel, formatVolume, t } from '@/i18n';
+import { beerCountLabel, t } from '@/i18n';
 import { useHomeTransitStore } from '@/stores/homeTransitStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import {
@@ -261,12 +261,20 @@ function SittingLabel({ name, done = false }: { name: string; done?: boolean }) 
   );
 }
 
-function lastBeerOf(session: TallySession | null): TallyDrink | undefined {
-  const drinks = session?.drinks ?? [];
-  for (let i = drinks.length - 1; i >= 0; i--) {
-    if (normalizeDrinkType(drinks[i].drinkType) === 'beer') return drinks[i];
+function latestBeer(sittings: readonly TallySession[]) {
+  let latest: { drink: TallyDrink; sitting: TallySession; ms: number } | undefined;
+  for (const sitting of sittings) {
+    for (const drink of sitting.drinks) {
+      const ms = Date.parse(drink.at);
+      if (normalizeDrinkType(drink.drinkType) !== 'beer' || !Number.isFinite(ms)) continue;
+      if (!latest || ms >= latest.ms) latest = { drink, sitting, ms };
+    }
   }
-  return undefined;
+  return latest;
+}
+
+function lastBeerOf(session: TallySession | null): TallyDrink | undefined {
+  return session ? latestBeer([session])?.drink : undefined;
 }
 
 function TourTab({ tabSpace }: { tabSpace: number }) {
@@ -479,11 +487,14 @@ function CounterView() {
   // A direct log gives its own impact; a second buzz from the button would double it.
   const logsDirectly = !!place && !resumable && !!repeat;
   const ctaLabel = !place || (!repeat && !resumable) ? copy.logBeer : resumable ? t.counter.resumeEvening : copy.oneMore;
+  const nightLast = lastBeer ? null : latestBeer(night);
   const ctaSub = resumable
     ? t.counter.resumeSub(beerCountLabel(sessionCount(resumable)))
     : lastBeer
-      ? [lastBeer.beerName, lastBeer.volumeMl ? formatVolume(lastBeer.volumeMl) : null].filter(Boolean).join(' · ')
-      : undefined;
+      ? [lastBeer.beerName, copy.lastBeerAt(formatClock(new Date(lastBeer.at)))].join(' · ')
+      : nightLast
+        ? copy.lastBeerElsewhere(formatClock(new Date(nightLast.drink.at)), sittingName(nightLast.sitting))
+        : undefined;
 
   return (
     <View style={{ flex: 1 }}>

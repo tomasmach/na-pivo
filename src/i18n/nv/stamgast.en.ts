@@ -49,6 +49,8 @@ export const stamgastEn: typeof stamgastCs = {
   rate: 'Rate',
   oneMore: 'One more',
   logBeer: 'Log beer',
+  lastBeerAt: (time: string) => `last at ${time}`,
+  lastBeerElsewhere: (time: string, place: string) => `Last one at ${time} · ${place}`,
   logOther: { vino: 'Log wine', nealko: 'Log soft drink', panak: 'Log shot' },
   draft: 'draught',
 

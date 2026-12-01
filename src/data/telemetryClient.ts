@@ -85,6 +85,7 @@ const CONTEXT_KEYS = new Set([
   'delivery_state',
   'return_days',
   'had_active_session',
+  'backdated',
   'retryable',
   'distance_m',
   'duration_ms',

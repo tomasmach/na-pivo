@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatClock } from '@/counter/useAlcoholEstimate';
 import { t } from '@/i18n';
 import type { TallySession } from '@/stores/tallyStore';
 
@@ -191,5 +192,22 @@ it('does not call an evening closed for inactivity finished', async () => {
   });
   expect(texts(renderer)).toContain('Lokál Dlouhá');
   expect(texts(renderer)).not.toContain(t.nv.stamgast.sittingDone);
+  await act(async () => renderer.unmount());
+});
+
+it('names and times the latest beer even when an earlier one was added afterwards', async () => {
+  const latest = drink('p1', 5);
+  const backdated = { ...drink('k1', 30), beerName: 'Kozel 11°' };
+  useTallyStore.setState({ current: { ...session, drinks: [latest, backdated] }, history: [] });
+  useCounterNudges.getState().set({ newBeer: null, stickerFor: null, tourBanner: null });
+
+  let renderer: any;
+  await act(async () => {
+    renderer = TestRenderer.create(<StamgastScreen />);
+  });
+  const cta = renderer.root.find((n: any) => n.props.testID === 'counter-primary' && typeof n.props.accessibilityLabel === 'string');
+  expect(cta.props.accessibilityLabel).toBe(
+    `${t.nv.stamgast.oneMore}, Pilsner Urquell 12° · ${t.nv.stamgast.lastBeerAt(formatClock(new Date(latest.at)))}`,
+  );
   await act(async () => renderer.unmount());
 });
