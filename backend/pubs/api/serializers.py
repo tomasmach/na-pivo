@@ -507,6 +507,7 @@ _CLIENT_EVENT_SCREEN_NAMES = {
     "plan_detail",
     "new_invite",
     "tour",
+    "party_leaderboard",
 }
 # Mirror of UI_INTERACTION_TARGETS in src/data/uxTelemetry.ts. A target missing
 # here is silently dropped, which is how a week of 3.0 taps landed as an unknown
