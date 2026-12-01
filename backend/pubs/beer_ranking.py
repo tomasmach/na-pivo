@@ -230,6 +230,11 @@ def refresh_beer_ranking(now: datetime | None = None, *, force: bool = False) ->
         key=lambda item: (-item[1], -item[2], products[item[0]].name),
     )
     ranks = {product_id: index + 1 for index, (product_id, _, _) in enumerate(qualified)}
+    drunk = sorted(
+        (product_id for product_id in products if drink_stats.get(product_id, {}).get("week")),
+        key=lambda product_id: (-drink_stats[product_id]["week"], products[product_id].name),
+    )
+    drunk_ranks = {product_id: index + 1 for index, product_id in enumerate(drunk)}
 
     monday = _monday(timezone.localdate(now))
     existing = {row.product_id: row for row in BeerRanking.objects.filter(product_id__in=products)}
@@ -247,9 +252,12 @@ def refresh_beer_ranking(now: datetime | None = None, *, force: bool = False) ->
         else:
             to_update.append(row)
         if row.week_start != monday:
-            row.last_week_rank = row.rank if row.week_start == monday - timedelta(days=7) else None
+            last_week = row.week_start == monday - timedelta(days=7)
+            row.last_week_rank = row.rank if last_week else None
+            row.last_week_drunk_rank = row.drunk_rank if last_week else None
             row.week_start = monday
         row.rank = ranks.get(product_id)
+        row.drunk_rank = drunk_ranks.get(product_id)
         row.rating_count = len(stats["ratings"])
         row.rating_avg = sum(stats["ratings"]) / row.rating_count if row.rating_count else None
         row.stars = stats["stars"]
@@ -277,6 +285,8 @@ def refresh_beer_ranking(now: datetime | None = None, *, force: bool = False) ->
             [
                 "rank",
                 "last_week_rank",
+                "drunk_rank",
+                "last_week_drunk_rank",
                 "week_start",
                 "rating_count",
                 "rating_avg",
@@ -400,6 +410,12 @@ def move(row: BeerRanking) -> int | None:
     if row.rank is None or row.last_week_rank is None:
         return None
     return row.last_week_rank - row.rank
+
+
+def drunk_move(row: BeerRanking) -> int | None:
+    if row.drunk_rank is None or row.last_week_drunk_rank is None:
+        return None
+    return row.last_week_drunk_rank - row.drunk_rank
 
 
 def ranking_item(row: BeerRanking, position: int | None = None) -> dict:
