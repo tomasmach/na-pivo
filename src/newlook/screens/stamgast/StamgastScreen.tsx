@@ -16,7 +16,7 @@ import { normalizeBeerName } from '@/data/communityHours';
 import { trackUiInteraction } from '@/data/uxTelemetry';
 import { isContextPubKey, normalizeDrinkType } from '@/drinks/drinkTypes';
 import { useNowTick } from '@/friends/useNowTick';
-import { beerCountLabel, formatVolume, t } from '@/i18n';
+import { beerCountLabel, t } from '@/i18n';
 import { useHomeTransitStore } from '@/stores/homeTransitStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import {
@@ -261,6 +261,17 @@ function SittingLabel({ name, done = false }: { name: string; done?: boolean }) 
   );
 }
 
+function nightLastBeer(night: readonly TallySession[]): { drink: TallyDrink; sitting: TallySession } | undefined {
+  let latest: { drink: TallyDrink; sitting: TallySession } | undefined;
+  for (const sitting of night) {
+    for (const drink of sitting.drinks) {
+      if (normalizeDrinkType(drink.drinkType) !== 'beer') continue;
+      if (!latest || Date.parse(drink.at) > Date.parse(latest.drink.at)) latest = { drink, sitting };
+    }
+  }
+  return latest;
+}
+
 function lastBeerOf(session: TallySession | null): TallyDrink | undefined {
   const drinks = session?.drinks ?? [];
   for (let i = drinks.length - 1; i >= 0; i--) {
@@ -479,11 +490,15 @@ function CounterView() {
   // A direct log gives its own impact; a second buzz from the button would double it.
   const logsDirectly = !!place && !resumable && !!repeat;
   const ctaLabel = !place || (!repeat && !resumable) ? copy.logBeer : resumable ? t.counter.resumeEvening : copy.oneMore;
+  const nightLast = nightLastBeer(night);
+  const lastAt = nightLast ? formatClock(new Date(nightLast.drink.at)) : null;
   const ctaSub = resumable
     ? t.counter.resumeSub(beerCountLabel(sessionCount(resumable)))
-    : lastBeer
-      ? [lastBeer.beerName, lastBeer.volumeMl ? formatVolume(lastBeer.volumeMl) : null].filter(Boolean).join(' · ')
-      : undefined;
+    : lastBeer && lastAt
+      ? [lastBeer.beerName, copy.lastBeerAt(lastAt)].join(' · ')
+      : nightLast && lastAt
+        ? copy.lastBeerElsewhere(lastAt, sittingName(nightLast.sitting))
+        : undefined;
 
   return (
     <View style={{ flex: 1 }}>

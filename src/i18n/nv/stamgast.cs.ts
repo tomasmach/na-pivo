@@ -53,6 +53,8 @@ export const stamgastCs = {
   rate: 'Ohodnotit',
   oneMore: 'Ještě jedno',
   logBeer: 'Zapsat pivo',
+  lastBeerAt: (time: string) => `naposled ${time}`,
+  lastBeerElsewhere: (time: string, place: string) => `Naposled ${time} · ${place}`,
   logOther: { vino: 'Zapsat víno', nealko: 'Zapsat nealko', panak: 'Zapsat panáka' },
   draft: 'čepované',
 
