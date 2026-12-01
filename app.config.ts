@@ -278,7 +278,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         'android.permission.CAMERA',
       ],
       adaptiveIcon: {
-        foregroundImage: './assets/images/icon.png',
+        foregroundImage: './assets/images/adaptive-icon.png',
         backgroundColor: '#0A0A0A',
       },
     },

@@ -57,9 +57,6 @@ internal object BeerLiveActivityNotification {
   private const val HOME_TRANSIT_MISSED_KEY = "homeTransitMissedLabel"
   private const val FLAG_PROMOTED_ONGOING = 0x00040000
   private const val YELLOW = 0xFFFFC400.toInt()
-  private const val YELLOW_TRACK = 0x52FFC400
-  private const val PROGRESS_TOTAL = 100
-  private const val PROGRESS_BEER_CAP = 10
 
   @Synchronized
   fun startOrUpdate(context: Context, payload: BeerLiveActivityPayload): Map<String, Any?> {
@@ -279,54 +276,12 @@ internal object BeerLiveActivityNotification {
       .setSilent(true)
       .setOngoing(true)
       .setAutoCancel(false)
-
-    // Android shows a Live Update (status bar chip, full card on a compact lock
-    // screen) only for its own templates, so the custom card is the fallback
-    // wherever the system or the user does not allow one.
-    if (!NotificationManagerCompat.from(context).canPostPromotedNotifications()) {
-      return builder
-        .setSubText(strings.nightRunning)
-        .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-        .setCustomContentView(card(context, state, strings, expanded = false))
-        .setCustomBigContentView(card(context, state, strings, expanded = true))
-        .setCategory(NotificationCompat.CATEGORY_STATUS)
-        .build()
-    }
-
-    val filled = progressFill(state.beerCount)
-    val progressStyle = NotificationCompat.ProgressStyle()
-      .setProgress(filled)
-      .addProgressSegment(NotificationCompat.ProgressStyle.Segment(filled).setColor(YELLOW))
-    if (filled < PROGRESS_TOTAL) {
-      progressStyle.addProgressSegment(
-        NotificationCompat.ProgressStyle.Segment(PROGRESS_TOTAL - filled).setColor(YELLOW_TRACK)
-      )
-    }
-    return builder
-      .setSubText(state.totalPrice.trim().take(34).ifEmpty { strings.nightRunning })
-      .setStyle(progressStyle)
-      .setShortCriticalText(shortCountLabel(strings, state.beerCount))
-      .addAction(
-        NotificationCompat.Action.Builder(
-          R.drawable.beer_live_activity_add,
-          strings.addBeer,
-          addBeerIntent(context, state.sessionId)
-        ).build()
-      )
-      .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-      .setRequestPromotedOngoing(true)
-      .build()
-  }
-
-  /** Fills like a glass over the evening and tops out at a soft cap instead of a limit. */
-  private fun progressFill(beerCount: Int): Int {
-    val capped = beerCount.coerceIn(1, PROGRESS_BEER_CAP).toFloat() / PROGRESS_BEER_CAP
-    return (capped * PROGRESS_TOTAL).toInt().coerceIn(8, PROGRESS_TOTAL)
-  }
-
-  private fun shortCountLabel(strings: Strings, count: Int): String {
-    val label = strings.beerCount(count)
-    return if (label.length <= 7) label else count.coerceAtLeast(0).toString()
+      .setSubText(strings.nightRunning)
+      .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+      .setCustomContentView(card(context, state, strings, expanded = false))
+      .setCustomBigContentView(card(context, state, strings, expanded = true))
+      .setCategory(NotificationCompat.CATEGORY_STATUS)
+    return builder.build()
   }
 
   /** The iPhone Live Activity card: count, pub with total, latest beer, `+` and the ride home. */
