@@ -236,16 +236,13 @@ internal object BeerLiveActivityNotification {
       (it.flags and FLAG_PROMOTED_ONGOING) != 0
     } ?: false
 
-    // AndroidX performs the exact platform/app-op check and returns false on
-    // Android versions that do not implement promoted ongoing notifications.
-    val liveUpdatesAllowed = manager.canPostPromotedNotifications()
     return mapOf(
       "active" to active,
       "dismissed" to (!active && dismissedSessionId != null),
       "sessionId" to if (active) activeSessionId else dismissedSessionId,
       "notificationsEnabled" to manager.areNotificationsEnabled(),
       "liveUpdatesSupported" to (Build.VERSION.SDK_INT >= 36),
-      "liveUpdatesAllowed" to liveUpdatesAllowed,
+      "liveUpdatesAllowed" to false,
       "presentation" to when {
         promoted -> "live-update"
         active -> "notification"
