@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from django.utils import timezone
 from rest_framework import status
+from rest_framework.test import APIClient
 
 from pubs.api.party_leaderboard_views import party_period_bounds
 from pubs.api.tests.test_leaderboards import _auth, _drink, _register, _visit
@@ -13,6 +14,11 @@ from pubs.models import AccountUsageStats, FriendBlock, Friendship
 
 PRAGUE = ZoneInfo("Europe/Prague")
 URL = "/v1/friends/leaderboard"
+
+
+@pytest.fixture
+def client():
+    return APIClient()
 
 
 def _befriend(me, other, status_=Friendship.Status.ACCEPTED):
