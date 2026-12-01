@@ -91,8 +91,8 @@ def refresh_pub_ranking(now: datetime | None = None, *, force: bool = False) -> 
     per_pub: dict[str, dict] = {}
     rows = PubRating.objects.filter(
         stars__isnull=False, account__status=Account.Status.ACTIVE
-    ).values_list("cache_key", "stars", "tags", "name", "lat", "lng")
-    for cache_key, stars, tags, name, lat, lng in rows.iterator(chunk_size=2000):
+    ).values_list("cache_key", "stars", "tags")
+    for cache_key, stars, tags in rows.iterator(chunk_size=2000):
         if not 1 <= stars <= 5:
             continue
         pub = per_pub.setdefault(
@@ -101,8 +101,6 @@ def refresh_pub_ranking(now: datetime | None = None, *, force: bool = False) -> 
                 "ratings": [],
                 "stars": [0] * 5,
                 "tags": Counter(),
-                "names": Counter(),
-                "at": (lat, lng),
             },
         )
         pub["ratings"].append(stars)
@@ -110,22 +108,17 @@ def refresh_pub_ranking(now: datetime | None = None, *, force: bool = False) -> 
         pub["tags"].update(
             tag for tag in (tags if isinstance(tags, list) else []) if tag in PUB_RATING_TAGS
         )
-        if name:
-            pub["names"][name] += 1
 
     for cache_key in _globally_reported_pub_cache_keys(set(per_pub)):
         del per_pub[cache_key]
     places = _places(sorted(per_pub))
     names: dict[str, str] = {}
-    for cache_key, pub in list(per_pub.items()):
+    for cache_key in list(per_pub):
         place = places.get(cache_key)
-        name = place["name"] if place and place["name"] else ""
-        name = name or (pub["names"].most_common(1)[0][0] if pub["names"] else "")
-        # A home tap is someone's flat: it never goes on a public list.
-        if is_private_pub(name):
+        if not place or not place["name"] or is_private_pub(place["name"]):
             del per_pub[cache_key]
         else:
-            names[cache_key] = name
+            names[cache_key] = place["name"]
     keys = sorted(per_pub)
     brands = _brands(keys, now)
 
@@ -156,10 +149,10 @@ def refresh_pub_ranking(now: datetime | None = None, *, force: bool = False) -> 
         if row.week_start != monday:
             row.last_week_rank = row.rank if row.week_start == monday - timedelta(days=7) else None
             row.week_start = monday
-        place = places.get(cache_key)
+        place = places[cache_key]
         row.name = names[cache_key]
-        row.city = municipality(city_name(place["city"])) if place else ""
-        row.lat, row.lng = (place["lat"], place["lng"]) if place else pub["at"]
+        row.city = municipality(city_name(place["city"]))
+        row.lat, row.lng = place["lat"], place["lng"]
         row.rank = ranks.get(cache_key)
         row.rating_count = len(pub["ratings"])
         row.rating_avg = sum(pub["ratings"]) / row.rating_count

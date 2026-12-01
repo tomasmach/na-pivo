@@ -35,6 +35,7 @@ export function PubVerdictSheet() {
   const shareDefault = useVycepStore((st) => st.shareDefault);
   const [visibility, setVisibility] = useState<BeerCheckInVisibility>(shareDefault);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const toggleTag = (tag: PubTag) =>
     setTags((prev) => (prev.includes(tag) ? prev.filter((x) => x !== tag) : prev.length < MAX_PUB_TAGS ? [...prev, tag] : prev));
@@ -60,8 +61,27 @@ export function PubVerdictSheet() {
       actions: VISIBILITIES.map((v) => ({ label: br.visibilityOptions[v], kind: v === visibility ? 'primary' : 'raised', onPress: () => setVisibility(v) })),
     });
 
+  const remove = () =>
+    dialog({
+      title: r.removeTitle,
+      body: r.removeBody,
+      actions: [
+        { label: r.keep },
+        {
+          label: r.removeConfirm,
+          kind: 'danger',
+          onPress: () => {
+            setRating(pubKey, { stars: undefined, tags: undefined, note: undefined });
+            nvBack(router);
+            toast({ kind: 'info', title: r.removed, icon: 'trash' });
+          },
+        },
+      ],
+    });
+
   const save = () => {
-    if (!pubKey || !stars) return;
+    if (!pubKey || !stars || saving) return;
+    setSaving(true);
     setRating(pubKey, { stars, tags, note, ...(params.name ? { name: params.name } : {}) });
     if (photoUri) {
       const clientId = generateUuidV4();
@@ -82,7 +102,7 @@ export function PubVerdictSheet() {
   };
 
   return (
-    <Sheet title={params.name} top={130} footer={<Button height={60} label={r.save} disabled={!pubKey || !stars} onPress={save} />}>
+    <Sheet title={params.name} top={130} footer={<Button height={60} label={r.save} disabled={!pubKey || !stars || saving} onPress={save} />}>
       {params.sub ? (
         <T s={14} c={C.muted} style={{ marginTop: -16 }}>
           {params.sub}
@@ -146,6 +166,14 @@ export function PubVerdictSheet() {
           {r.hint}
         </T>
       </View>
+      {saved?.stars ? (
+        <Press onPress={remove} accessibilityRole="button" style={[s.row, { height: 44, gap: 8, alignSelf: 'flex-start' }]}>
+          <Icon name="trash" size={16} color={C.text2} />
+          <T s={15} w={600} c={C.text2}>
+            {r.remove}
+          </T>
+        </Press>
+      ) : null}
     </Sheet>
   );
 }

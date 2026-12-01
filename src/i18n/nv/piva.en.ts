@@ -14,7 +14,7 @@ export const pivaEn: Strings['nv']['piva'] = {
   sortWorst: 'Worst first',
   sortA11y: 'Flip the order',
   drunkLead: 'Beers people logged in the app over the last 7 days',
-  drunkLeadRegion: 'Beers people logged in the app at pubs in the region',
+  drunkLeadRegion: 'Beers people logged in the app at pubs in the region, all time',
   drunkEmpty: 'Nobody logged anything here in the last 7 days.',
   unitBeers: (n: number) => englishPlural(n, { one: 'beer', other: 'beers' }),
   youKnowIt: 'you know this one',
@@ -205,6 +205,12 @@ export const pivaEn: Strings['nv']['piva'] = {
     notePlaceholder: 'How they pour, how you sit, how the service is?',
     hint: 'Stars count into the pub ranking without your name. Only you see the note.',
     rate: 'Rate',
+    remove: 'Delete rating',
+    removeTitle: 'Delete this pub rating?',
+    removeBody: 'The stars, tags and note go away. Your stars leave the pub ranking within an hour.',
+    keep: 'Keep',
+    removeConfirm: 'Delete',
+    removed: 'Rating deleted',
   },
 
   rated: {

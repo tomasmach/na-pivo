@@ -4112,7 +4112,7 @@ class PubRatingView(APIView):
                     account=request.user,
                     cache_key=cache_key,
                     defaults={
-                        "name": data.get("name") or "",
+                        "name": data.get("name") or (existing.name if existing else ""),
                         "lat": data["lat"],
                         "lng": data["lng"],
                         "external_id": data.get("external_id") or "",

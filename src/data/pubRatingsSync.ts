@@ -46,6 +46,16 @@ import { useTallyStore } from '@/stores/tallyStore';
  * does not treat a PULLED change as a local edit and echo it back out.
  */
 let suppressSync = false;
+/** Bumped by every account-boundary wipe; a pull that straddles one is dropped. */
+let boundaryGeneration = 0;
+
+/** Wipe this device's pub ratings at an account boundary, unsynced, and void a pull under way. */
+export function clearLocalPubRatings(): void {
+  boundaryGeneration += 1;
+  runWithoutPubRatingsSync(() => {
+    usePubRatingsStore.setState({ ratings: {} });
+  });
+}
 
 /** Run local-only rating mutations without enqueueing server upsert/delete
  *  operations. Used for account-boundary wipes where local data must disappear
@@ -161,10 +171,11 @@ export function installPubRatingsSync(): () => void {
 export async function restorePubRatings(signal?: AbortSignal): Promise<boolean> {
   // Apply queued tombstones before reading, when possible. If any delete remains
   // pending, skip that server row below so a cleared rating does not reappear.
+  const generation = boundaryGeneration;
   await flushPubRatingsQueue();
   const pendingDeleteKeys = await getQueuedRatingDeletePubKeys();
   const server = await fetchRatings(signal);
-  if (server === null) {
+  if (server === null || generation !== boundaryGeneration) {
     return false;
   }
 

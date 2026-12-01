@@ -261,3 +261,12 @@ def test_worker_command_also_refreshes_the_pub_ranking(client):
     call_command("refresh_beer_ranking", stdout=out)
     assert "pub ranking: ranked=1" in out.getvalue()
     assert "pub ranking: fresh" in out.getvalue()
+
+
+@pytest.mark.django_db
+def test_a_rated_place_outside_the_catalogue_stays_out(client):
+    flat = {"name": "U Honzy", "lat": 50.07, "lng": 14.45, "city": "Praha"}
+    _rate_many(client, flat, [5, 5, 5])
+
+    assert refresh_pub_ranking(force=True) == 0
+    assert not PubRanking.objects.exists()

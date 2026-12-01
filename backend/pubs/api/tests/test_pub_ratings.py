@@ -952,3 +952,23 @@ def test_tags_are_cleaned_and_stars_must_be_one_to_five(client):
             "/v1/pub-ratings", data=_payload(stars=stars), format="json", **_auth(token)
         )
         assert bad.status_code == status.HTTP_400_BAD_REQUEST
+
+
+@pytest.mark.django_db
+def test_released_app_without_a_pub_name_keeps_the_stored_name(client):
+    token = _register(client)
+    client.put(
+        "/v1/pub-ratings",
+        data=_payload(name="U Zlatého tygra", stars=4, updated_at="2026-06-12T19:45:00+02:00"),
+        format="json",
+        **_auth(token),
+    )
+
+    resp = client.put(
+        "/v1/pub-ratings",
+        data=_released_payload(name="", updated_at="2026-06-12T20:00:00+02:00"),
+        format="json",
+        **_auth(token),
+    )
+
+    assert resp.json()["name"] == "U Zlatého tygra"

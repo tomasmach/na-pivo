@@ -16,7 +16,7 @@ jest.mock('../pubRatingsQueue', () => ({
   getQueuedRatingDeletePubKeys: () => getQueuedRatingDeletePubKeys(),
 }));
 
-import { restorePubRatings, installPubRatingsSync, runWithoutPubRatingsSync } from '../pubRatingsSync';
+import { clearLocalPubRatings, restorePubRatings, installPubRatingsSync, runWithoutPubRatingsSync } from '../pubRatingsSync';
 import { usePubRatingsStore } from '@/stores/pubRatingsStore';
 import { useTallyStore } from '@/stores/tallyStore';
 
@@ -134,6 +134,18 @@ describe('restorePubRatings — pull + merge (LWW)', () => {
     expect(enqueueRatingOp).toHaveBeenCalledWith(
       expect.objectContaining({ op: 'upsert', pubKey: PUB }),
     );
+  });
+
+  it('drops a pull that lands after an account boundary', async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    fetchRatings.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const pull = restorePubRatings();
+    await new Promise((resolve) => setImmediate(resolve));
+    clearLocalPubRatings();
+    answer({ ratings: [wire({ stars: 5, note: 'tajné' })], removed: [] });
+    await expect(pull).resolves.toBe(false);
+    expect(usePubRatingsStore.getState().ratings).toEqual({});
+    expect(enqueueRatingOp).not.toHaveBeenCalled();
   });
 
   it('restores stars, known tags and the pub name from the server', async () => {
