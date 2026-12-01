@@ -261,24 +261,20 @@ function SittingLabel({ name, done = false }: { name: string; done?: boolean }) 
   );
 }
 
-function nightLastBeer(night: readonly TallySession[]) {
+function latestBeer(sittings: readonly TallySession[]) {
   let latest: { drink: TallyDrink; sitting: TallySession; ms: number } | undefined;
-  for (const sitting of night) {
+  for (const sitting of sittings) {
     for (const drink of sitting.drinks) {
       const ms = Date.parse(drink.at);
       if (normalizeDrinkType(drink.drinkType) !== 'beer' || !Number.isFinite(ms)) continue;
-      if (!latest || ms > latest.ms) latest = { drink, sitting, ms };
+      if (!latest || ms >= latest.ms) latest = { drink, sitting, ms };
     }
   }
   return latest;
 }
 
 function lastBeerOf(session: TallySession | null): TallyDrink | undefined {
-  const drinks = session?.drinks ?? [];
-  for (let i = drinks.length - 1; i >= 0; i--) {
-    if (normalizeDrinkType(drinks[i].drinkType) === 'beer') return drinks[i];
-  }
-  return undefined;
+  return session ? latestBeer([session])?.drink : undefined;
 }
 
 function TourTab({ tabSpace }: { tabSpace: number }) {
@@ -491,14 +487,13 @@ function CounterView() {
   // A direct log gives its own impact; a second buzz from the button would double it.
   const logsDirectly = !!place && !resumable && !!repeat;
   const ctaLabel = !place || (!repeat && !resumable) ? copy.logBeer : resumable ? t.counter.resumeEvening : copy.oneMore;
-  const nightLast = nightLastBeer(night);
-  const lastAt = nightLast ? formatClock(new Date(nightLast.drink.at)) : null;
+  const nightLast = lastBeer ? null : latestBeer(night);
   const ctaSub = resumable
     ? t.counter.resumeSub(beerCountLabel(sessionCount(resumable)))
-    : lastBeer && lastAt
-      ? [lastBeer.beerName, copy.lastBeerAt(lastAt)].join(' · ')
-      : nightLast && lastAt
-        ? copy.lastBeerElsewhere(lastAt, sittingName(nightLast.sitting))
+    : lastBeer
+      ? [lastBeer.beerName, copy.lastBeerAt(formatClock(new Date(lastBeer.at)))].join(' · ')
+      : nightLast
+        ? copy.lastBeerElsewhere(formatClock(new Date(nightLast.drink.at)), sittingName(nightLast.sitting))
         : undefined;
 
   return (

@@ -142,7 +142,7 @@ export function Button({
       disabled={disabled}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={sub ? `${label}, ${sub}` : label}
       testID={testID}
       style={[
         {
