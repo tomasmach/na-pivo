@@ -117,12 +117,10 @@ sloupci 76 bodů velké žluté číslo `#FFC400` (Sofia Sans Extra Condensed 80
 „3 piva“, rozbalený ostrov číslo, hospodu a tlačítko. Písma Sofia jsou přibalená
 v rozšíření widgetu (`plugins/withLiveActivityFonts.js`).
 
-Android (28. 11. 2026, `modules/beer-live-activity`) je hybrid. Když systém dovolí
-Live Update (Android 16 a povolení u appky), zůstává systémová šablona, protože jen ta
-dostane čip „3 piva“ ve stavovém řádku a celé místo na kompaktní zamčené obrazovce:
-žlutý `#FFC400` progress, útrata v hlavičce, „3 piva · pivo · zapsáno v 19:54“ (se
-spojem domů spoj) a tlačítko „Ještě jedno“, jehož barvu určuje systém. Jinde je
-trvalá notifikace s kartou z iPhonu. Rámeček, ikonu a šipku dodává systém a pozadí je
+Android (1. 12. 2026, `modules/beer-live-activity`) má na všech verzích trvalou
+notifikaci s kartou z iPhonu. Systémový Live Update appka nežádá: Android ho dá jen
+své šabloně, která vypadá jako cizí appka, takže čip „3 piva“ ve stavovém řádku ani
+Now Bar na Samsungu nejsou. Rámeček, ikonu a šipku dodává systém a pozadí je
 jeho plocha notifikace, ne `#0A0A0A`. Rozbalená karta má sloupec s číslem v Sofia Sans
 Extra Condensed (vykreslené jako obrázek, notifikace písma appky nepoužijí), hospodu s
 útratou, poslední pivo s časem, žluté „Ještě jedno“ přes celou šířku a spoj domů. Odpočet
