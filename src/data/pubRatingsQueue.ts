@@ -78,16 +78,9 @@ async function deliver(item: RatingQueueItem): Promise<SubmitRatingResult> {
   return submitRatingUpsert(item.payload);
 }
 
-/** Pending tombstones that restore must not hydrate back into local state. */
-export function getQueuedRatingDeletePubKeys(): Promise<Set<string>> {
-  return runLocked(async () => {
-    const queue = await loadQueue();
-    return new Set(
-      queue
-        .filter((item) => item.op === 'delete')
-        .map((item) => item.pubKey),
-    );
-  });
+/** Pubs with an edit still waiting to go out, which a pull must not overwrite. */
+export function getQueuedRatingPubKeys(): Promise<Set<string>> {
+  return runLocked(async () => new Set((await loadQueue()).map((item) => item.pubKey)));
 }
 
 /** Stable content signature for an op, used to tell whether the queued op for a

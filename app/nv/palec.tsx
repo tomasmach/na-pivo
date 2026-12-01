@@ -1,3 +1,3 @@
-import { PubVerdictSheet } from '@/newlook/screens/stamgast/PubVerdict';
+import { PubVerdictSheet } from '@/newlook/screens/stamgast/PubRatingSheet';
 
 export default PubVerdictSheet;

@@ -786,3 +786,189 @@ def test_pub_ratings_endpoint_is_throttled(client, monkeypatch):
         "/v1/pub-ratings", data=_payload(lat=50.5), format="json", **_auth(token)
     )
     assert throttled.status_code == status.HTTP_429_TOO_MANY_REQUESTS
+
+
+# ---------------------------------------------------------------------------
+# Stars and pub tags (new app) next to released payloads (verdict/tag/note only)
+# ---------------------------------------------------------------------------
+
+
+def _released_payload(**overrides):
+    """Exactly the fields a released app sends: no stars, no tags."""
+    data = _payload(**overrides)
+    assert "stars" not in data and "tags" not in data
+    return data
+
+
+@pytest.mark.django_db
+def test_released_payload_still_saves_and_reads_with_empty_stars(client):
+    token = _register(client)
+    resp = client.put("/v1/pub-ratings", data=_released_payload(), format="json", **_auth(token))
+
+    assert resp.status_code == status.HTTP_200_OK
+    body = resp.json()
+    assert body["verdict"] == "like" and body["tag"] == "útulná" and body["note"] == "Skvělá Plzeň"
+    assert body["stars"] is None and body["tags"] == []
+    listed = client.get("/v1/pub-ratings", **_auth(token)).json()["ratings"]
+    assert listed[0]["stars"] is None and listed[0]["tags"] == []
+
+
+@pytest.mark.django_db
+def test_new_app_saves_stars_and_tags(client):
+    token = _register(client)
+    resp = client.put(
+        "/v1/pub-ratings",
+        data=_payload(verdict=None, tag=None, note=None, stars=4, tags=["well_poured", "noisy"]),
+        format="json",
+        **_auth(token),
+    )
+
+    assert resp.status_code == status.HTTP_200_OK
+    assert resp.json()["stars"] == 4 and resp.json()["tags"] == ["well_poured", "noisy"]
+    listed = client.get("/v1/pub-ratings", **_auth(token)).json()["ratings"]
+    assert listed[0]["stars"] == 4 and listed[0]["tags"] == ["well_poured", "noisy"]
+
+
+@pytest.mark.django_db
+def test_released_app_edit_keeps_stars_set_by_the_new_app(client):
+    token = _register(client)
+    client.put(
+        "/v1/pub-ratings",
+        data=_payload(stars=5, tags=["regulars"], updated_at="2026-06-12T19:45:00+02:00"),
+        format="json",
+        **_auth(token),
+    )
+
+    resp = client.put(
+        "/v1/pub-ratings",
+        data=_released_payload(verdict="dislike", updated_at="2026-06-12T20:00:00+02:00"),
+        format="json",
+        **_auth(token),
+    )
+
+    assert resp.json()["verdict"] == "dislike"
+    assert resp.json()["stars"] == 5 and resp.json()["tags"] == ["regulars"]
+
+
+@pytest.mark.django_db
+def test_released_app_empty_put_keeps_stars(client):
+    token = _register(client)
+    client.put(
+        "/v1/pub-ratings",
+        data=_payload(stars=3, tags=["seating"], updated_at="2026-06-12T19:45:00+02:00"),
+        format="json",
+        **_auth(token),
+    )
+
+    # A released app clears its thumbs with an empty PUT; it never knew about the stars.
+    resp = client.put(
+        "/v1/pub-ratings",
+        data=_released_payload(
+            verdict=None, tag=None, note=None, updated_at="2026-06-12T20:00:00+02:00"
+        ),
+        format="json",
+        **_auth(token),
+    )
+
+    assert resp.status_code == status.HTTP_200_OK
+    body = resp.json()
+    assert body["applied"] is True
+    assert body["verdict"] is None and body["tag"] == "" and body["note"] == ""
+    assert body["stars"] == 3 and body["tags"] == ["seating"]
+    assert PubRating.objects.get().stars == 3
+    assert not PubRatingTombstone.objects.exists()
+
+
+@pytest.mark.django_db
+def test_null_stars_and_empty_tags_clear_and_remove_an_otherwise_empty_rating(client):
+    token = _register(client)
+    client.put(
+        "/v1/pub-ratings",
+        data=_payload(stars=4, tags=["noisy"], updated_at="2026-06-12T19:45:00+02:00"),
+        format="json",
+        **_auth(token),
+    )
+
+    kept = client.put(
+        "/v1/pub-ratings",
+        data=_payload(stars=None, tags=[], updated_at="2026-06-12T20:00:00+02:00"),
+        format="json",
+        **_auth(token),
+    ).json()
+    assert kept["stars"] is None and kept["tags"] == [] and kept["verdict"] == "like"
+
+    removed = client.put(
+        "/v1/pub-ratings",
+        data=_payload(
+            verdict=None,
+            tag=None,
+            note=None,
+            stars=None,
+            tags=[],
+            updated_at="2026-06-12T20:15:00+02:00",
+        ),
+        format="json",
+        **_auth(token),
+    )
+    assert removed.json() == {"deleted": True, "applied": True}
+    assert not PubRating.objects.exists()
+    assert PubRatingTombstone.objects.get().cache_key == _KEY
+
+
+@pytest.mark.django_db
+def test_stale_put_cannot_change_stars(client):
+    token = _register(client)
+    client.put(
+        "/v1/pub-ratings",
+        data=_payload(stars=5, updated_at="2026-06-12T20:00:00+02:00"),
+        format="json",
+        **_auth(token),
+    )
+    resp = client.put(
+        "/v1/pub-ratings",
+        data=_payload(stars=1, updated_at="2026-06-12T19:00:00+02:00"),
+        format="json",
+        **_auth(token),
+    )
+    assert resp.json()["applied"] is False and resp.json()["stars"] == 5
+
+
+@pytest.mark.django_db
+def test_tags_are_cleaned_and_stars_must_be_one_to_five(client):
+    token = _register(client)
+    resp = client.put(
+        "/v1/pub-ratings",
+        data=_payload(
+            stars=2,
+            tags=["noisy", "noisy", "unknown", "seating", "slow_service", "overpriced"],
+        ),
+        format="json",
+        **_auth(token),
+    )
+    assert resp.json()["tags"] == ["noisy", "seating", "slow_service"]
+
+    for stars in (0, 6):
+        bad = client.put(
+            "/v1/pub-ratings", data=_payload(stars=stars), format="json", **_auth(token)
+        )
+        assert bad.status_code == status.HTTP_400_BAD_REQUEST
+
+
+@pytest.mark.django_db
+def test_released_app_without_a_pub_name_keeps_the_stored_name(client):
+    token = _register(client)
+    client.put(
+        "/v1/pub-ratings",
+        data=_payload(name="U Zlatého tygra", stars=4, updated_at="2026-06-12T19:45:00+02:00"),
+        format="json",
+        **_auth(token),
+    )
+
+    resp = client.put(
+        "/v1/pub-ratings",
+        data=_released_payload(name="", updated_at="2026-06-12T20:00:00+02:00"),
+        format="json",
+        **_auth(token),
+    )
+
+    assert resp.json()["name"] == "U Zlatého tygra"

@@ -23,7 +23,7 @@ export type BeerDegree = (typeof BEER_DEGREES)[number];
 function degree(value: unknown): BeerDegree | null {
   return BEER_DEGREES.includes(value as BeerDegree) ? (value as BeerDegree) : null;
 }
-export type RankingOrder = 'best' | 'bottom';
+export type RankingOrder = 'best' | 'bottom' | 'drunk';
 export type ReviewFilter = 'newest' | 'party' | 'photo';
 
 /** NUTS 3 codes of the Czech regions; the ranking counts where a beer was rated and drunk. */
@@ -47,6 +47,8 @@ export interface RankedBeer {
   topTag: BeerTag | null;
   /** Drinks logged of it, nationally or at pubs in the asked region. */
   drunkTotal: number;
+  /** Drinks logged of it over the last seven days. */
+  drunkWeek: number;
 }
 
 export interface BeerRankingPage {
@@ -207,6 +209,7 @@ function rankedBeer(raw: Raw, fallbackPosition: number): RankedBeer | null {
     stars: stars(raw.stars),
     topTag: parseBeerTags([raw.top_tag])[0] ?? null,
     drunkTotal: count(raw.drunk_total),
+    drunkWeek: count(raw.drunk_week),
   };
 }
 
@@ -228,6 +231,60 @@ export async function fetchBeerRanking(
     early: data.early === true,
     items: list(data.items, (raw, index) => rankedBeer(raw, index + 1)),
     nextCursor: typeof data.next_cursor === 'string' ? data.next_cursor : null,
+  };
+}
+
+export interface RankedPub {
+  cacheKey: string;
+  name: string;
+  city: string;
+  lat: number;
+  lng: number;
+  ratingAvg: number | null;
+  ratingCount: number;
+  position: number;
+  /** Places gained since last week; null when it was not ranked then or a city is picked. */
+  move: number | null;
+  /** Share of raters per star, 5★ first. */
+  stars: number[];
+  /** The brewery it pours most, when known. */
+  brandName: string;
+}
+
+export interface PubRankingPage {
+  early: boolean;
+  items: RankedPub[];
+  /** Cities with rated pubs, most rated first. */
+  cities: string[];
+}
+
+export async function fetchPubRanking(
+  options: { order: 'best' | 'bottom'; city?: string | null; limit?: number },
+  signal?: AbortSignal,
+): Promise<PubRankingPage | null> {
+  const data = await getJson(`/v1/pubs/ranking?${query({ order: options.order, city: options.city, limit: options.limit ?? 50 })}`, signal);
+  if (!data) return null;
+  return {
+    early: data.early === true,
+    items: list(data.items, (raw, index) => {
+      const lat = num(raw.lat);
+      const lng = num(raw.lng);
+      if (typeof raw.cache_key !== 'string' || !str(raw.name).trim() || lat === null || lng === null) return null;
+      return {
+        cacheKey: raw.cache_key,
+        name: str(raw.name),
+        city: str(raw.city),
+        lat,
+        lng,
+        ratingAvg: num(raw.rating_avg),
+        ratingCount: count(raw.rating_count),
+        position: num(raw.position) ?? index + 1,
+        move: num(raw.move),
+        stars: stars(raw.stars),
+        brandName: str(raw.brand_name),
+      };
+    }),
+    cities: list(data.cities, (raw) => (str(raw.name) ? str(raw.name) : null)),
   };
 }
 

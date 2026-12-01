@@ -4105,10 +4105,43 @@ class BeerRanking(models.Model):
     drunk_total = models.PositiveIntegerField(default=0)
     drinkers = models.PositiveIntegerField(default=0)
     drunk_week = models.PositiveIntegerField(default=0)
+    # Place by drinks in the last 7 days, among beers someone drank then.
+    drunk_rank = models.PositiveIntegerField(null=True, blank=True, db_index=True)
+    last_week_drunk_rank = models.PositiveIntegerField(null=True, blank=True)
     computed_at = models.DateTimeField()
 
     def __str__(self) -> str:
         return f"BeerRanking({self.product_id}: {self.rank})"
+
+
+class PubRanking(models.Model):
+    """Hourly aggregate behind the pub ranking, one row per pub cell someone gave stars.
+
+    Rebuilt by ``refresh_pub_ranking`` from ``PubRating.stars`` and ``tags``. Each
+    account counts once per pub, so nothing here points back to a person.
+    """
+
+    cache_key = models.CharField(max_length=12, unique=True)
+    name = models.TextField()
+    # Town from the pub catalogue, one name per city ("Praha 2" counts as Praha); "" when unknown.
+    city = models.CharField(max_length=128, blank=True, default="", db_index=True)
+    lat = models.FloatField()
+    lng = models.FloatField()
+    rating_avg = models.FloatField(null=True, blank=True)
+    rating_count = models.PositiveIntegerField(default=0)
+    # Raters per star, 5 down to 1.
+    stars = models.JSONField(default=list, blank=True)
+    tag_counts = models.JSONField(default=dict, blank=True)
+    top_tag = models.CharField(max_length=32, blank=True, default="")
+    brand_name = models.CharField(max_length=120, blank=True, default="")
+    rank = models.PositiveIntegerField(null=True, blank=True, db_index=True)
+    # Final rank of the previous ISO week, for the arrow next to the rank.
+    last_week_rank = models.PositiveIntegerField(null=True, blank=True)
+    week_start = models.DateField(null=True, blank=True)
+    computed_at = models.DateTimeField()
+
+    def __str__(self) -> str:
+        return f"PubRanking({self.cache_key}: {self.rank})"
 
 
 class BeerStyleVote(models.Model):
@@ -4462,6 +4495,19 @@ class DrinkLog(DiaryRow):
         return f"{self.beer_name}, {account_label(self)}, {czech_day(self.drank_at)}"
 
 
+PUB_RATING_TAGS = (
+    "well_poured",
+    "fast_service",
+    "seating",
+    "noisy",
+    "slow_service",
+    "overpriced",
+    "regulars",
+    "never_again",
+)
+PUB_RATING_MAX_TAGS = 3
+
+
 class PubRating(models.Model):
     """
     A per-user private rating of one pub, keyed by its geohash-8 cell.
@@ -4478,10 +4524,9 @@ class PubRating(models.Model):
     ``client_updated_at`` is ignored, so a stale offline write never clobbers a
     newer one. An empty rating (no verdict, tag, or note) deletes the row.
 
-    This is currently PRIVATE per account, but it is the substrate future public
-    aggregates (e.g. a community like/dislike ratio per pub) and achievements
-    (e.g. "rated 50 pubs") will be built on, hence the geohash-8 key shared with
-    PubHours / PubCommunityData.
+    ``stars`` (1-5) and ``tags`` feed the anonymous pub ranking (``PubRanking``),
+    where each account counts once. The thumbs ``verdict``, ``tag`` and ``note``
+    stay private: the app promised that, so they are never aggregated.
     """
 
     class Verdict(models.TextChoices):
@@ -4538,6 +4583,18 @@ class PubRating(models.Model):
         default="",
         help_text="Optional free-text note (<=280 chars, enforced by the serializer).",
         verbose_name="Poznámka",
+    )
+    stars = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        help_text="1-5 stars for the anonymous pub ranking; null when not given.",
+        verbose_name="Hvězdy",
+    )
+    tags = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="Up to 3 keys from PUB_RATING_TAGS.",
+        verbose_name="Štítky",
     )
     client_updated_at = models.DateTimeField(
         help_text="Client's local updatedAt; the last-write-wins conflict key.",

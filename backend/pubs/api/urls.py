@@ -82,6 +82,7 @@ from .piva_views import (
     BeerReviewsView,
     BeerSearchView,
     BeerStyleVoteView,
+    PubRankingView,
 )
 from .profil_views import AccountBadgeProgressView, AccountNightSummaryView, AccountXpEventsView
 from .pub_beers_views import PubBeerBoardView, PubBeersLastWeekView
@@ -468,6 +469,7 @@ urlpatterns = [
         name="user-added-pubs",
     ),
     path("pubs/near", PubsNearView.as_view(), name="pubs-near"),
+    path("pubs/ranking", PubRankingView.as_view(), name="pubs-ranking"),
     path(
         "pubs/beers-last-week",
         PubBeersLastWeekView.as_view(),

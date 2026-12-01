@@ -941,20 +941,10 @@ export const cs = {
 
     // — Personal pub rating ("Stálo to za návrat?") —
     ratingHeader: 'STÁLO TO ZA TO?',
-    ratingHint: 'Jen pro tebe. Soukromě se synchronizuje mezi tvými zařízeními.',
     verdictLike: 'Dobrý',
     verdictDislike: 'Slabý',
-    // One-tap memory labels. Values stay stable for older local/server ratings;
-    // labels are the copy shown in the UI.
-    tagLabel: 'Pocit po odchodu',
-    notePresets: [
-      { value: 'Sem se vrátit', label: 'Vrátím se sem' },
-      { value: 'Dobrý tankový', label: 'Dobrej výčep' },
-      { value: 'Nic moc', label: 'Příště jinam' },
-    ] as const,
     // Free-text note in the user's own words.
     noteLabel: 'Vlastní poznámka',
-    notePlaceholder: 'Co si chceš zapamatovat? Třeba „výčep super, účet už míň“.',
   },
 
   // "Výkon" includes practical monthly/yearly trends. Pivní Wrapped remains a
@@ -1413,7 +1403,6 @@ export const cs = {
     eventRunning: 'Právě běží',
     eventTomorrow: 'Zítra',
     tapsRotating: 'Rotující nabídka',
-    privateVerdict: (verdict: string) => `Jen pro tebe · tvůj palec: ${verdict}`,
     favoriteRemoved: 'Odebráno ze srdcovek',
     eventToday: (range: string) => `Dnes ${range}`,
   },

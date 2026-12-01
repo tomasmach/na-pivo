@@ -33,7 +33,7 @@ import { clearPubFavoritesQueue } from './pubFavoritesQueue';
 import { clearLocalPubFavorites } from './pubFavoritesSync';
 import { forgetSharingPrefsForAccountBoundary } from './sharingPrefsClient';
 import { clearPubRatingsQueue } from './pubRatingsQueue';
-import { runWithoutPubRatingsSync } from './pubRatingsSync';
+import { clearLocalPubRatings } from './pubRatingsSync';
 import { clearVisitsQueue } from './visitsQueue';
 import { clearVisitsSnapshot } from './visitsSnapshot';
 import { BADGE_STORAGE_KEY, useBadgeStore } from '@/stores/badgeStore';
@@ -44,7 +44,6 @@ import { useContestResultsStore } from '@/stores/contestResultsStore';
 import { useHomeEveningStore } from '@/stores/homeEveningStore';
 import { usePartyGroupsStore } from '@/stores/partyGroupsStore';
 import { usePubAmenitiesStore } from '@/stores/pubAmenitiesStore';
-import { usePubRatingsStore } from '@/stores/pubRatingsStore';
 import { usePubStore } from '@/stores/pubStore';
 import { useTallyStore } from '@/stores/tallyStore';
 import { DEFAULT_SHARING_PREFS, useVycepStore } from '@/stores/vycepStore';
@@ -147,9 +146,7 @@ export async function clearLocalPrivateAccountData(): Promise<void> {
   resetForegroundPulls();
   clearScreenCache();
   useTallyStore.setState({ current: null, history: [], restoredAccountId: null });
-  runWithoutPubRatingsSync(() => {
-    usePubRatingsStore.setState({ ratings: {} });
-  });
+  clearLocalPubRatings();
   // Favourite pubs belong to the outgoing account; wipe them without syncing
   // the wipe as removals and void a pull already under way.
   clearLocalPubFavorites();

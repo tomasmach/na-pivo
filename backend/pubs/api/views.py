@@ -3989,6 +3989,8 @@ def _rating_item(rating: PubRating) -> dict:
         "verdict": rating.verdict or None,
         "tag": rating.tag,
         "note": rating.note,
+        "stars": rating.stars,
+        "tags": rating.tags if isinstance(rating.tags, list) else [],
         "updated_at": rating.client_updated_at.isoformat(),
     }
 
@@ -4011,8 +4013,10 @@ class PubRatingView(APIView):
     tag + free-text note), keyed by the geohash-8 ``cache_key`` computed
     server-side from lat/lng. Conflict resolution is LAST-WRITE-WINS on the
     client's ``updated_at``: a PUT older than the stored client_updated_at is
-    ignored (``applied: false``). An empty rating (no verdict, tag, or note)
-    deletes any existing row and records a PubRatingTombstone, so an older copy
+    ignored (``applied: false``). ``stars`` and ``tags`` left out of the body keep
+    the stored values, because released apps never send them. An empty rating
+    (no verdict, tag, note, stars or tags after that merge) deletes any existing
+    row and records a PubRatingTombstone, so an older copy
     pushed later by another device cannot bring the rating back. GET returns
     every rating so a fresh install can restore, plus ``removed`` so other
     devices can drop their stale copies. Throttled per-IP (scope "pub_ratings").
@@ -4085,9 +4089,11 @@ class PubRatingView(APIView):
                         status=status.HTTP_200_OK,
                     )
 
+                stars = data.get("stars", existing.stars if existing is not None else None)
+                tags = data.get("tags", existing.tags if existing is not None else [])
                 # No signal at all → this is a clear/delete, guarded by the same
                 # last-write-wins timestamp as normal upserts.
-                if not verdict and not tag and not note:
+                if not verdict and not tag and not note and not stars and not tags:
                     if existing is not None:
                         existing.delete()
                     PubRatingTombstone.objects.update_or_create(
@@ -4106,13 +4112,15 @@ class PubRatingView(APIView):
                     account=request.user,
                     cache_key=cache_key,
                     defaults={
-                        "name": data.get("name") or "",
+                        "name": data.get("name") or (existing.name if existing else ""),
                         "lat": data["lat"],
                         "lng": data["lng"],
                         "external_id": data.get("external_id") or "",
                         "verdict": verdict,
                         "tag": tag,
                         "note": note,
+                        "stars": stars,
+                        "tags": tags,
                         "client_updated_at": updated_at,
                     },
                 )

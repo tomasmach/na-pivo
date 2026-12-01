@@ -29,6 +29,8 @@ import UsersIcon from 'lucide-react-native/icons/users';
 import UserIcon from 'lucide-react-native/icons/user';
 import QrCodeIcon from 'lucide-react-native/icons/qr-code';
 import UserPlusIcon from 'lucide-react-native/icons/user-plus';
+import StoreIcon from 'lucide-react-native/icons/store';
+import ArrowDownWideNarrowIcon from 'lucide-react-native/icons/arrow-down-wide-narrow';
 import HouseIcon from 'lucide-react-native/icons/house';
 import CircleQuestionMarkIcon from 'lucide-react-native/icons/circle-question-mark';
 import XIcon from 'lucide-react-native/icons/x';
@@ -174,6 +176,8 @@ const ICONS = {
   'qr-code': QrCodeIcon,
   'user-plus': UserPlusIcon,
   'house': HouseIcon,
+  'store': StoreIcon,
+  'arrow-down-wide-narrow': ArrowDownWideNarrowIcon,
   'circle-question-mark': CircleQuestionMarkIcon,
   'x': XIcon,
   'plus': PlusIcon,

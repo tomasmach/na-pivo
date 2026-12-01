@@ -63,6 +63,8 @@ from pubs.mapper import maper_levels, maper_progress, maper_xp_rules
 from pubs.models import (
     BEER_CHECKIN_MAX_TAGS,
     BEER_CHECKIN_TAGS,
+    PUB_RATING_MAX_TAGS,
+    PUB_RATING_TAGS,
     Account,
     BeerCheckIn,
     BeerCheckInReaction,
@@ -104,6 +106,15 @@ from .ugc_consent import ugc_consent_snapshot
 
 # ---------------------------------------------------------------------------
 # Request serializers
+
+
+def normalize_pub_rating_tags(value: object) -> list[str]:
+    """Known pub tags in the order given, each once, at most PUB_RATING_MAX_TAGS."""
+
+    if not isinstance(value, list):
+        return []
+    tags = list(dict.fromkeys(tag for tag in value if isinstance(tag, str) and tag in PUB_RATING_TAGS))
+    return tags[:PUB_RATING_MAX_TAGS]
 
 
 def normalize_beer_checkin_tags(value: object) -> list[str]:
@@ -2741,7 +2752,13 @@ class PubRatingRequestSerializer(PubInputSerializer):
     note = serializers.CharField(
         max_length=280, required=False, allow_null=True, allow_blank=True, trim_whitespace=True
     )
+    # Released apps never send stars or tags; a missing field keeps the stored value.
+    stars = serializers.IntegerField(min_value=1, max_value=5, required=False, allow_null=True)
+    tags = serializers.JSONField(required=False, allow_null=True)
     updated_at = serializers.DateTimeField()
+
+    def validate_tags(self, value: object) -> list[str]:
+        return normalize_pub_rating_tags(value)
 
 
 # ---------------------------------------------------------------------------
