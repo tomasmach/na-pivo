@@ -167,7 +167,7 @@ export function Button({
         </T>
       </View>
       {sub ? (
-        <T s={12} w={600} c={kind === 'primary' && !dimmedPrimary ? C.onYellowMuted : C.muted}>
+        <T s={12} w={600} c={kind === 'primary' && !dimmedPrimary ? C.onYellowMuted : C.muted} numberOfLines={1} ellipsizeMode="middle">
           {sub}
         </T>
       ) : null}
