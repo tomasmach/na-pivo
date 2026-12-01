@@ -128,7 +128,7 @@ export function PubList({ tab, onTab, switcher }: { tab: PubTab; onTab?: (tab: P
                     early={page.early}
                     title={pub.name}
                     known={!!ratings[pub.cacheKey]?.stars}
-                    sub={sub([pub.city, pub.brandName], pub.lat, pub.lng)}
+                    sub={sub([city ? null : pub.city, pub.brandName], pub.lat, pub.lng)}
                     stars={pub.stars}
                     score={pub.ratingAvg !== null ? fmtRating(pub.ratingAvg) : NO_VALUE}
                     raters={pub.ratingCount}
@@ -145,7 +145,7 @@ export function PubList({ tab, onTab, switcher }: { tab: PubTab; onTab?: (tab: P
                     position={pub.rank}
                     title={pub.name}
                     known={!!ratings[pub.key]?.stars}
-                    sub={sub([pub.city], pub.lat, pub.lng)}
+                    sub={sub([city ? null : pub.city], pub.lat, pub.lng)}
                     score={fmtCount(pub.beers)}
                     unit={p.unitBeers(pub.beers)}
                     selected={selected(pub.key)}
