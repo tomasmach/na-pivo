@@ -104,7 +104,7 @@ describe('setRating — free-text note', () => {
   });
 });
 
-describe('migratePubRatings — v0 → v1', () => {
+describe('migratePubRatings', () => {
   it('moves a legacy preset note into the tag field', () => {
     const migrated = migratePubRatings(
       { ratings: { [PUB]: { verdict: 'like', note: 'Sem se vrátit', updatedAt: 't' } } },
@@ -134,9 +134,23 @@ describe('migratePubRatings — v0 → v1', () => {
     expect(migrated.ratings[OTHER]?.verdict).toBe('dislike');
   });
 
-  it('passes already-current state through untouched', () => {
-    const current = { ratings: { [PUB]: { verdict: 'like', tag: 'Nic moc', updatedAt: 't' } } };
-    expect(migratePubRatings(current, 1)).toBe(current);
+  it('keeps a v1 rating as it was', () => {
+    const v1 = { ratings: { [PUB]: { verdict: 'like', tag: 'Nic moc', note: 'n', updatedAt: 't' } } };
+    expect(migratePubRatings(v1, 1).ratings).toEqual(v1.ratings);
+  });
+
+  it('drops what a released app kept of a stars-only rating, so the next pull restores it', () => {
+    const migrated = migratePubRatings({ ratings: { [PUB]: { updatedAt: 't' } } }, 1);
+    expect(migrated.ratings).toEqual({});
+  });
+
+  it('cleans malformed stars and tags from storage', () => {
+    const migrated = migratePubRatings(
+      { ratings: { [PUB]: { stars: 9, tags: 'noisy', note: 'n', updatedAt: 't' }, [OTHER]: { stars: 4, tags: ['noisy', 'bogus'], updatedAt: 't' } } },
+      1,
+    );
+    expect(migrated.ratings[PUB]).toEqual({ note: 'n', updatedAt: 't' });
+    expect(migrated.ratings[OTHER]).toEqual({ stars: 4, tags: ['noisy'], updatedAt: 't' });
   });
 
   it('tolerates missing or malformed input', () => {

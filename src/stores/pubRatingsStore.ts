@@ -130,26 +130,31 @@ const LEGACY_PRESET_TAGS = ['Sem se vrátit', 'Nic moc', 'Dobrý tankový'];
 
 /**
  * Migrate persisted ratings to the current shape. v0 stored a single `note`
- * field that doubled as the tag; v1 splits it into `tag` + `note`. Exported so
- * the migration is unit-testable in isolation.
+ * field that doubled as the tag; v1 splits it into `tag` + `note`; v2 drops
+ * what a released app kept of a stars-only rating it could not read, so the
+ * next pull brings the stars back. Exported so the migration is unit-testable.
  */
 export function migratePubRatings(persisted: unknown, version: number): PubRatingsState {
   const base = (persisted ?? {}) as Partial<PubRatingsState>;
-  if (version >= 1) return base as PubRatingsState;
-
-  const legacy = (base.ratings ?? {}) as Record<string, Partial<PubRating>>;
+  const stored = (base.ratings && typeof base.ratings === 'object' ? base.ratings : {}) as Record<string, Partial<PubRating>>;
   const ratings: Record<string, PubRating> = {};
-  for (const [pubKey, raw] of Object.entries(legacy)) {
+  for (const [pubKey, raw] of Object.entries(stored)) {
     if (!raw || typeof raw !== 'object') continue;
     const next: PubRating = {
       updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date(0).toISOString(),
     };
     if (raw.verdict === 'like' || raw.verdict === 'dislike') next.verdict = raw.verdict;
-    const legacyNote = cleanText(typeof raw.note === 'string' ? raw.note : undefined);
-    if (legacyNote) {
-      if (LEGACY_PRESET_TAGS.includes(legacyNote)) next.tag = legacyNote;
-      else next.note = legacyNote;
-    }
+    const tag = cleanText(typeof raw.tag === 'string' ? raw.tag : undefined);
+    const note = cleanText(typeof raw.note === 'string' ? raw.note : undefined);
+    if (version < 1 && note && LEGACY_PRESET_TAGS.includes(note)) next.tag = note;
+    else if (note) next.note = note;
+    if (version >= 1 && tag) next.tag = tag;
+    const stars = cleanStars(raw.stars);
+    if (stars) next.stars = stars;
+    const tags = cleanTags(raw.tags);
+    if (tags) next.tags = tags;
+    const name = cleanText(typeof raw.name === 'string' ? raw.name : undefined);
+    if (name) next.name = name;
     if (hasSignal(next)) ratings[pubKey] = next;
   }
   return { ...(base as PubRatingsState), ratings };
@@ -230,7 +235,7 @@ export const usePubRatingsStore = create<PubRatingsState>()(
     }),
     {
       name: 'na-pivo-pub-ratings',
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({ ratings: state.ratings }),
       migrate: migratePubRatings,

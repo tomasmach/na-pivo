@@ -16,6 +16,7 @@ export const pivaCs = {
   drunkLead: 'Kolik piv lidi v appce zapsali za posledních 7 dní',
   drunkLeadRegion: 'Kolik piv lidi v appce zapsali v hospodách v kraji za celou dobu',
   drunkEmpty: 'Za posledních 7 dní tu nikdo nic nezapsal.',
+  drunkEmptyRegion: 'V tomhle kraji zatím nikdo nic nezapsal.',
   unitBeers: (n: number) => czechPlural(n, { one: 'pivo', few: 'piva', many: 'piv' }),
   youKnowIt: 'tohle znáš',
   pubs: {
@@ -212,7 +213,7 @@ export const pivaCs = {
     rate: 'Ohodnotit',
     remove: 'Smazat hodnocení',
     removeTitle: 'Smazat hodnocení hospody?',
-    removeBody: 'Zmizí hvězdy, štítky i poznámka. Ze žebříčku hospod tvoje hvězdy zmizí do hodiny.',
+    removeBody: 'Zmizí hvězdy, štítky i poznámka. Ze žebříčku hospod se tvoje hvězdy odečtou při dalším přepočtu po synchronizaci.',
     keep: 'Nechat',
     removeConfirm: 'Smazat',
     removed: 'Hodnocení smazané',

@@ -169,15 +169,16 @@ export function installPubRatingsSync(): () => void {
  *     suppressSync so the merged-in entries are not echoed back as upserts.
  */
 export async function restorePubRatings(signal?: AbortSignal): Promise<boolean> {
-  // Apply queued tombstones before reading, when possible. If any delete remains
-  // pending, skip that server row below so a cleared rating does not reappear.
+  // Apply queued tombstones before reading, when possible. A delete still pending
+  // skips its server row below so a cleared rating does not reappear.
   const generation = boundaryGeneration;
   await flushPubRatingsQueue();
-  const pendingDeleteKeys = await getQueuedRatingDeletePubKeys();
   const server = await fetchRatings(signal);
   if (server === null || generation !== boundaryGeneration) {
     return false;
   }
+  const pendingDeleteKeys = await getQueuedRatingDeletePubKeys();
+  if (generation !== boundaryGeneration) return false;
 
   // Map wire → local PubRating, keyed by pubKey (= cache_key).
   const serverByKey = new Map<string, PubRating>();

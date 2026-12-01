@@ -215,7 +215,7 @@ function PivaList({ tab, onTab, switcher }: { tab: PivaTab; onTab?: (tab: PivaTa
             ) : page && page.items.length ? (
               <Animated.View entering={fadeIn}>{page.items.map(row)}</Animated.View>
             ) : tab === 'drunk' ? (
-              <StatusCard text={p.drunkEmpty} />
+              <StatusCard text={region ? p.drunkEmptyRegion : p.drunkEmpty} />
             ) : (
               <StatusCard
                 text={region ? p.regionEmpty : p.rankingEmpty}

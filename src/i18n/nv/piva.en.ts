@@ -16,6 +16,7 @@ export const pivaEn: Strings['nv']['piva'] = {
   drunkLead: 'Beers people logged in the app over the last 7 days',
   drunkLeadRegion: 'Beers people logged in the app at pubs in the region, all time',
   drunkEmpty: 'Nobody logged anything here in the last 7 days.',
+  drunkEmptyRegion: 'Nobody logged anything in this region yet.',
   unitBeers: (n: number) => englishPlural(n, { one: 'beer', other: 'beers' }),
   youKnowIt: 'you know this one',
   pubs: {
@@ -207,7 +208,7 @@ export const pivaEn: Strings['nv']['piva'] = {
     rate: 'Rate',
     remove: 'Delete rating',
     removeTitle: 'Delete this pub rating?',
-    removeBody: 'The stars, tags and note go away. Your stars leave the pub ranking within an hour.',
+    removeBody: 'The stars, tags and note go away. Your stars leave the pub ranking at the next recount after sync.',
     keep: 'Keep',
     removeConfirm: 'Delete',
     removed: 'Rating deleted',
