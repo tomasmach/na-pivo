@@ -605,6 +605,8 @@ class PubRatingAdmin(_ReadOnlyAdmin, PubsAdmin):
         "verdict",
         "tag",
         "note",
+        "stars",
+        "tags",
         "client_updated_at",
         "created_at",
         "updated_at",

@@ -244,6 +244,62 @@ def test_refresh_command_runs_once_an_hour(client):
     assert "ranked=0" in out.getvalue()
 
 
+@pytest.mark.django_db
+def test_drunk_ranking_orders_by_this_weeks_drinks_and_moves_against_last_week(client):
+    first, second, rated_only = _products(3)
+    token, _ = _register(client, "piju")
+    for _ in range(2):
+        _drink(client, token, first.name)
+    _drink(client, token, second.name)
+    _rate_many(client, rated_only, [5, 5, 5])
+    refresh_beer_ranking(timezone.now() - timedelta(days=7), force=True)
+    for _ in range(2):
+        _drink(client, token, second.name)
+    refresh_beer_ranking(force=True)
+
+    body = client.get("/v1/beers/ranking?order=drunk", **_auth(token)).json()
+    assert [
+        (item["product_key"], item["drunk_week"], item["position"], item["move"])
+        for item in body["items"]
+    ] == [(second.key, 3, 1, 1), (first.key, 2, 2, -1)]
+    assert set(body["items"][0]) >= {"rank", "rating_avg", "stars", "drunk_total"}
+
+    # The rating order stays as it was.
+    best = client.get("/v1/beers/ranking", **_auth(token)).json()["items"]
+    assert [item["product_key"] for item in best] == [rated_only.key]
+    assert "drunk_week" not in best[0]
+
+    degree = BeerRanking.objects.get(product=second).degree
+    assert degree
+    filtered = client.get(f"/v1/beers/ranking?order=drunk&degree={degree}", **_auth(token)).json()
+    assert second.key in [item["product_key"] for item in filtered["items"]]
+    assert all(
+        BeerRanking.objects.get(product__key=item["product_key"]).degree == degree
+        for item in filtered["items"]
+    )
+
+
+@pytest.mark.django_db
+def test_regional_drunk_ranking_uses_the_regions_drinks_without_move(client):
+    first, second = _products(2)
+    token, _ = _register(client, "kraj")
+    brno = {"name": "Pegas", "lat": 49.1962, "lng": 16.6077, "city": "Brno"}
+    _drink(client, token, first.name)
+    for _ in range(3):
+        _drink(client, token, second.name, **brno)
+    refresh_beer_ranking(force=True)
+
+    prague = client.get("/v1/beers/ranking?order=drunk&region=CZ010", **_auth(token)).json()
+    assert [(item["product_key"], item["drunk_total"], item["move"]) for item in prague["items"]] == [
+        (first.key, 1, None)
+    ]
+    assert prague["items"][0]["drunk_week"] == 1
+    south_moravia = client.get(
+        "/v1/beers/ranking?order=drunk&region=CZ064", **_auth(token)
+    ).json()["items"]
+    assert [item["product_key"] for item in south_moravia] == [second.key]
+
+
 def test_kind_and_degree_from_the_name():
     assert classify_styles("Gambrinus Originál 10°", []) == ["pale"]
     assert classify_styles("Pilsner Urquell", ["světlý ležák"]) == ["pale"]

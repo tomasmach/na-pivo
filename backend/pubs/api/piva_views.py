@@ -18,6 +18,7 @@ from pubs.beer_ranking import (
     DEGREES,
     STYLES,
     degree_of,
+    drunk_move,
     is_early,
     pouring_pubs,
     ranking_item,
@@ -34,7 +35,10 @@ from pubs.models import (
     BeerRegionRanking,
     BeerStyleVote,
     DrinkLog,
+    PubRanking,
 )
+from pubs.pub_ranking import is_early as pubs_early
+from pubs.pub_ranking import pub_ranking_item, ranked_cities
 from pubs.regions import REGION_CODES
 
 from .authentication import AccountTokenAuthentication, WebSessionAuthentication
@@ -164,10 +168,11 @@ def beer_global_detail(
 
 
 class BeerRankingView(_BeersPolicy):
-    """GET /v1/beers/ranking?order=best|bottom&style=&degree=&region=&cursor=&limit= — the ranking.
+    """GET /v1/beers/ranking?order=best|bottom|drunk&style=&degree=&region=&cursor=&limit=.
 
     Without ``region`` it is national; with a NUTS 3 code it ranks the ratings and
-    drinks given at pubs in that region.
+    drinks given at pubs in that region. ``drunk`` orders by beers drunk in the
+    last 7 days, or by all drinks in the region when ``region`` is given.
     """
 
     def get(self, request: Request) -> Response:
@@ -176,7 +181,7 @@ class BeerRankingView(_BeersPolicy):
         region = request.query_params.get("region") or ""
         degree = request.query_params.get("degree") or ""
         if (
-            order not in ("best", "bottom")
+            order not in ("best", "bottom", "drunk")
             or (style and style not in STYLES)
             or (degree and degree not in DEGREES)
             or (region and region not in REGION_CODES)
@@ -186,8 +191,12 @@ class BeerRankingView(_BeersPolicy):
         limit = _int_param(request, "limit", 20, 1, 50)
         if region:
             return self._regional(region, order, style, degree, offset, limit)
-        rows = BeerRanking.objects.filter(rank__isnull=False).select_related("product")
-        rows = rows.order_by("rank" if order == "best" else "-rank")
+        if order == "drunk":
+            rows = BeerRanking.objects.filter(drunk_rank__isnull=False).order_by("drunk_rank")
+        else:
+            rows = BeerRanking.objects.filter(rank__isnull=False)
+            rows = rows.order_by("rank" if order == "best" else "-rank")
+        rows = rows.select_related("product")
         if degree:
             rows = rows.filter(degree=degree)
         if style:
@@ -207,7 +216,12 @@ class BeerRankingView(_BeersPolicy):
             {
                 "early": is_early(),
                 "computed_at": computed_at,
-                "items": [ranking_item(row, offset + index + 1) for index, row in enumerate(page)],
+                "items": [
+                    _drunk_item(ranking_item(row, offset + index + 1), row)
+                    if order == "drunk"
+                    else ranking_item(row, offset + index + 1)
+                    for index, row in enumerate(page)
+                ],
                 "next_cursor": str(offset + limit) if len(ranked) > limit else None,
             },
             status=status.HTTP_200_OK,
@@ -216,11 +230,13 @@ class BeerRankingView(_BeersPolicy):
     def _regional(
         self, region: str, order: str, style: str, degree: str, offset: int, limit: int
     ) -> Response:
-        rows = (
-            BeerRegionRanking.objects.filter(region=region, rank__isnull=False)
-            .select_related("product", "product__ranking")
-            .order_by("rank" if order == "best" else "-rank")
+        rows = BeerRegionRanking.objects.filter(region=region).select_related(
+            "product", "product__ranking"
         )
+        if order == "drunk":
+            rows = rows.filter(drunk_total__gt=0).order_by("-drunk_total", "product__name")
+        else:
+            rows = rows.filter(rank__isnull=False).order_by("rank" if order == "best" else "-rank")
         if degree:
             rows = rows.filter(product__ranking__degree=degree)
         if style:
@@ -242,8 +258,58 @@ class BeerRankingView(_BeersPolicy):
             {
                 "early": is_early(),
                 "computed_at": computed_at,
-                "items": [regional_item(row, offset + index + 1) for index, row in enumerate(page)],
+                "items": [
+                    _regional_drunk_item(regional_item(row, offset + index + 1), row)
+                    if order == "drunk"
+                    else regional_item(row, offset + index + 1)
+                    for index, row in enumerate(page)
+                ],
                 "next_cursor": str(offset + limit) if len(ranked) > limit else None,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+def _drunk_item(item: dict, row: BeerRanking) -> dict:
+    return {**item, "drunk_week": row.drunk_week, "move": drunk_move(row)}
+
+
+def _regional_drunk_item(item: dict, row: BeerRegionRanking) -> dict:
+    """Ordered by the region's drinks; the week's drinks stay national like style and tags."""
+    national = getattr(row.product, "ranking", None)
+    return {**item, "drunk_week": national.drunk_week if national is not None else 0, "move": None}
+
+
+class PubRankingView(_BeersPolicy):
+    """GET /v1/pubs/ranking?order=best|bottom&city=&cursor=&limit= — pubs by people's stars.
+
+    With ``city`` the list keeps the national ``rank`` but ``position`` counts
+    within the city and ``move`` is null.
+    """
+
+    def get(self, request: Request) -> Response:
+        order = request.query_params.get("order") or "best"
+        city = (request.query_params.get("city") or "").strip()[:128]
+        if order not in ("best", "bottom"):
+            return Response({"code": "invalid_query"}, status=status.HTTP_400_BAD_REQUEST)
+        offset = _int_param(request, "cursor", 0, 0, 10_000)
+        limit = _int_param(request, "limit", 20, 1, 50)
+        rows = PubRanking.objects.filter(rank__isnull=False).order_by(
+            "rank" if order == "best" else "-rank"
+        )
+        if city:
+            rows = rows.filter(city=city)
+        ranked = list(rows[offset : offset + limit + 1])
+        page = ranked[:limit]
+        return Response(
+            {
+                "items": [
+                    pub_ranking_item(row, offset + index + 1, in_city=bool(city))
+                    for index, row in enumerate(page)
+                ],
+                "next_cursor": offset + limit if len(ranked) > limit else None,
+                "early": pubs_early(),
+                "cities": ranked_cities(),
             },
             status=status.HTTP_200_OK,
         )
