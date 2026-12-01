@@ -261,12 +261,13 @@ function SittingLabel({ name, done = false }: { name: string; done?: boolean }) 
   );
 }
 
-function nightLastBeer(night: readonly TallySession[]): { drink: TallyDrink; sitting: TallySession } | undefined {
-  let latest: { drink: TallyDrink; sitting: TallySession } | undefined;
+function nightLastBeer(night: readonly TallySession[]) {
+  let latest: { drink: TallyDrink; sitting: TallySession; ms: number } | undefined;
   for (const sitting of night) {
     for (const drink of sitting.drinks) {
-      if (normalizeDrinkType(drink.drinkType) !== 'beer') continue;
-      if (!latest || Date.parse(drink.at) > Date.parse(latest.drink.at)) latest = { drink, sitting };
+      const ms = Date.parse(drink.at);
+      if (normalizeDrinkType(drink.drinkType) !== 'beer' || !Number.isFinite(ms)) continue;
+      if (!latest || ms > latest.ms) latest = { drink, sitting, ms };
     }
   }
   return latest;
