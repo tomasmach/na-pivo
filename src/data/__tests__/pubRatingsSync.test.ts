@@ -136,6 +136,14 @@ describe('restorePubRatings — pull + merge (LWW)', () => {
     );
   });
 
+  it('restores stars, known tags and the pub name from the server', async () => {
+    fetchRatings.mockResolvedValue({ ratings: [wire({ verdict: null, stars: 4, tags: ['well_poured', 'bogus'] })], removed: [] });
+    await restorePubRatings();
+    expect(usePubRatingsStore.getState().ratings[PUB]).toEqual(
+      expect.objectContaining({ stars: 4, tags: ['well_poured'], name: 'U Testu' }),
+    );
+  });
+
   it('does not hydrate server ratings with a pending local delete tombstone', async () => {
     getQueuedRatingDeletePubKeys.mockResolvedValue(new Set([PUB]));
     fetchRatings.mockResolvedValue({ ratings: [wire()], removed: [] });
@@ -155,6 +163,15 @@ describe('installPubRatingsSync — push subscribe-diff', () => {
     unsub();
   });
 
+  it('sends stars, tags and the rated name with an upsert', () => {
+    const unsub = installPubRatingsSync();
+    usePubRatingsStore.getState().setRating(PUB, { stars: 5, tags: ['seating'], name: 'U Testu' });
+    expect(enqueueRatingOp).toHaveBeenCalledWith(
+      expect.objectContaining({ op: 'upsert', payload: expect.objectContaining({ name: 'U Testu', stars: 5, tags: ['seating'], verdict: null }) }),
+    );
+    unsub();
+  });
+
   it('enqueues a delete when a rating is cleared locally', () => {
     usePubRatingsStore.getState().setRating(PUB, { verdict: 'like' });
     const unsub = installPubRatingsSync();
@@ -167,6 +184,8 @@ describe('installPubRatingsSync — push subscribe-diff', () => {
           verdict: null,
           tag: null,
           note: null,
+          stars: null,
+          tags: [],
           updated_at: expect.any(String),
         }),
       }),
