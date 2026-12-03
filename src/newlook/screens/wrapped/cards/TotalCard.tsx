@@ -123,7 +123,7 @@ export function TotalCard({ data, t, secret }: CardProps) {
         {tr.nv.wrapped.total.kicker}
       </Kicker>
       <Tally t={t} count={data.beers} />
-      <Appear t={t} start={START - 60} duration={260} dy={14}>
+      <Appear t={t} start={START} duration={220} dy={14}>
         <WText numberOfLines={1} style={archivo(size, W.ink, 0.96)}>
           {shown}
           <WText style={archivo(44, W.ink)}>{` ${unit}`}</WText>

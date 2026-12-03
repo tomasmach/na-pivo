@@ -11,7 +11,7 @@ export const wrappedEn: typeof wrappedCs = {
   share: 'Share card',
   loading: 'Counting the tally…',
   offline: 'Your beer year needs the internet. Try again once you have signal.',
-  empty: 'No beers this year yet. Wrapped shows up after your first one.',
+  empty: 'No beers this year yet. Your beer year shows up after your first one.',
   retry: 'Try again',
   entry: 'Beer year 2026',
   total: {

@@ -30,7 +30,7 @@ export const wrappedCs = {
   share: 'Sdílet kartu',
   loading: 'Sčítám čárky…',
   offline: 'Pivní rok potřebuje internet. Zkus to, až chytíš signál.',
-  empty: 'Letos tu ještě nemáš žádné pivo. Wrapped se ukáže po prvním zápisu.',
+  empty: 'Letos tu ještě nemáš žádné pivo. Pivní rok se ukáže po prvním zápisu.',
   retry: 'Zkusit znovu',
   entry: 'Pivní rok 2026',
   total: {

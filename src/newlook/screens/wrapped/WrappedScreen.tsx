@@ -20,6 +20,8 @@ import { useWrapped } from './useWrapped';
 /** How long a card stays before the next one comes on its own. */
 const CARD_MS = 7000;
 const HOLD_MS = 220;
+/** The first card waits until the screen has faded in, so its entrance is seen whole. */
+const SCREEN_FADE_MS = 350;
 
 function Segment({ i, index, progress, color }: { i: number; index: number; progress: SharedValue<number>; color: string }) {
   const fill = useAnimatedStyle(() => ({ transform: [{ scaleX: i < index ? 1 : i > index ? 0 : progress.value }] }));
@@ -35,7 +37,7 @@ function Card({ data, kind, index, count, secret, paused }: { data: WrappedData;
   return <CardView kind={kind} data={data} t={t} story={false} index={index} count={count} secret={secret} />;
 }
 
-function Stories({ initial }: { initial: WrappedData }) {
+function Stories({ initial, openedAt }: { initial: WrappedData; openedAt: number }) {
   const router = useRouter();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
@@ -66,7 +68,13 @@ function Stories({ initial }: { initial: WrappedData }) {
     fresh.current = true;
   }, [index, replay]);
 
-  const paused = holding || !focused;
+  const [entered, setEntered] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setEntered(true), Math.max(0, openedAt + SCREEN_FADE_MS - Date.now()));
+    return () => clearTimeout(timer);
+  }, [openedAt]);
+
+  const paused = holding || !focused || !entered;
   useEffect(() => {
     const fromZero = fresh.current;
     if (paused) {
@@ -136,7 +144,7 @@ function Stories({ initial }: { initial: WrappedData }) {
         testID="wrapped-stories"
       >
         <Animated.View key={`${kind}-${replay}`} entering={fadeIn} style={{ flex: 1, paddingHorizontal: 20, paddingTop: 22, paddingBottom: insets.bottom + 34 }}>
-          <Card data={data} kind={kind} index={index + 1} count={cards.length} secret={secret} paused={holding} />
+          <Card data={data} kind={kind} index={index + 1} count={cards.length} secret={secret} paused={holding || !entered} />
         </Animated.View>
       </Pressable>
     </View>
@@ -160,10 +168,11 @@ function Message({ text, onRetry }: { text: string; onRetry?: () => void }) {
 }
 
 export function WrappedScreen() {
+  const [openedAt] = useState(() => Date.now());
   const fonts = useWrappedFonts();
   const { state, retry } = useWrapped();
   if (!fonts || state.status === 'loading') return <Message text={tr.nv.wrapped.loading} />;
   if (state.status !== 'ok') return <Message text={tr.nv.wrapped.offline} onRetry={retry} />;
   if (state.data.beers === 0) return <Message text={tr.nv.wrapped.empty} />;
-  return <Stories initial={state.data} />;
+  return <Stories initial={state.data} openedAt={openedAt} />;
 }
