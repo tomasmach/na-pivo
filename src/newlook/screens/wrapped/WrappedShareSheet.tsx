@@ -25,7 +25,7 @@ export function WrappedShareSheet() {
   const secret = useHidePubNames();
   const fonts = useWrappedFonts();
   const t = useTimeline(true);
-  const share = useStickerShare(tr.nv.wrapped.shareSheet);
+  const { ref: shareRef, onLayout: onShareLayout, busy, toInstagram, shareImage, saveToPhotos } = useStickerShare(tr.nv.wrapped.shareSheet);
   const data = cachedWrapped(accountId);
   const cards = data ? wrappedCards(data) : [];
   const kind = cards.find((c) => c === card) as WrappedCardKind | undefined;
@@ -36,9 +36,9 @@ export function WrappedShareSheet() {
         <View style={{ alignItems: 'center', paddingVertical: 4 }}>
           <View style={{ width: STORY_W * PREVIEW, height: STORY_H * PREVIEW, borderRadius: 14, overflow: 'hidden' }}>
             <View
-              ref={share.ref}
+              ref={shareRef}
               collapsable={false}
-              onLayout={share.onLayout}
+              onLayout={onShareLayout}
               style={{ position: 'absolute', left: 0, top: 0, width: STORY_W, height: STORY_H, transform: [{ scale: PREVIEW }], transformOrigin: 'top left' }}
             >
               <StoryFrame kind={kind} data={data} t={t} index={cards.indexOf(kind) + 1} count={cards.length} secret={secret} />
@@ -49,13 +49,13 @@ export function WrappedShareSheet() {
       <Button
         label={tr.nv.wrapped.shareSheet.story}
         icon="share"
-        disabled={share.busy || !kind}
-        onPress={Platform.OS === 'ios' ? share.toInstagram : share.shareImage}
+        disabled={busy || !kind}
+        onPress={Platform.OS === 'ios' ? toInstagram : shareImage}
         testID="wrapped-sheet-story"
       />
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Button flex label={tr.nv.wrapped.shareSheet.save} icon="download" kind="raised" disabled={share.busy || !kind} onPress={share.saveToPhotos} />
-        {Platform.OS === 'ios' ? <Button flex label={tr.nv.wrapped.shareSheet.more} icon="send" kind="raised" disabled={share.busy || !kind} onPress={share.shareImage} /> : null}
+        <Button flex label={tr.nv.wrapped.shareSheet.save} icon="download" kind="raised" disabled={busy || !kind} onPress={saveToPhotos} />
+        {Platform.OS === 'ios' ? <Button flex label={tr.nv.wrapped.shareSheet.more} icon="send" kind="raised" disabled={busy || !kind} onPress={shareImage} /> : null}
       </View>
     </Sheet>
   );

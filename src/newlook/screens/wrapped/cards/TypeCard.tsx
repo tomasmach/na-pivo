@@ -19,7 +19,7 @@ const IMPACT = SLAP_AT + SLAP_MS;
 export type TypeCardProps = CardProps & { pub: string | null; beer: string | null };
 
 export function TypeCard({ data, t, index, count, pub, beer }: TypeCardProps) {
-  const share = useStickerShare(tr.nv.wrapped.shareSheet);
+  const { ref: shareRef, onLayout: onShareLayout, busy, toInstagram, shareImage, saveToPhotos } = useStickerShare(tr.nv.wrapped.shareSheet);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const k = Math.min(box.w / STORY_W, box.h / STORY_H);
   useHapticMarks(t, [IMPACT], 'hit');
@@ -47,9 +47,9 @@ export function TypeCard({ data, t, index, count, pub, beer }: TypeCardProps) {
         {k > 0 ? (
           <Animated.View style={[{ width: STORY_W * k, height: STORY_H * k, borderRadius: 18, overflow: 'hidden', boxShadow: '0 24px 40px #000000A6' }, slap]}>
             <View
-              ref={share.ref}
+              ref={shareRef}
               collapsable={false}
-              onLayout={share.onLayout}
+              onLayout={onShareLayout}
               style={{ position: 'absolute', left: 0, top: 0, width: STORY_W, height: STORY_H, transform: [{ scale: k }], transformOrigin: 'top left' }}
             >
               <Label data={data} t={t} index={index} count={count} pub={pub} beer={beer} />
@@ -61,14 +61,14 @@ export function TypeCard({ data, t, index, count, pub, beer }: TypeCardProps) {
         <Button
           label={tr.nv.wrapped.shareSheet.story}
           icon="share"
-          disabled={share.busy}
-          onPress={Platform.OS === 'ios' ? share.toInstagram : share.shareImage}
+          disabled={busy}
+          onPress={Platform.OS === 'ios' ? toInstagram : shareImage}
           testID="wrapped-share-story"
         />
         <Press
           haptic
-          disabled={share.busy}
-          onPress={share.saveToPhotos}
+          disabled={busy}
+          onPress={saveToPhotos}
           accessibilityRole="button"
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, marginTop: 6 }}
         >
