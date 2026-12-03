@@ -11,6 +11,7 @@ import { BesideColumn } from '@/newlook/duo/pane';
 import { DURATION } from '@/newlook/motion';
 import { PubScreen } from '@/newlook/screens/kompas/PubScreen';
 import { KamosScreen, PivoUNekohoScreen, PlanScreen, ZebrickyScreen } from '@/newlook/screens/parta/PartaFlows';
+import { PartyBoardScreen } from '@/newlook/screens/parta/PartyBoard';
 import { BeerScreen } from '@/newlook/screens/piva/BeerScreen';
 import { MojeHospodyScreen } from '@/newlook/screens/kompas/AddPubScreens';
 import { HlidanaPivaScreen } from '@/newlook/screens/piva/HlidanaPivaScreen';
@@ -45,6 +46,7 @@ registerDetailScreens({
   'pivo-u-nekoho': PivoUNekohoScreen,
   'moje-setkani': MojeSetkaniScreen,
   zebricky: ZebrickyScreen,
+  'zebricek-party': PartyBoardScreen,
 });
 
 // The navigator animates scenes with React Native's Animated, so the new look's tokens are restated here.

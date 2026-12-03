@@ -64,6 +64,7 @@ from .parta_views import (
     PartaPlanRemindView,
     PartaPlansView,
 )
+from .party_leaderboard_views import PartyLeaderboardView
 from .party_views import (
     PartyEveningCollectionView,
     PartyEveningDetailView,
@@ -497,6 +498,7 @@ urlpatterns = [
     path("follows", FollowView.as_view(), name="follows"),
     path("follows/<uuid:account_id>", FollowDetailView.as_view(), name="follow-delete"),
     path("friends/live", FriendsLiveView.as_view(), name="friends-live"),
+    path("friends/leaderboard", PartyLeaderboardView.as_view(), name="friends-leaderboard"),
     path("friends/drink-feed", FriendDrinkFeedView.as_view(), name="friends-drink-feed"),
     path("friends/search", FriendSearchView.as_view(), name="friends-search"),
     path("friends/table", FriendTableView.as_view(), name="friends-table"),
