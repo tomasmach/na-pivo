@@ -1,0 +1,182 @@
+# Wrapped 2026 · Jeden večer v hospodě
+
+Roční shrnutí piv zapsaných v Na pivo. Prochází se po kartách jako Instagram stories a poslední karta jde sdílet jako obrázek do story. Data máme od 14. 6. 2026, kdy přibylo počítadlo.
+
+Zdrojový návrh je rám `Wrapped 2026 · finál` v `na-pivo-redesign.pen`. Starší kola jsou na stránce `Wrapped · archiv` a neplatí.
+
+Každá karta je jedna věc z hospody a jednou se pohne tak, jak se ta věc hýbe doopravdy. Pak stojí.
+
+| # | Karta | Předmět | Plocha | Obrázek |
+|---|---|---|---|---|
+| 1 | Celkem | tácek s čárkami | žlutá | [01](screens/01-celkem.jpg) |
+| 2 | Večery | týden z tácků | černá | [02](screens/02-vecery.jpg) |
+| 3 | Hospoda | vývěsní štít a vchod | žlutá | [03](screens/03-hospoda.jpg) |
+| 4 | Pivo | křídová tabule | tabule | [04](screens/04-pivo.jpg) |
+| 5 | Parta | cedulka Rezervováno | černá | [05](screens/05-parta.jpg) |
+| 6 | Nejsilnější večer | účtenka z té noci | žlutá | [06](screens/06-nejsilnejsi-vecer.jpg) |
+| 7 | Typ a sdílení | sběratelská etiketa | černá | [07](screens/07-typ-a-sdileni.jpg) |
+
+Krajní případy jsou v `screens/krajni-*.jpg`, rok se 3 pivy v `screens/3-piva-*.jpg`, obrázky do story všech sedmi typů v `share/` (1080 × 1920).
+
+## Kdy se karta ukáže
+
+Karta se ukáže, jen když na ni má člověk data. Wrapped má proto 2 až 7 karet a lišta stories má tolik segmentů, kolik karet člověk uvidí. Číslo etikety na kartě 7 (`Č. 7/7`, `Č. 2/2`) odpovídá pořadí a počtu karet.
+
+| # | Podmínka | Data |
+|---|---|---|
+| 1 | vždy | počet piv, litry, útrata (jen když má člověk zapsané ceny), u roku do 4 piv datum a hospoda, pokud byla všechna piva jeden večer v jedné hospodě |
+| 2 | aspoň 3 večery | počet večerů, počet večerů po dnech týdne, nejčastější den, měsíc s nejvíc pivy |
+| 3 | nejčastější hospoda aspoň 2 večery | název hospody, večery v ní, večery celkem, počet hospod, počet měst |
+| 4 | aspoň 5 piv | nejčastější pivo a jeho počet, celkem piv, další druhy s počty (nejvýš 2 řádky, zbytek jako „N dalších druhů“) |
+| 5 | aspoň 1 večer s kamarádem ve stejné hospodě | kamarád s nejvíc společnými večery, počet těch večerů |
+| 6 | aspoň 3 večery | večer s nejvíc pivy: datum, hospoda, počet piv |
+| 7 | vždy | typ, piv, večerů, hospoda a pivo z karet 3 a 4, když se ukázaly |
+
+Útratu, časy a délku večera karty neukazují, kromě útraty na kartě 1. Data na ně jsou nespolehlivá.
+
+## Barvy a písmo
+
+| Token | Hodnota | Použití |
+|---|---|---|
+| žlutá | `#FFC400` (`C.yellow` v `src/newlook/theme.ts`) | plochy karet 1, 3, 6, etiketa, zvýraznění |
+| inkoust | `#0A0A0A` | text a kresby na žluté, plocha karet 2, 5, 7 |
+| papír | `#F7F7F2` | text na černé, cedulka, tácky na kartě 2 |
+| účtenka | `#F3EFE6` s textem `#1A1712` | karta 6 |
+| křída | `#F2F0EA` | text na tabuli |
+
+| Písmo | Řez | Kde | Stav |
+|---|---|---|---|
+| Archivo Black | Regular | velká čísla, titulky, etiketa | přidat do `assets/fonts` (OFL) |
+| Space Mono | Bold | nadpis karty, fakta, tabulka na etiketě | přidat do `assets/fonts` (OFL) |
+| Caveat | Bold | tabule na kartě 4 | už je `assets/fonts/Caveat-Bold.ttf` |
+| Sofia Sans | SemiBold, Bold | lišta stories a tlačítka | už je |
+
+Nadpis každé karty je Space Mono Bold 14, proložení 2, velkými písmeny: `LETOS MÁŠ V NA PIVO`, `TVOJE VEČERY`, `TVOJE HOSPODA`, `TVOJE PIVO`, `TVOJE PARTA`, `TVŮJ NEJSILNĚJŠÍ VEČER`, `TVŮJ TYP`. Na žluté je inkoustový, na černé žlutý.
+
+Karta má plnou výšku obrazovky. Pod status barem je lišta stories (segmenty 3 bodů, mezera 4, název „Pivní rok 2026“, křížek) a obsah s okraji 20 bodů po stranách, 22 nahoře a 34 dole. Na žlutých kartách je status bar, lišta i křížek inkoustové.
+
+## Karty
+
+### 1 · Celkem
+
+- Přes celou žlutou plochu jdou čárky jako na tácku od výčepního: čtyři svislé a pátá přes ně. Kreslí se z dat, ne z obrázku. Algoritmus je v `na-pivo-redesign.pen` jako skript `wrapped/tally.js`: skupiny po pěti v mřížce, sloupců `ceil(sqrt(skupin × 1,6))`, lehce náhodné natočení a posuny se stabilním seedem, tloušťka tahu klesá s počtem.
+- Pod čárkami je počet piv v Archivo Black (200 bodů pro 1 až 2 číslice, 150 pro 3) a jednotka `PIV` / `PIVA` 44 bodů. Velikost čísla se řídí šířkou, nikdy se nezalomí.
+- Linka 3 body a fakta ve Space Mono: `ZHRUBA 7,5 LITRU.` a `ZA PIVO ASI 740 KČ.` Druhý řádek jen se zapsanými cenami.
+- Do 4 piv: velké čárky přes celou plochu a místo litrů `VŠECHNA 12. ZÁŘÍ V LOKÁLU.`, pokud to platí.
+- 312 piv: čárky vytvoří hustou zeď, číslo 150 bodů.
+
+### 2 · Večery
+
+- Obří počet večerů žlutě (250 bodů pro 1 číslici, 150 pro 3), pod ním `VEČERY NA PIVU` / `VEČERŮ NA PIVU` Archivo Black 36.
+- Graf týdne: 7 sloupců Po až Ne, každý večer je jeden tácek (kruh) ve sloupci svého dne, zdola nahoru. Nejčastější den je žlutý, ostatní papírové. Prázdný den má čárkovaný obrys. Průměr tácku je nejvýš 44 bodů a zmenšuje se tak, aby nejvyšší sloupec vyplnil výšku grafu.
+- Pod grafem `Nejčastěji v pátek.` Archivo Black 28 a `NEJVÍC PIV PADLO V ŘÍJNU.` Space Mono.
+
+### 3 · Hospoda
+
+- Černý štít s názvem hospody žlutě, Archivo Black 46 pro krátké názvy, 22 pro dlouhé. Natočený o −2°, zalamuje se po slovech.
+- Pod ním kresba vchodu do hospody (`assets/images/wrapped/hospoda-vchod.png`).
+- Dole `3 večery ze 4.` Archivo Black 64 a `CELKEM 5 HOSPOD VE 2 MĚSTECH.` Space Mono.
+
+### 4 · Pivo
+
+- Plocha je textura tabule (`assets/images/wrapped/tabule.jpg`) s 25% černým závojem.
+- Název piva křídou (Caveat Bold 104, u dlouhých názvů 50) a žluté podtržení křídou.
+- `11` Caveat 200 žlutě a vedle `z 15 piv`.
+- Dole nápojový lístek: `K tomu:` a řádky „pivo · tečky · počet ×“. Nejvýš 2 další piva, zbytek jako `36 dalších druhů … 38×`.
+
+### 5 · Parta
+
+- Papírová cedulka `REZERVOVÁNO` (Archivo Black 30), jméno `S Honzou` (40), žlutě podložené `3 večery` (54) a `ve stejné hospodě.` Space Mono 17.
+- Pod cedulkou žlutá kresba stolu pro dva (`assets/images/wrapped/stul-pro-dva-zluty.png`).
+- Jméno se ukazuje v 7. pádě („S Honzou“). Když tvar neumíme spolehlivě vytvořit, napíšeme `Ty a Honza`. Vokativ nepoužíváme.
+- Dlouhé jméno se na cedulce zalomí po slovech a kresba stolu se zmenší.
+
+### 6 · Nejsilnější večer
+
+- Účtenka z termopapíru se zubatým spodním okrajem a stínem: název hospody, datum, řádek `PIVO 6×` a velké `6 PIV`.
+- Pod účtenkou inkoustový rastr (`assets/images/wrapped/rastr.png`).
+- Dlouhý název hospody se zalomí v hlavičce účtenky.
+
+### 7 · Typ a sdílení
+
+- Náhled obrázku do story, pod ním žluté tlačítko `Sdílet do story` a tiché `Uložit obrázek`.
+- Obrázek do story je etiketa 1080 × 1920: hlavička `PIVNÍ ROK 2026` a `Č. 7/7`, `MŮJ TYP`, název typu v Archivo Black přes celou šířku etikety (velikost podle délky názvu), heslo, kresba typu nad rastrem, tabulka `PIV`, `VEČERŮ`, `HOSPODA`, `PIVO` a pata `NA PIVO` / `na-pivo.cz`. Řádky hospoda a pivo chybí, když karta 3 nebo 4 chyběla.
+- Sdílení použije stávající `useStickerShare` (`src/newlook/screens/sdileni/useStickerShare.ts`): schránka a `instagram://story-camera`, Fotky, systémové sdílení.
+
+## Typy
+
+Každý dostane právě jeden typ. Kresby jsou v `assets/images/wrapped/typ-*.png`, hotové obrázky v `share/`.
+
+| Typ | Heslo | Kresba |
+|---|---|---|
+| Na jedno (do 4 piv) | Tentokrát to fakt platilo. | malé pivo na tácku |
+| Parťák | Na pivo nikdy sólo. | dva půllitry |
+| Objevitel | Půl města znáš od výčepu. | kompas na mapě |
+| Ochutnávač | Na jedné značce tě nikdo neudrží. | degustační prkénko |
+| Štamgast | Věrnost se cení. Hlavně u výčepu. | korbel na háčku |
+| Klasik | Proč měnit, co funguje. | plzeňská sklenice |
+| Pohodář | Pivo, když se hodí. Bez stresu. | lehátko s půllitrem |
+
+Zadání určuje jen hranici pro Na jedno a přibližné zastoupení (Parťák asi třetina, Na jedno a Štamgast každý asi pětina). Přesná pravidla pro ostatní typy zatím nejsou.
+
+## Pohyb
+
+Každá karta má jeden nástup při příchodu a pak stojí. Žádná smyčka, žádné poskakování. Další karta přijde na ťuknutí vpravo, předchozí vlevo, podržení stories pozastaví. Při omezeném pohybu je karta hned v konečném stavu a haptika ťukne jednou. Nástup je výjimka z §10 DESIGN.md, viz sekce Wrapped 2026 tamtéž.
+
+| # | Nástup |
+|---|---|
+| 1 | Čárky se kreslí jedna po druhé, číslo roste s nimi. Čárka 50 ms s krátkým cvaknutím. U stovek piv po pětkách, celé nejvýš 2 s. |
+| 2 | Tácky dopadají do sloupců den po dni zdola nahoru. Nejčastější den přijde poslední a žlutý. |
+| 3 | Štít se jednou zhoupne a usadí, pak se zespoda vysune počet večerů. |
+| 4 | Název piva se napíše křídou a podtrhne, pak se dopíše počet a zbytek lístku. |
+| 5 | Cedulka se postaví na stůl. |
+| 6 | Účtenka vyjede z pokladny shora, velké číslo se dotiskne naposled. |
+| 7 | Etiketa se plácne na obrazovku jako nálepka a srovná se. |
+
+Časování a easing berou tokeny z `src/newlook/motion.ts`, kde to jde.
+
+## Texty
+
+Texty jsou bez rodu („máš 15 piv“, ne „vypil jsi“). Čeština skloňuje podle čísla, plurály jdou přes `plural(...)`. Angličtina je návrh, bez pomlček typu em dash.
+
+| Klíč | cs | en |
+|---|---|---|
+| storiesTitle | Pivní rok 2026 | Beer year 2026 |
+| total.kicker | LETOS MÁŠ V NA PIVO | THIS YEAR IN NA PIVO |
+| total.liters | ZHRUBA {liters} LITRU. | ABOUT {liters} LITRES. |
+| total.spend | ZA PIVO ASI {czk} KČ. | ABOUT {czk} CZK ON BEER. |
+| total.oneNight | VŠECHNA {date} V {pub}. | ALL ON {date} AT {pub}. |
+| evenings.kicker | TVOJE VEČERY | YOUR NIGHTS |
+| evenings.title | VEČERY NA PIVU | NIGHTS OUT |
+| evenings.day | Nejčastěji v {den}. | Mostly on {day}s. |
+| evenings.month | NEJVÍC PIV PADLO V {měsíc}. | MOST BEERS IN {month}. |
+| pub.kicker | TVOJE HOSPODA | YOUR PUB |
+| pub.share | {n} večery ze {total}. | {n} of {total} nights. |
+| pub.all | CELKEM {pubs} HOSPOD VE {cities} MĚSTECH. | {pubs} PUBS IN {cities} CITIES. |
+| beer.kicker | TVOJE PIVO | YOUR BEER |
+| beer.of | z {total} piv | of {total} beers |
+| beer.more | K tomu: | Plus: |
+| beer.rest | {n} dalších druhů | {n} more kinds |
+| crew.kicker | TVOJE PARTA | YOUR CREW |
+| crew.reserved | REZERVOVÁNO | RESERVED |
+| crew.with | S {jméno} | With {name} |
+| crew.samePub | ve stejné hospodě. | at the same pub. |
+| night.kicker | TVŮJ NEJSILNĚJŠÍ VEČER | YOUR BIGGEST NIGHT |
+| type.kicker | TVŮJ TYP | YOUR TYPE |
+| type.label | MŮJ TYP | MY TYPE |
+| share.story | Sdílet do story | Share to story |
+| share.save | Uložit obrázek | Save image |
+
+Anglické názvy typů a hesla zatím nemáme.
+
+## Assety
+
+| Soubor | Rozměr | Použití |
+|---|---|---|
+| `assets/images/wrapped/hospoda-vchod.png` | 990 × 765 | karta 3 |
+| `assets/images/wrapped/tabule.jpg` | 800 × 1200 | karta 4 |
+| `assets/images/wrapped/stul-pro-dva-zluty.png` | 957 × 740 | karta 5 |
+| `assets/images/wrapped/rastr.png` | 1710 × 345 | karta 6 a etiketa |
+| `assets/images/wrapped/typ-*.png` | 660 × 540, prkénko 924 × 756 | etiketa typu |
+
+Kresby jsou černé s bílými místy (pěna) na průhledném pozadí, v trojnásobném rozlišení. Kresba stolu na kartě 5 je už přebarvená na žlutou.
