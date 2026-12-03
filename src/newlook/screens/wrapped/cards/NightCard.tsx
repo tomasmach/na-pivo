@@ -1,0 +1,118 @@
+import React, { useState } from 'react';
+import { View } from 'react-native';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import Svg, { Polygon } from 'react-native-svg';
+
+import { t as tr } from '@/i18n';
+
+import { archivo, Halftone, Kicker, mono, W, WText } from '../parts';
+import { ease, mix, seg, useHapticMarks } from '../timeline';
+import { dayFull, type CardProps } from './shared';
+
+const FEED_AT = 180;
+const FEED_MS = 900;
+const FEED_BURSTS = 5;
+const TEAR_MS = 300;
+const PRINT_AT = FEED_AT + FEED_MS + TEAR_MS - 80;
+const PRINT_MS = 300;
+const TOOTH = 9;
+
+/** A thermal printer feeds paper in short pushes with a hitch between them. */
+export function feed(p: number): number {
+  'worklet';
+  if (p >= 1) return 1;
+  const scaled = p * FEED_BURSTS;
+  const burst = Math.floor(scaled);
+  const within = Math.min(1, (scaled - burst) * 1.35);
+  return (burst + (1 - Math.pow(1 - within, 2))) / FEED_BURSTS;
+}
+
+function Teeth({ width, color, flip }: { width: number; color: string; flip?: boolean }) {
+  const count = Math.max(4, Math.round(width / (TOOTH * 2)));
+  const step = width / count;
+  const points: string[] = [`0,${flip ? 0 : TOOTH}`];
+  for (let i = 0; i < count; i++) {
+    points.push(`${i * step + step / 2},${flip ? TOOTH : 0}`, `${(i + 1) * step},${flip ? 0 : TOOTH}`);
+  }
+  points.push(`${width},${flip ? 0 : TOOTH}`);
+  return (
+    <Svg width={width} height={TOOTH} style={{ marginTop: flip ? -0.5 : 0, marginBottom: flip ? 0 : -0.5 }}>
+      <Polygon points={points.join(' ')} fill={color} />
+    </Svg>
+  );
+}
+
+function Dashes() {
+  return <View style={{ height: 0, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#1A171266', marginVertical: 14 }} />;
+}
+
+function PrintedNumber({ t, beers, size }: { t: SharedValue<number>; beers: number; size: number }) {
+  const [h, setH] = useState(0);
+  const clip = useAnimatedStyle(() => {
+    const p = seg(t.value, PRINT_AT, PRINT_MS, ease.linear);
+    return { height: h * (Math.ceil(p * 6) / 6) };
+  });
+  const row = (
+    <WText style={archivo(size, W.receiptInk, 1)}>
+      {beers}
+      <WText style={archivo(size * 0.3, W.receiptInk)}>{` ${tr.nv.wrapped.night.unit(beers)}`}</WText>
+    </WText>
+  );
+  return (
+    <View style={{ alignItems: 'center' }}>
+      <View style={{ opacity: 0 }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
+        {row}
+      </View>
+      <Animated.View style={[{ position: 'absolute', top: 0, overflow: 'hidden' }, clip]}>{row}</Animated.View>
+    </View>
+  );
+}
+
+export function NightCard({ data, t, secret, story }: CardProps) {
+  const night = data.night!;
+  const [width, setWidth] = useState(0);
+  const [receiptH, setReceiptH] = useState(0);
+  useHapticMarks(t, [FEED_AT + FEED_MS, PRINT_AT + PRINT_MS], 'tick');
+  const pub = night.pub ? (secret ? tr.nv.wrapped.pub.secret : night.pub.toUpperCase()) : tr.nv.wrapped.night.noPub;
+  const receiptW = Math.min(width - 24, 320);
+  const numberSize = story ? 96 : 120;
+
+  const printed = useAnimatedStyle(() => {
+    const p = feed(seg(t.value, FEED_AT, FEED_MS, ease.linear));
+    const tear = seg(t.value, FEED_AT + FEED_MS, TEAR_MS, ease.out);
+    return {
+      transform: [{ translateY: mix(-receiptH - 20, 0, p) + tear * 14 }, { rotate: `${tear * 2.5}deg` }],
+    };
+  });
+
+  return (
+    <View style={{ flex: 1 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      <Kicker t={t} surface="yellow">
+        {tr.nv.wrapped.night.kicker}
+      </Kicker>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <View style={{ height: 4, alignSelf: 'stretch', marginHorizontal: 30, backgroundColor: '#0A0A0A33', borderRadius: 2 }} />
+        <View style={{ overflow: 'hidden', alignSelf: 'stretch', alignItems: 'center', paddingBottom: 40, paddingHorizontal: 12 }}>
+          {width > 0 ? (
+            <Animated.View style={[{ width: receiptW, transformOrigin: 'top' }, printed]} onLayout={(e) => setReceiptH(e.nativeEvent.layout.height)}>
+              <Teeth width={receiptW} color={W.receipt} />
+              <View style={{ backgroundColor: W.receipt, paddingHorizontal: 26, paddingTop: 18, paddingBottom: 14, boxShadow: '0 18px 26px #0A0A0A40' }}>
+                <WText style={[archivo(34, W.receiptInk, 1.1), { textAlign: 'center' }]}>{pub}</WText>
+                <WText style={[mono(15, '#1A1712A6', 2), { textAlign: 'center', marginTop: 10 }]}>{dayFull(night.day)}</WText>
+                <Dashes />
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <WText style={mono(16, W.receiptInk, 1.5)}>{tr.nv.wrapped.night.row}</WText>
+                  <WText style={mono(16, W.receiptInk, 1)}>{tr.nv.wrapped.beer.times(night.beers)}</WText>
+                </View>
+                <Dashes />
+                <PrintedNumber t={t} beers={night.beers} size={numberSize} />
+              </View>
+              <Teeth width={receiptW} color={W.receipt} flip />
+            </Animated.View>
+          ) : null}
+        </View>
+        {width > 0 ? <Halftone t={t} start={PRINT_AT + 80} width={width} height={56} color={W.ink} duration={360} /> : null}
+      </View>
+    </View>
+  );
+}

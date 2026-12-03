@@ -1,0 +1,130 @@
+import React, { useMemo, useState } from 'react';
+import { View, type LayoutChangeEvent } from 'react-native';
+import Animated, { interpolateColor, useAnimatedStyle } from 'react-native-reanimated';
+import Svg, { Circle } from 'react-native-svg';
+import type { SharedValue } from 'react-native-reanimated';
+
+import { t as tr } from '@/i18n';
+
+import { Appear, ARCHIVO_DIGIT, ARCHIVO_UPPER, archivo, fitSize, Kicker, mono, W, WText } from '../parts';
+import { ease, mix, seg, useCountUp, useHapticMarks } from '../timeline';
+import type { CardProps } from './shared';
+
+const FIRST_DROP = 220;
+const DROP_WINDOW = 930;
+const FALL_MS = 260;
+const SETTLE_MS = 200;
+const MAX_COASTER = 44;
+const GAP = 4;
+
+type Drop = { day: number; level: number; start: number };
+
+/** Day by day, bottom up; the most frequent day comes last. */
+export function dropOrder(byWeekday: number[], topWeekday: number): Drop[] {
+  const days = [0, 1, 2, 3, 4, 5, 6].filter((d) => d !== topWeekday).concat(topWeekday);
+  const total = byWeekday.reduce((a, b) => a + b, 0);
+  const step = Math.min(140, DROP_WINDOW / Math.max(1, total));
+  const drops: Drop[] = [];
+  for (const day of days) for (let level = 0; level < byWeekday[day]; level++) drops.push({ day, level, start: FIRST_DROP + drops.length * step });
+  return drops;
+}
+
+function Coaster({ t, drop, size, x, y, fall, color }: { t: SharedValue<number>; drop: Drop; size: number; x: number; y: number; fall: number; color: string }) {
+  const animated = useAnimatedStyle(() => {
+    const p = seg(t.value, drop.start, FALL_MS, ease.in);
+    const k = seg(t.value, drop.start + FALL_MS, SETTLE_MS, ease.linear);
+    const squash = Math.sin(Math.PI * k) * (1 - k) * 0.32;
+    return {
+      opacity: t.value > drop.start ? 1 : 0,
+      transform: [{ translateY: mix(-fall, 0, p) + (size * squash) / 2 }, { scaleY: 1 - squash }, { scaleX: 1 + squash * 0.6 }],
+    };
+  });
+  return <Animated.View style={[{ position: 'absolute', left: x, top: y, width: size, height: size, borderRadius: size / 2, backgroundColor: color }, animated]} />;
+}
+
+function DayLabel({ t, label, top, at }: { t: SharedValue<number>; label: string; top: boolean; at: number }) {
+  const animated = useAnimatedStyle(() => ({
+    color: top ? interpolateColor(seg(t.value, at, 160, ease.out), [0, 1], [W.paperSoft, W.yellow]) : W.paperSoft,
+  }));
+  return <Animated.Text allowFontScaling={false} style={[mono(14, W.paperSoft, 0.5), { width: '100%', textAlign: 'center' }, animated]}>{label}</Animated.Text>;
+}
+
+function Week({ t, byWeekday, topWeekday }: { t: SharedValue<number>; byWeekday: number[]; topWeekday: number }) {
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const onLayout = (e: LayoutChangeEvent) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
+  const drops = useMemo(() => dropOrder(byWeekday, topWeekday), [byWeekday, topWeekday]);
+  const tallest = Math.max(1, ...byWeekday);
+  const col = box.w / 7;
+  const size = Math.max(6, Math.min(MAX_COASTER, col - 8, (box.h - (tallest - 1) * GAP) / tallest));
+  const marks = useMemo(() => (drops.length <= 20 ? drops.map((d) => d.start + FALL_MS) : []), [drops]);
+  useHapticMarks(t, marks, 'tick');
+  const topLanding = (drops.find((d) => d.day === topWeekday)?.start ?? 0) + FALL_MS;
+
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, overflow: 'hidden' }} onLayout={onLayout}>
+        {box.w > 0 ? (
+          <>
+            <Svg width={box.w} height={box.h} style={{ position: 'absolute' }}>
+              {byWeekday.map((n, day) =>
+                n === 0 ? (
+                  <Circle key={day} cx={col * day + col / 2} cy={box.h - size / 2} r={size / 2 - 1} stroke={W.paperSoft} strokeOpacity={0.6} strokeWidth={1.5} strokeDasharray={[3, 4]} fill="none" />
+                ) : null,
+              )}
+            </Svg>
+            {drops.map((d, i) => {
+              const y = box.h - (d.level + 1) * size - d.level * GAP;
+              return <Coaster key={i} t={t} drop={d} size={size} x={col * d.day + (col - size) / 2} y={y} fall={y + size + 8} color={d.day === topWeekday ? W.yellow : W.paper} />;
+            })}
+          </>
+        ) : null}
+      </View>
+      <View style={{ height: 3, backgroundColor: W.paper, marginTop: 8 }} />
+      <View style={{ flexDirection: 'row', marginTop: 12 }}>
+        {tr.nv.wrapped.evenings.weekdays.map((label, day) => (
+          <View key={label} style={{ flex: 1 }}>
+            <DayLabel t={t} label={label} top={day === topWeekday} at={topLanding} />
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+export function EveningsCard({ data, t }: CardProps) {
+  const evenings = data.evenings!;
+  const [width, setWidth] = useState(0);
+  const drops = useMemo(() => dropOrder(evenings.byWeekday, evenings.topWeekday), [evenings.byWeekday, evenings.topWeekday]);
+  const lastLanding = (drops[drops.length - 1]?.start ?? FIRST_DROP) + FALL_MS;
+  const firstLanding = FIRST_DROP + FALL_MS;
+  const shown = useCountUp(t, evenings.count, firstLanding - 1, Math.max(1, lastLanding - firstLanding + 1), ease.linear);
+  const digits = String(evenings.count).length;
+  const numberSize = fitSize(width, digits, ARCHIVO_DIGIT, digits === 1 ? 250 : digits === 2 ? 200 : 150, 80);
+  const title = tr.nv.wrapped.evenings.title(evenings.count);
+  const titleSize = fitSize(width, title.length, ARCHIVO_UPPER, 36, 22);
+
+  return (
+    <View style={{ flex: 1 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      <Kicker t={t} surface="ink">
+        {tr.nv.wrapped.evenings.kicker}
+      </Kicker>
+      <Appear t={t} start={80} duration={300} dy={16} style={{ marginTop: 12 }}>
+        <WText numberOfLines={1} style={archivo(numberSize, W.yellow, 1)}>
+          {shown}
+        </WText>
+        <WText numberOfLines={1} style={[archivo(titleSize, W.paper, 1.1), { marginTop: 4 }]}>
+          {title}
+        </WText>
+      </Appear>
+      <View style={{ flex: 1, minHeight: 120, marginTop: 24 }}>
+        <Week t={t} byWeekday={evenings.byWeekday} topWeekday={evenings.topWeekday} />
+      </View>
+      <Appear t={t} start={lastLanding + 70} duration={300} dy={10} style={{ marginTop: 22 }}>
+        <WText style={archivo(28, W.paper, 1.15)}>{tr.nv.wrapped.evenings.day(evenings.topWeekday)}</WText>
+      </Appear>
+      <Appear t={t} start={lastLanding + 180} duration={300} dy={8} style={{ marginTop: 14 }}>
+        <WText style={mono(15, W.paperSoft, 1.2)}>{tr.nv.wrapped.evenings.month(evenings.topMonth)}</WText>
+      </Appear>
+    </View>
+  );
+}

@@ -1,6 +1,6 @@
 # Wrapped 2026 · Jeden večer v hospodě
 
-Roční shrnutí piv zapsaných v Na pivo. Prochází se po kartách jako Instagram stories a poslední karta jde sdílet jako obrázek do story. Data máme od 14. 6. 2026, kdy přibylo počítadlo.
+Roční shrnutí piv zapsaných v Na pivo. Prochází se po kartách jako Instagram stories a každá karta jde sdílet jako obrázek do story 1080 × 1920. Poslední karta má sdílení přímo na sobě, ostatní přes ikonu sdílení v liště. Data máme od 14. 6. 2026, kdy přibylo počítadlo.
 
 Zdrojový návrh je rám `Wrapped 2026 · finál` v `na-pivo-redesign.pen`. Starší kola jsou na stránce `Wrapped · archiv` a neplatí.
 
@@ -87,21 +87,22 @@ Karta má plnou výšku obrazovky. Pod status barem je lišta stories (segmenty 
 ### 5 · Parta
 
 - Papírová cedulka `REZERVOVÁNO` (Archivo Black 30), jméno `S Honzou` (40), žlutě podložené `3 večery` (54) a `ve stejné hospodě.` Space Mono 17.
-- Pod cedulkou žlutá kresba stolu pro dva (`assets/images/wrapped/stul-pro-dva-zluty.png`).
+- Pod cedulkou žlutá kresba prázdného stolu pro dva (`assets/images/wrapped/stul-pro-dva-zluty.png`) a na něm dva žluté půllitry (`assets/images/wrapped/pullitr-zluty.png`, druhý zrcadlený).
 - Jméno se ukazuje v 7. pádě („S Honzou“). Když tvar neumíme spolehlivě vytvořit, napíšeme `Ty a Honza`. Vokativ nepoužíváme.
 - Dlouhé jméno se na cedulce zalomí po slovech a kresba stolu se zmenší.
 
 ### 6 · Nejsilnější večer
 
 - Účtenka z termopapíru se zubatým spodním okrajem a stínem: název hospody, datum, řádek `PIVO 6×` a velké `6 PIV`.
-- Pod účtenkou inkoustový rastr (`assets/images/wrapped/rastr.png`).
+- Pod účtenkou inkoustový rastr. Kreslí se kódem (`Halftone` v `src/newlook/screens/wrapped/parts.tsx`): řady teček, které ke spodku rostou.
 - Dlouhý název hospody se zalomí v hlavičce účtenky.
 
 ### 7 · Typ a sdílení
 
 - Náhled obrázku do story, pod ním žluté tlačítko `Sdílet do story` a tiché `Uložit obrázek`.
 - Obrázek do story je etiketa 1080 × 1920: hlavička `PIVNÍ ROK 2026` a `Č. 7/7`, `MŮJ TYP`, název typu v Archivo Black přes celou šířku etikety (velikost podle délky názvu), heslo, kresba typu nad rastrem, tabulka `PIV`, `VEČERŮ`, `HOSPODA`, `PIVO` a pata `NA PIVO` / `na-pivo.cz`. Řádky hospoda a pivo chybí, když karta 3 nebo 4 chyběla.
-- Sdílení použije stávající `useStickerShare` (`src/newlook/screens/sdileni/useStickerShare.ts`): schránka a `instagram://story-camera`, Fotky, systémové sdílení.
+- Sdílení použije stávající `useStickerShare` (`src/newlook/screens/sdileni/useStickerShare.ts`): na iOS schránka a `instagram://story-camera`, na Androidu systémové sdílení, všude Fotky.
+- Karty 1 až 6 sdílí ikona v liště. Otevře sheet s náhledem obrázku 1080 × 1920: hotová karta bez animace, nahoře `PIVNÍ ROK 2026` a `NA PIVO`, dole `na-pivo.cz`, okraje mimo pruhy, které v story zakrývá Instagram.
 
 ## Typy
 
@@ -121,16 +122,16 @@ Zadání určuje jen hranici pro Na jedno a přibližné zastoupení (Parťák a
 
 ## Pohyb
 
-Každá karta má jeden nástup při příchodu a pak stojí. Žádná smyčka, žádné poskakování. Další karta přijde na ťuknutí vpravo, předchozí vlevo, podržení stories pozastaví. Při omezeném pohybu je karta hned v konečném stavu a haptika ťukne jednou. Nástup je výjimka z §10 DESIGN.md, viz sekce Wrapped 2026 tamtéž.
+Každá karta má jeden nástup při příchodu a pak stojí. Žádná smyčka, žádné poskakování. Další karta přijde na ťuknutí vpravo nebo sama po 7 s, předchozí na ťuknutí vlevo, podržení stories pozastaví a schová lištu. Při omezeném pohybu je karta hned v konečném stavu a haptika ťukne jednou. Nástup je výjimka z §10 DESIGN.md, viz sekce Wrapped 2026 tamtéž.
 
 | # | Nástup |
 |---|---|
 | 1 | Čárky se kreslí jedna po druhé, číslo roste s nimi. Čárka 50 ms s krátkým cvaknutím. U stovek piv po pětkách, celé nejvýš 2 s. |
 | 2 | Tácky dopadají do sloupců den po dni zdola nahoru. Nejčastější den přijde poslední a žlutý. |
-| 3 | Štít se jednou zhoupne a usadí, pak se zespoda vysune počet večerů. |
+| 3 | Štít spadne na řetězech, jednou se zhoupne a usadí, pak se zespoda vysune počet večerů. |
 | 4 | Název piva se napíše křídou a podtrhne, pak se dopíše počet a zbytek lístku. |
-| 5 | Cedulka se postaví na stůl. |
-| 6 | Účtenka vyjede z pokladny shora, velké číslo se dotiskne naposled. |
+| 5 | Na stůl přijedou z boků dva půllitry, cedulka se postaví a zvýrazňovač podtrhne počet večerů. |
+| 6 | Účtenka vyjede z pokladny shora po krátkých posunech jako z tiskárny, utrhne se a velké číslo se dotiskne naposled. |
 | 7 | Etiketa se plácne na obrazovku jako nálepka a srovná se. |
 
 Časování a easing berou tokeny z `src/newlook/motion.ts`, kde to jde.
@@ -176,7 +177,7 @@ Anglické názvy typů a hesla zatím nemáme.
 | `assets/images/wrapped/hospoda-vchod.png` | 990 × 765 | karta 3 |
 | `assets/images/wrapped/tabule.jpg` | 800 × 1200 | karta 4 |
 | `assets/images/wrapped/stul-pro-dva-zluty.png` | 957 × 740 | karta 5 |
-| `assets/images/wrapped/rastr.png` | 1710 × 345 | karta 6 a etiketa |
+| `assets/images/wrapped/pullitr-zluty.png` | 300 × 330 | karta 5 |
 | `assets/images/wrapped/typ-*.png` | 660 × 540, prkénko 924 × 756 | etiketa typu |
 
-Kresby jsou černé s bílými místy (pěna) na průhledném pozadí, v trojnásobném rozlišení. Kresba stolu na kartě 5 je už přebarvená na žlutou.
+Kresby jsou černé s bílými místy (pěna) na průhledném pozadí, v trojnásobném rozlišení, bez poloprůhledného okraje. Kresba stolu a půllitru na kartě 5 je žlutá. Sada je vygenerovaná znovu 3. 12. 2026 jedním stylem (dřevoryt s rastrem).

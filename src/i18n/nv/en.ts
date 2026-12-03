@@ -8,6 +8,7 @@ import { tourEn } from './tour.en';
 import { partaEn } from './parta.en';
 import { profilEn } from './profil.en';
 import { sdileniEn } from './sdileni.en';
+import { wrappedEn } from './wrapped.en';
 
 export const nvEn: Strings['nv'] = {
   common: commonEn,
@@ -19,4 +20,5 @@ export const nvEn: Strings['nv'] = {
   parta: partaEn,
   profil: profilEn,
   sdileni: sdileniEn,
+  wrapped: wrappedEn,
 };

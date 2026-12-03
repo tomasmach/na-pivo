@@ -7,6 +7,7 @@ import { tourCs } from './tour.cs';
 import { partaCs } from './parta.cs';
 import { profilCs } from './profil.cs';
 import { sdileniCs } from './sdileni.cs';
+import { wrappedCs } from './wrapped.cs';
 
 // One file per area so parallel work on the new look never edits the same copy file.
 export const nvCs = {
@@ -19,4 +20,5 @@ export const nvCs = {
   parta: partaCs,
   profil: profilCs,
   sdileni: sdileniCs,
+  wrapped: wrappedCs,
 };
