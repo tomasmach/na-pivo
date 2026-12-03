@@ -79,11 +79,8 @@ export function toggleAmenityFilter(key: AmenityKey): boolean {
   return true;
 }
 
-/** "Překvap mě" is the old compass's surprise mode, synced to the account like before. */
 export function setSurprise(on: boolean): void {
-  const mode = on ? 'surprise' : 'nearest';
-  useSettingsStore.getState().setMode(mode);
-  void updateAccountPreferences({ mode });
+  useSettingsStore.getState().setMode(on ? 'surprise' : 'nearest');
 }
 
 /** "Jen otevřené" is the settings' hide-closed switch, synced to the account like before. */

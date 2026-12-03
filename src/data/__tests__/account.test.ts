@@ -989,7 +989,6 @@ describe('account preferences', () => {
     }) as unknown as typeof fetch;
 
     await expect(fetchAccountPreferences()).resolves.toEqual({
-      mode: 'surprise',
       maxDistanceKm: 5,
       priceCurrency: 'EUR',
       hapticEnabled: false,
@@ -1038,7 +1037,6 @@ describe('account preferences', () => {
     global.fetch = fetchSpy as unknown as typeof fetch;
 
     await updateAccountPreferences({
-      mode: 'nearest',
       maxDistanceKm: null,
       priceCurrency: 'CZK',
       hapticEnabled: true,
@@ -1049,7 +1047,6 @@ describe('account preferences', () => {
 
     const [, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
     expect(JSON.parse(init.body as string)).toEqual({
-      compass_mode: 'nearest',
       max_distance_km: null,
       price_currency: 'CZK',
       haptic_enabled: true,

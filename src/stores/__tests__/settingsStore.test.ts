@@ -68,6 +68,24 @@ describe('useSettingsStore', () => {
     expect(useSettingsStore.getState().hideClosedPubs).toBe(false);
   });
 
+  it('starts on the nearest pub after a restart, even when surprise was saved before', async () => {
+    const storage = currentAsyncStorage();
+    await storage.setItem('na-pivo-settings', JSON.stringify({
+      state: { mode: 'surprise', hideClosedPubs: false },
+      version: 2,
+    }));
+
+    const { useSettingsStore } = require('../settingsStore');
+    await (useSettingsStore.persist as any).rehydrate?.();
+    expect(useSettingsStore.getState().mode).toBe('nearest');
+    expect(useSettingsStore.getState().hideClosedPubs).toBe(false);
+
+    useSettingsStore.getState().setMode('surprise');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const persisted = JSON.parse((await storage.getItem('na-pivo-settings')) as string).state;
+    expect(persisted).not.toHaveProperty('mode');
+  });
+
   it('restores a saved body profile and drops a malformed one', async () => {
     const storage = currentAsyncStorage();
     const profile = { sex: 'female', age: 29, heightCm: 168, weightKg: 61 };
