@@ -43,8 +43,8 @@ function Table({ t }: { t: SharedValue<number> }) {
   const drawH = drawW / TABLE_RATIO;
   const x0 = (box.w - drawW) / 2;
   const y0 = (box.h - drawH) / 2;
-  const mug = drawW * 0.15;
-  const mugTop = y0 + drawH * 0.335 - mug / MUG_RATIO;
+  const mug = drawW * 0.185;
+  const mugTop = y0 + drawH * 0.345 - mug / MUG_RATIO;
   return (
     <View style={{ flex: 1 }} onLayout={onLayout}>
       {box.w > 0 ? (
@@ -52,8 +52,8 @@ function Table({ t }: { t: SharedValue<number> }) {
           <Appear t={t} start={40} duration={360} dy={10} style={{ position: 'absolute', left: x0, top: y0, width: drawW, height: drawH }}>
             <Image source={TABLE} resizeMode="contain" style={{ width: drawW, height: drawH }} />
           </Appear>
-          <Mug t={t} side={-1} size={mug} left={x0 + drawW * 0.425 - mug / 2} top={mugTop} />
-          <Mug t={t} side={1} size={mug} left={x0 + drawW * 0.575 - mug / 2} top={mugTop} />
+          <Mug t={t} side={-1} size={mug} left={x0 + drawW * 0.41 - mug / 2} top={mugTop} />
+          <Mug t={t} side={1} size={mug} left={x0 + drawW * 0.59 - mug / 2} top={mugTop} />
         </>
       ) : null}
     </View>

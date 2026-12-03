@@ -18,7 +18,7 @@ const START = 200;
 const STROKE_MS = 50;
 const MAX_SPAN = 1200;
 /** Above this many marks the pen goes five at a time. */
-const MAX_SINGLE = 60;
+const MAX_SINGLE = 120;
 
 function PenStroke({ t, s, start, duration, width }: { t: SharedValue<number>; s: TallyStroke; start: number; duration: number; width: number }) {
   const length = strokeLength(s);
@@ -94,11 +94,15 @@ export function tallySpan(count: number): number {
 export function TotalCard({ data, t, secret }: CardProps) {
   const [width, setWidth] = useState(0);
   const span = tallySpan(data.beers);
-  const shown = useCountUp(t, data.beers, START, span, ease.linear);
+  const single = data.beers <= MAX_SINGLE;
+  const units = single ? data.beers : Math.ceil(data.beers / 5);
+  const counted = useCountUp(t, units, START, span, ease.linear);
+  const shown = Math.max(1, single ? counted : Math.min(data.beers, counted * 5));
   const digits = String(data.beers).length;
-  const unit = tr.nv.wrapped.total.unit(data.beers);
+  const unit = tr.nv.wrapped.total.unit(shown);
+  const widestUnit = Math.max(...[1, 2, 5].map((n) => tr.nv.wrapped.total.unit(n).length));
   const max = digits <= 2 ? 200 : 150;
-  const size = fitSize(width - unit.length * 44 * 0.66 - 10, digits, ARCHIVO_DIGIT, max, 64);
+  const size = fitSize(width - widestUnit * 44 * 0.66 - 10, digits, ARCHIVO_DIGIT, max, 64);
   const done = START + span;
 
   const facts: string[] = [];

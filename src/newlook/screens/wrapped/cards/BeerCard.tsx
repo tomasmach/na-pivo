@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { Platform, View, type StyleProp, type TextLayoutEvent, type TextStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type TextLayoutEvent, type TextStyle } from 'react-native';
 import Animated, { useAnimatedProps, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { t as tr } from '@/i18n';
 
 import { HAND_FONT } from '../../../theme';
-import { Appear, Kicker, W, WText } from '../parts';
+import { Appear, DashLine, Kicker, W, WText } from '../parts';
 import { ease, seg } from '../timeline';
 import type { CardProps } from './shared';
 
@@ -17,7 +17,7 @@ const NAME_MS = 760;
 const UNDERLINE_MS = 260;
 const COUNT_MS = 300;
 /** Caveat leans right; the clip keeps room for the overhang. */
-const OVERHANG = 14;
+const overhang = (style: StyleProp<TextStyle>) => Math.round((StyleSheet.flatten(style)?.fontSize ?? 36) * 0.25);
 
 function chalk(size: number, color: string = W.chalk, lineHeight = 1.05): TextStyle {
   return {
@@ -34,14 +34,15 @@ function chalk(size: number, color: string = W.chalk, lineHeight = 1.05): TextSt
 /** Text that appears as if written left to right with chalk. */
 function ChalkWrite({ t, start, duration, style, children }: { t: SharedValue<number>; start: number; duration: number; style: StyleProp<TextStyle>; children: React.ReactNode }) {
   const [width, setWidth] = useState(0);
-  const clip = useAnimatedStyle(() => ({ width: (width + OVERHANG) * seg(t.value, start, duration, ease.chalk) }));
+  const room = width + overhang(style);
+  const clip = useAnimatedStyle(() => ({ width: room * seg(t.value, start, duration, ease.chalk) }));
   return (
     <View style={{ alignSelf: 'flex-start' }}>
       <WText style={[style, { opacity: 0 }]} numberOfLines={1} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {children}
       </WText>
       <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, overflow: 'hidden' }, clip]}>
-        <WText style={[style, { width: width + OVERHANG }]} numberOfLines={1}>
+        <WText style={[style, { width: room }]} numberOfLines={1}>
           {children}
         </WText>
       </Animated.View>
@@ -83,7 +84,9 @@ function MenuRow({ t, start, name, count }: { t: SharedValue<number>; start: num
           {name}
         </ChalkWrite>
       </View>
-      <Animated.View style={[{ flex: 1, minWidth: 24, height: 2, marginBottom: 11, borderBottomWidth: 2, borderStyle: 'dotted', borderColor: '#F2F0EA80', transformOrigin: 'left' }, leader]} />
+      <Animated.View style={[{ flex: 1, minWidth: 24, marginBottom: 11, transformOrigin: 'left' }, leader]}>
+        <DashLine color="#F2F0EA80" dash={[2, 7]} width={2.5} />
+      </Animated.View>
       <Appear t={t} start={start + 200} duration={140} dy={0}>
         <WText style={chalk(36)}>{count}</WText>
       </Appear>
@@ -96,7 +99,7 @@ export function BeerCard({ data, t, story }: CardProps) {
   const [lines, setLines] = useState<{ text: string; width: number }[] | null>(null);
   const [boxWidth, setBoxWidth] = useState(0);
   const nameSize = beer.name.length > 16 ? 50 : story ? 80 : 104;
-  const countSize = story ? 150 : 200;
+  const countSize = story || beer.count >= 100 ? 150 : beer.count >= 10 ? 170 : 200;
 
   const onNameLayout = (e: TextLayoutEvent) => setLines(e.nativeEvent.lines.map((l) => ({ text: l.text.trimEnd(), width: l.width })));
   const totalChars = Math.max(1, (lines ?? []).reduce((n, l) => n + l.text.length, 0));
@@ -130,18 +133,20 @@ export function BeerCard({ data, t, story }: CardProps) {
           </ChalkWrite>
         ))}
         {lines ? (
-          <View style={{ marginTop: 2, marginLeft: -6 }}>
+          <View style={{ marginTop: 2 }}>
             <ChalkUnderline t={t} start={nameDone} width={underlineWidth} />
           </View>
         ) : null}
       </View>
       <View style={{ flex: 1, justifyContent: 'center', minHeight: countSize * 0.9 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingLeft: 30 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingLeft: 8 }}>
           <ChalkWrite t={t} start={countAt} duration={COUNT_MS} style={chalk(countSize, W.yellow, 1)}>
             {beer.count}
           </ChalkWrite>
-          <Appear t={t} start={countAt + COUNT_MS - 40} duration={200} dy={0} style={{ marginLeft: 12, marginBottom: countSize * 0.14 }}>
-            <WText style={chalk(44)}>{tr.nv.wrapped.beer.of(beer.total)}</WText>
+          <Appear t={t} start={countAt + COUNT_MS - 40} duration={200} dy={0} style={{ flex: 1, marginLeft: 12, marginBottom: countSize * 0.14 }}>
+            <WText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={chalk(36)}>
+              {tr.nv.wrapped.beer.of(beer.total)}
+            </WText>
           </Appear>
         </View>
       </View>

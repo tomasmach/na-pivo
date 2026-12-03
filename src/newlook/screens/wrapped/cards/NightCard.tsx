@@ -5,7 +5,7 @@ import Svg, { Polygon } from 'react-native-svg';
 
 import { t as tr } from '@/i18n';
 
-import { archivo, Halftone, Kicker, mono, W, WText } from '../parts';
+import { archivo, DashLine, Halftone, Kicker, mono, W, WText } from '../parts';
 import { ease, mix, seg, useHapticMarks } from '../timeline';
 import { dayFull, type CardProps } from './shared';
 
@@ -36,14 +36,14 @@ function Teeth({ width, color, flip }: { width: number; color: string; flip?: bo
   }
   points.push(`${width},${flip ? 0 : TOOTH}`);
   return (
-    <Svg width={width} height={TOOTH} style={{ marginTop: flip ? -0.5 : 0, marginBottom: flip ? 0 : -0.5 }}>
+    <Svg width={width} height={TOOTH} style={{ marginTop: flip ? -1.5 : 0, marginBottom: flip ? 0 : -1.5 }}>
       <Polygon points={points.join(' ')} fill={color} />
     </Svg>
   );
 }
 
 function Dashes() {
-  return <View style={{ height: 0, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#1A171266', marginVertical: 14 }} />;
+  return <DashLine color="#1A171266" dash={[6, 5]} style={{ marginVertical: 14 }} />;
 }
 
 function PrintedNumber({ t, beers, size }: { t: SharedValue<number>; beers: number; size: number }) {
@@ -85,14 +85,16 @@ export function NightCard({ data, t, secret, story }: CardProps) {
     };
   });
 
+  const slot = useAnimatedStyle(() => ({ opacity: 1 - seg(t.value, FEED_AT + FEED_MS + TEAR_MS, 200, ease.out) }));
+
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <Kicker t={t} surface="yellow">
         {tr.nv.wrapped.night.kicker}
       </Kicker>
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <View style={{ height: 4, alignSelf: 'stretch', marginHorizontal: 30, backgroundColor: '#0A0A0A33', borderRadius: 2 }} />
-        <View style={{ overflow: 'hidden', alignSelf: 'stretch', alignItems: 'center', paddingBottom: 40, paddingHorizontal: 12 }}>
+        <Animated.View style={[{ height: 4, alignSelf: 'stretch', marginHorizontal: 30, backgroundColor: '#0A0A0A33', borderRadius: 2 }, slot]} />
+        <View style={{ overflow: 'hidden', alignSelf: 'stretch', alignItems: 'center', paddingBottom: 48, marginHorizontal: -20, paddingHorizontal: 32 }}>
           {width > 0 ? (
             <Animated.View style={[{ width: receiptW, transformOrigin: 'top' }, printed]} onLayout={(e) => setReceiptH(e.nativeEvent.layout.height)}>
               <Teeth width={receiptW} color={W.receipt} />

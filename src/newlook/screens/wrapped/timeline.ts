@@ -3,6 +3,7 @@ import {
   cancelAnimation,
   Easing,
   runOnJS,
+  runOnUI,
   useAnimatedReaction,
   useReducedMotion,
   useSharedValue,
@@ -77,25 +78,38 @@ export function pendulum(p: number, amplitude: number, swings = 3.2): number {
   return amplitude * decay * Math.cos(Math.PI * swings * p) * (1 - p * p);
 }
 
+/** A hanging thing caught by its chains: kicks out from rest, two half swings, settles at 0. */
+export function catchSwing(p: number, amplitude: number): number {
+  'worklet';
+  if (p <= 0 || p >= 1) return 0;
+  return amplitude * Math.sin(Math.PI * 2 * p) * (1 - p) * (1 - p);
+}
+
 /**
  * The card's master clock in milliseconds, 0 → ENTRANCE_MS once on mount.
  * Every element reads its own window from it, like layers on a timeline.
  * Reduce Motion and still renders start at the end.
  */
-export function useTimeline(still = false): SharedValue<number> {
+export function useTimeline(still = false, paused = false): SharedValue<number> {
   const reduced = useReducedMotion();
   const t = useSharedValue(still || reduced ? END : 0);
   useEffect(() => {
-    if (still) return;
-    if (reduced) {
-      t.value = END;
-      fireWrappedHaptic('land');
+    if (still || !reduced) return;
+    t.value = END;
+    fireWrappedHaptic('land');
+  }, [reduced, still, t]);
+  useEffect(() => {
+    if (still || reduced) return;
+    if (paused) {
+      cancelAnimation(t);
       return;
     }
-    t.value = 0;
-    t.value = withTiming(END, { duration: END, easing: Easing.linear });
+    runOnUI(() => {
+      'worklet';
+      if (t.value < END) t.value = withTiming(END, { duration: END - t.value, easing: Easing.linear });
+    })();
     return () => cancelAnimation(t);
-  }, [reduced, still, t]);
+  }, [paused, reduced, still, t]);
   return t;
 }
 
@@ -119,7 +133,6 @@ export function useHapticMarks(t: SharedValue<number>, marks: readonly number[],
     (passed, previous) => {
       if (previous !== null && passed > previous && t.value < END) runOnJS(fireWrappedHaptic)(kind);
     },
-    [marks, kind],
   );
 }
 
@@ -131,7 +144,6 @@ export function useCountUp(t: SharedValue<number>, target: number, start: number
     (next, previous) => {
       if (next !== previous) runOnJS(setValue)(next);
     },
-    [target, start, duration],
   );
   return value;
 }

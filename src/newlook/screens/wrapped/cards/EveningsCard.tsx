@@ -35,7 +35,7 @@ function Coaster({ t, drop, size, x, y, fall, color }: { t: SharedValue<number>;
     const k = seg(t.value, drop.start + FALL_MS, SETTLE_MS, ease.linear);
     const squash = Math.sin(Math.PI * k) * (1 - k) * 0.32;
     return {
-      opacity: t.value > drop.start ? 1 : 0,
+      opacity: seg(t.value, drop.start, 60, ease.linear),
       transform: [{ translateY: mix(-fall, 0, p) + (size * squash) / 2 }, { scaleY: 1 - squash }, { scaleX: 1 + squash * 0.6 }],
     };
   });
@@ -62,7 +62,7 @@ function Week({ t, byWeekday, topWeekday }: { t: SharedValue<number>; byWeekday:
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ flex: 1, overflow: 'hidden' }} onLayout={onLayout}>
+      <View style={{ flex: 1 }} onLayout={onLayout}>
         {box.w > 0 ? (
           <>
             <Svg width={box.w} height={box.h} style={{ position: 'absolute' }}>
@@ -74,7 +74,7 @@ function Week({ t, byWeekday, topWeekday }: { t: SharedValue<number>; byWeekday:
             </Svg>
             {drops.map((d, i) => {
               const y = box.h - (d.level + 1) * size - d.level * GAP;
-              return <Coaster key={i} t={t} drop={d} size={size} x={col * d.day + (col - size) / 2} y={y} fall={y + size + 8} color={d.day === topWeekday ? W.yellow : W.paper} />;
+              return <Coaster key={i} t={t} drop={d} size={size} x={col * d.day + (col - size) / 2} y={y} fall={120} color={d.day === topWeekday ? W.yellow : W.paper} />;
             })}
           </>
         ) : null}
@@ -97,18 +97,19 @@ export function EveningsCard({ data, t }: CardProps) {
   const drops = useMemo(() => dropOrder(evenings.byWeekday, evenings.topWeekday), [evenings.byWeekday, evenings.topWeekday]);
   const lastLanding = (drops[drops.length - 1]?.start ?? FIRST_DROP) + FALL_MS;
   const firstLanding = FIRST_DROP + FALL_MS;
-  const shown = useCountUp(t, evenings.count, firstLanding - 1, Math.max(1, lastLanding - firstLanding + 1), ease.linear);
+  const shown = Math.max(1, useCountUp(t, evenings.count, firstLanding - 1, Math.max(1, lastLanding - firstLanding + 1), ease.linear));
   const digits = String(evenings.count).length;
   const numberSize = fitSize(width, digits, ARCHIVO_DIGIT, digits === 1 ? 250 : digits === 2 ? 200 : 150, 80);
-  const title = tr.nv.wrapped.evenings.title(evenings.count);
-  const titleSize = fitSize(width, title.length, ARCHIVO_UPPER, 36, 22);
+  const title = tr.nv.wrapped.evenings.title(shown);
+  const longest = Math.max(...[1, 2, 5].map((n) => tr.nv.wrapped.evenings.title(n).length));
+  const titleSize = fitSize(width, longest, ARCHIVO_UPPER, 36, 22);
 
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <Kicker t={t} surface="ink">
         {tr.nv.wrapped.evenings.kicker}
       </Kicker>
-      <Appear t={t} start={80} duration={300} dy={16} style={{ marginTop: 12 }}>
+      <Appear t={t} start={firstLanding - 100} duration={260} dy={16} style={{ marginTop: 12 }}>
         <WText numberOfLines={1} style={archivo(numberSize, W.yellow, 1)}>
           {shown}
         </WText>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Platform, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedProps, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, G, Line } from 'react-native-svg';
@@ -145,6 +145,20 @@ function HalftoneRow({ t, start, r, rows, cols, dx, pitch, color }: { t: SharedV
   );
 }
 
+
+/** A dotted or dashed rule drawn as SVG, since Android draws one-sided dashed borders solid. */
+export function DashLine({ color, dash, width = 2, style }: { color: string; dash: [number, number]; width?: number; style?: StyleProp<ViewStyle> }) {
+  const [w, setW] = useState(0);
+  return (
+    <View style={[{ height: width }, style]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w > 0 ? (
+        <Svg width={w} height={width}>
+          <Line x1={width / 2} y1={width / 2} x2={w - width / 2} y2={width / 2} stroke={color} strokeWidth={width} strokeDasharray={dash} strokeLinecap="round" />
+        </Svg>
+      ) : null}
+    </View>
+  );
+}
 
 /** Font size that keeps `chars` glyphs of `em` width inside `width`, capped at `max`. */
 export function fitSize(width: number, chars: number, em: number, max: number, min = 18): number {

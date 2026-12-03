@@ -52,15 +52,15 @@ export const wrappedCs = {
   pub: {
     kicker: 'TVOJE HOSPODA',
     secret: 'TAJNÁ HOSPODA',
-    share: (n: number, total: number) => `${n} ${czechPlural(n, VECER)} ${z(total)} ${total}.`,
+    share: (n: number, total: number) => `${n} ${czechPlural(n, VECER)} ${z(total)}\u00A0${total}.`,
     all: (pubs: number, cities: number) =>
       cities > 0
-        ? `CELKEM ${pubs} ${czechPlural(pubs, HOSPODA)} ${v(cities)} ${cities} ${cities === 1 ? 'MĚSTĚ' : 'MĚSTECH'}.`
+        ? `CELKEM ${pubs} ${czechPlural(pubs, HOSPODA)} ${v(cities).toUpperCase()}\u00A0${cities} ${cities === 1 ? 'MĚSTĚ' : 'MĚSTECH'}.`
         : `CELKEM ${pubs} ${czechPlural(pubs, HOSPODA)}.`,
   },
   beer: {
     kicker: 'TVOJE PIVO',
-    of: (total: number) => `${z(total)} ${total} ${czechPlural(total, { one: 'piva', few: 'piv', many: 'piv' })}`,
+    of: (total: number) => `${z(total)}\u00A0${total} ${czechPlural(total, { one: 'piva', few: 'piv', many: 'piv' })}`,
     more: 'K tomu:',
     rest: (n: number) => `${n} ${czechPlural(n, { one: 'další druh', few: 'další druhy', many: 'dalších druhů' })}`,
     times: (n: number) => `${n}×`,

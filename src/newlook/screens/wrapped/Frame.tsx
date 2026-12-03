@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
 import { t as tr } from '@/i18n';
@@ -53,6 +53,24 @@ export function CardView({ kind, ...props }: CardProps & { kind: WrappedCardKind
   }
 }
 
+/** The card is laid out at a phone-like size and scaled down whole into the story's safe area. */
+const CARD_W = 340;
+const CARD_H = 560;
+
+function FittedCard({ children }: { children: React.ReactNode }) {
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const k = Math.min(box.w / CARD_W, box.h / CARD_H);
+  return (
+    <View style={{ flex: 1, marginHorizontal: 20, marginVertical: 16, alignItems: 'center', justifyContent: 'center' }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      {k > 0 ? (
+        <View style={{ width: CARD_W * k, height: CARD_H * k }}>
+          <View style={{ position: 'absolute', left: 0, top: 0, width: CARD_W, height: CARD_H, transform: [{ scale: k }], transformOrigin: 'top left' }}>{children}</View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 /**
  * One card as a 9:16 story image: the finished card with the year and the app's
  * name, kept clear of the strips Instagram covers at the top and bottom.
@@ -64,14 +82,14 @@ export function StoryFrame({ kind, ...props }: Omit<CardProps, 'story'> & { kind
   return (
     <View style={{ width: STORY_W, height: STORY_H, overflow: 'hidden' }}>
       <SurfaceFill surface={surface} />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 44 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 84 }}>
         <WText style={mono(12, fg, 2)}>{tr.nv.wrapped.type.year}</WText>
         <WText style={archivo(15, fg, 1.2)}>{tr.nv.wrapped.type.brand}</WText>
       </View>
-      <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 26, paddingBottom: 26 }}>
+      <FittedCard>
         <CardView kind={kind} {...props} story />
-      </View>
-      <View style={{ paddingHorizontal: 20, paddingBottom: 40, alignItems: 'flex-end' }}>
+      </FittedCard>
+      <View style={{ paddingHorizontal: 20, paddingBottom: 84, alignItems: 'flex-end' }}>
         <WText style={mono(12, fg, 1.5)}>{tr.nv.wrapped.type.web}</WText>
       </View>
     </View>

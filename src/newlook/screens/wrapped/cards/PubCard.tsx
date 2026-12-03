@@ -5,15 +5,15 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { t as tr } from '@/i18n';
 
 import { Appear, ARCHIVO_UPPER, archivo, Kicker, mono, SlotReveal, W, WText } from '../parts';
-import { ease, mix, pendulum, seg, useHapticMarks } from '../timeline';
+import { catchSwing, ease, mix, seg, useHapticMarks } from '../timeline';
 import type { CardProps } from './shared';
 
 const DOOR = require('../../../../../assets/images/wrapped/hospoda-vchod.png');
 
 const SIGN_IN = 120;
 const SIGN_FALL = 240;
-const SWING_MS = 1300;
-const COUNT_AT = 1020;
+const SWING_MS = 800;
+const COUNT_AT = 1000;
 const SIGN_PAD_X = 22;
 
 /** Short names get the big sign, long ones step down so they never break inside a word. */
@@ -26,20 +26,24 @@ export function signSize(name: string, innerWidth: number): number {
   return 22;
 }
 
+const LAND = SIGN_IN + SIGN_FALL;
+
 function Sign({ t, name, width }: { t: Parameters<typeof Appear>[0]['t']; name: string; width: number }) {
   const size = signSize(name, width - SIGN_PAD_X * 2);
   const animated = useAnimatedStyle(() => {
     const fall = seg(t.value, SIGN_IN, SIGN_FALL, ease.inQuad);
-    const swing = seg(t.value, SIGN_IN, SWING_MS, ease.linear);
+    const catchUp = seg(t.value, LAND, 160, ease.out);
+    const swing = seg(t.value, LAND, SWING_MS, ease.linear);
+    const y = t.value < LAND ? mix(-90, 5, fall) : mix(5, 0, catchUp);
     return {
       opacity: seg(t.value, SIGN_IN, 90, ease.linear),
-      transform: [{ translateY: mix(-90, 0, fall) }, { rotate: `${-2 + pendulum(swing, 11)}deg` }],
+      transform: [{ translateY: y }, { rotate: `${-2 + catchSwing(swing, 6)}deg` }],
     };
   });
   return (
     <Animated.View
       style={[
-        { backgroundColor: W.ink, borderRadius: 6, paddingHorizontal: SIGN_PAD_X, paddingVertical: size * 0.42, transformOrigin: 'top', boxShadow: '0 10px 0 #0A0A0A26' },
+        { backgroundColor: W.ink, borderRadius: 6, paddingHorizontal: SIGN_PAD_X, paddingVertical: size * 0.42, transformOrigin: 'top', boxShadow: '0 8px 18px #0A0A0A30' },
         animated,
       ]}
     >
@@ -51,7 +55,7 @@ function Sign({ t, name, width }: { t: Parameters<typeof Appear>[0]['t']; name: 
 export function PubCard({ data, t, secret, story }: CardProps) {
   const pub = data.pub!;
   const [width, setWidth] = useState(0);
-  useHapticMarks(t, [SIGN_IN + SIGN_FALL], 'hit');
+  useHapticMarks(t, [LAND], 'hit');
   const name = (secret ? tr.nv.wrapped.pub.secret : pub.name).toUpperCase();
   const countSize = story ? 48 : 64;
 

@@ -89,17 +89,20 @@ describe('czechInstrumental', () => {
   });
 });
 
+/** Prepositions keep their number on the same line with a no-break space. */
+const plain = (text: string) => text.replace(/\u00A0/g, ' ');
+
 describe('Czech copy', () => {
   it('picks z/ze and v/ve by how the number is read', () => {
-    expect(wrappedCs.pub.share(3, 4)).toBe('3 večery ze 4.');
-    expect(wrappedCs.pub.share(5, 9)).toBe('5 večerů z 9.');
-    expect(wrappedCs.pub.share(2, 12)).toBe('2 večery ze 12.');
-    expect(wrappedCs.pub.share(1, 104)).toBe('1 večer ze 104.');
-    expect(wrappedCs.beer.of(15)).toBe('z 15 piv');
-    expect(wrappedCs.beer.of(7)).toBe('ze 7 piv');
-    expect(wrappedCs.pub.all(5, 2)).toBe('CELKEM 5 HOSPOD VE 2 MĚSTECH.');
-    expect(wrappedCs.pub.all(1, 1)).toBe('CELKEM 1 HOSPODA V 1 MĚSTĚ.');
-    expect(wrappedCs.pub.all(3, 0)).toBe('CELKEM 3 HOSPODY.');
+    expect(plain(wrappedCs.pub.share(3, 4))).toBe('3 večery ze 4.');
+    expect(plain(wrappedCs.pub.share(5, 9))).toBe('5 večerů z 9.');
+    expect(plain(wrappedCs.pub.share(2, 12))).toBe('2 večery ze 12.');
+    expect(plain(wrappedCs.pub.share(1, 104))).toBe('1 večer ze 104.');
+    expect(plain(wrappedCs.beer.of(15))).toBe('z 15 piv');
+    expect(plain(wrappedCs.beer.of(7))).toBe('ze 7 piv');
+    expect(plain(wrappedCs.pub.all(5, 2))).toBe('CELKEM 5 HOSPOD VE 2 MĚSTECH.');
+    expect(plain(wrappedCs.pub.all(1, 1))).toBe('CELKEM 1 HOSPODA V 1 MĚSTĚ.');
+    expect(plain(wrappedCs.pub.all(3, 0))).toBe('CELKEM 3 HOSPODY.');
   });
 
   it('says litres like the design', () => {

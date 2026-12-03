@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View, type GestureResponderEvent } from 'react-native';
+import { Pressable, View, type GestureResponderEvent, type ViewInstance } from 'react-native';
 import { useIsFocused, useNavigation, useRouter } from 'expo-router';
-import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, ReduceMotion, runOnJS, runOnUI, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t as tr } from '@/i18n';
@@ -30,8 +30,8 @@ function Segment({ i, index, progress, color }: { i: number; index: number; prog
   );
 }
 
-function Card({ data, kind, index, count, secret }: { data: WrappedData; kind: ReturnType<typeof wrappedCards>[number]; index: number; count: number; secret: boolean }) {
-  const t = useTimeline();
+function Card({ data, kind, index, count, secret, paused }: { data: WrappedData; kind: ReturnType<typeof wrappedCards>[number]; index: number; count: number; secret: boolean; paused: boolean }) {
+  const t = useTimeline(false, paused);
   return <CardView kind={kind} data={data} t={t} story={false} index={index} count={count} secret={secret} />;
 }
 
@@ -48,7 +48,8 @@ function Stories({ initial }: { initial: WrappedData }) {
   const [holding, setHolding] = useState(false);
   const progress = useSharedValue(0);
   const chrome = useSharedValue(1);
-  const width = useRef(0);
+  const root = useRef<ViewInstance>(null);
+  const frame = useRef({ x: 0, width: 0 });
   const kind = cards[index];
   const surface = SURFACE[kind];
   const fg = surface === 'yellow' ? W.ink : W.paper;
@@ -60,31 +61,36 @@ function Stories({ initial }: { initial: WrappedData }) {
 
   const next = useCallback(() => setIndex((i) => Math.min(cards.length - 1, i + 1)), [cards.length]);
 
-  const run = useCallback(() => {
-    const left = CARD_MS * (1 - progress.value);
-    progress.value = withTiming(1, { duration: left, easing: Easing.linear }, (finished) => {
-      if (finished && !last) runOnJS(next)();
-    });
-  }, [last, next, progress]);
-
+  const fresh = useRef(true);
   useEffect(() => {
-    cancelAnimation(progress);
-    progress.value = 0;
-  }, [index, replay, progress]);
+    fresh.current = true;
+  }, [index, replay]);
 
   const paused = holding || !focused;
   useEffect(() => {
-    if (paused) cancelAnimation(progress);
-    else run();
+    const fromZero = fresh.current;
+    if (paused) {
+      cancelAnimation(progress);
+      if (fromZero) progress.value = 0;
+      return;
+    }
+    fresh.current = false;
+    runOnUI((restart: boolean, advance: boolean) => {
+      'worklet';
+      if (restart) progress.value = 0;
+      progress.value = withTiming(1, { duration: CARD_MS * (1 - progress.value), easing: Easing.linear, reduceMotion: ReduceMotion.Never }, (finished) => {
+        if (finished && advance) runOnJS(next)();
+      });
+    })(fromZero, !last);
     return () => cancelAnimation(progress);
-  }, [paused, run, progress, index, replay]);
+  }, [paused, index, replay, last, next, progress]);
 
   useEffect(() => {
     chrome.value = withTiming(holding ? 0 : 1, holding ? fadeOutTiming() : fadeInTiming());
   }, [holding, chrome]);
 
   const onTap = (e: GestureResponderEvent) => {
-    if (e.nativeEvent.locationX < width.current * 0.3) {
+    if (e.nativeEvent.pageX - frame.current.x < frame.current.width * 0.3) {
       if (index === 0) setReplay((n) => n + 1);
       else setIndex(index - 1);
     } else if (!last) {
@@ -95,7 +101,7 @@ function Stories({ initial }: { initial: WrappedData }) {
   const chromeStyle = useAnimatedStyle(() => ({ opacity: chrome.value }));
 
   return (
-    <View style={{ flex: 1 }} onLayout={(e) => (width.current = e.nativeEvent.layout.width)}>
+    <View ref={root} style={{ flex: 1 }} onLayout={() => root.current?.measureInWindow((x, _y, w) => (frame.current = { x, width: w }))}>
       <SurfaceFill surface={surface} />
       <Animated.View style={[{ paddingTop: insets.top + 8, paddingHorizontal: 16 }, chromeStyle]}>
         <View style={{ flexDirection: 'row', gap: 4 }}>
@@ -130,7 +136,7 @@ function Stories({ initial }: { initial: WrappedData }) {
         testID="wrapped-stories"
       >
         <Animated.View key={`${kind}-${replay}`} entering={fadeIn} style={{ flex: 1, paddingHorizontal: 20, paddingTop: 22, paddingBottom: insets.bottom + 34 }}>
-          <Card data={data} kind={kind} index={index + 1} count={cards.length} secret={secret} />
+          <Card data={data} kind={kind} index={index + 1} count={cards.length} secret={secret} paused={holding} />
         </Animated.View>
       </Pressable>
     </View>
