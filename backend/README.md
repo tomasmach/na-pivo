@@ -31,7 +31,7 @@ The Expo mobile app is in the monorepo root (`..`).
 | DB (prod) | PostgreSQL via `psycopg[binary]` + `dj-database-url` |
 | Package management | `uv` |
 | ASGI (prod) | `gunicorn` + `uvicorn` worker |
-| Scraping/enrichment | `requests`, Firmy.cz parsing, Mapy.cz integration |
+| Scraping/enrichment | `requests`, Firmy.cz parsing |
 | Opening-hours eval | `opening-hours-py` (Rust-backed OSM grammar) |
 | Name/geo matching | `rapidfuzz` + haversine |
 
@@ -184,7 +184,7 @@ Do not assume proxy, scraping, map or enrichment traffic is free.
 
 ## Firmy.cz and external data
 
-Opening-hours enrichment currently relies partly on **Firmy.cz** (Seznam business directory) and Mapy.cz-related data flows.
+Opening-hours enrichment relies partly on **Firmy.cz** (Seznam business directory).
 
 ### Legal notice - Firmy.cz robots.txt
 
@@ -268,7 +268,7 @@ Data source: [PID open data](https://pid.cz/en/opendata/) by ROPID, licensed CC 
 
 ## Configuration reference
 
-All settings are read from environment variables or a `.env` file. See `.env.example` for the full list.
+All settings are read from environment variables or a `.env` file. `config/settings.py` is the complete list; `.env.example` shows the common ones.
 
 | Variable | Default | Description |
 |---|---|---|
@@ -657,5 +657,4 @@ at a proxy or CDN, omit request URIs for both paths. No production proxy setting
 has been inspected by local verification. Public responses are `no-store`,
 `no-referrer`, and `noindex`; the web page loads no third-party resources.
 
-Deploy the additive backend migration before releasing the mobile feature.
 Android `/t/*` App Links require a new mobile build; AASA keeps `/p/*` and `/party/*`.
