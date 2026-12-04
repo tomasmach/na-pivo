@@ -1,6 +1,5 @@
 """
-Tests for the beer-social PROFILE feature (nickname + avatar + is_public),
-covering the locked contract in ``docs/profiles-spec.md``.
+Tests for the beer-social PROFILE feature (nickname + avatar + is_public).
 
 Three layers are exercised:
 

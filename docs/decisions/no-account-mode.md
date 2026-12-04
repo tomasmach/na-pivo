@@ -1,0 +1,7 @@
+# Appka bez účtu
+
+Bez účtu je appka plná k prohlížení i k vlastnímu zápisu, ale navenek mlčí: nic neposílá druhým a nic o člověku neopustí telefon.
+
+- Zamčená funkce je nabídka, ne chyba. Reakce zůstávají vidět a ťuknutí otevře přihlášení. Profil bez účtu je jedna nabídka, ne profil plný nul.
+- Přezdívka bez účtu je lokální jméno pro vlastní záznamy. Nikam se neposílá a nesmí vypadat jako veřejný profil.
+- Lokální záznamy se po přihlášení připojí k účtu (`src/data/accountMerge.ts`), nesmí zmizet.
