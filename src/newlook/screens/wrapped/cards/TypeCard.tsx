@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Platform, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
@@ -8,13 +8,16 @@ import { Icon } from '../../../components/Icon';
 import { Button, Press } from '../../../components/ui';
 import { useStickerShare } from '../../sdileni/useStickerShare';
 import { Label, STORY_H, STORY_W } from '../Label';
-import { Appear, Kicker, W, WText } from '../parts';
-import { ease, mix, pendulum, seg, useHapticMarks } from '../timeline';
+import { Appear, burst, Kicker, Specks, W, WText } from '../parts';
+import { ease, mix, pendulum, seg, shake, useHapticMarks } from '../timeline';
 import type { CardProps } from './shared';
 
 const SLAP_AT = 140;
 const SLAP_MS = 240;
 const IMPACT = SLAP_AT + SLAP_MS;
+const SHEEN_AT = IMPACT + 300;
+const SHEEN_MS = 760;
+const SHEEN_W = 110;
 
 export type TypeCardProps = CardProps & { pub: string | null; beer: string | null };
 
@@ -38,14 +41,29 @@ export function TypeCard({ data, t, index, count, pub, beer }: TypeCardProps) {
     };
   });
 
+  const jolt = useAnimatedStyle(() => ({ transform: [{ translateY: shake(t.value, IMPACT, 360, 6, 2.5) }] }));
+  const labelW = STORY_W * k;
+  const labelH = STORY_H * k;
+  const sheen = useAnimatedStyle(() => {
+    const p = seg(t.value, SHEEN_AT, SHEEN_MS, ease.inOut);
+    return { opacity: p > 0 && p < 1 ? 1 : 0, transform: [{ translateX: mix(-SHEEN_W * 1.6, labelW + SHEEN_W * 0.6, p) }, { rotate: '16deg' }] };
+  });
+  const gust = useMemo(() => {
+    const y = (box.h + labelH) / 2 - 6;
+    const left = (box.w - labelW) / 2;
+    const common = { at: IMPACT - 10, y, count: 7, spread: 50, speed: [140, 300] as [number, number], size: [2.5, 5] as [number, number], life: [300, 520] as [number, number], jitter: 30 };
+    return [...burst({ ...common, seed: 3, x: left + 8, angle: 195 }), ...burst({ ...common, seed: 4, x: left + labelW - 8, angle: -15 })];
+  }, [box.w, box.h, labelW, labelH]);
+
   return (
-    <View style={{ flex: 1 }}>
+    <Animated.View style={[{ flex: 1 }, jolt]}>
       <Kicker t={t} surface="ink">
         {tr.nv.wrapped.type.kicker}
       </Kicker>
       <View style={{ flex: 1, marginTop: 16, marginBottom: 18, alignItems: 'center', justifyContent: 'center' }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+        {k > 0 ? <Specks t={t} specks={gust} color={W.paperSoft} gravity={500} /> : null}
         {k > 0 ? (
-          <Animated.View style={[{ width: STORY_W * k, height: STORY_H * k, borderRadius: 18, overflow: 'hidden', boxShadow: '0 24px 40px #000000A6' }, slap]}>
+          <Animated.View style={[{ width: labelW, height: labelH, borderRadius: 18, overflow: 'hidden', boxShadow: '0 24px 40px #000000A6' }, slap]}>
             <View
               ref={shareRef}
               collapsable={false}
@@ -54,6 +72,20 @@ export function TypeCard({ data, t, index, count, pub, beer }: TypeCardProps) {
             >
               <Label data={data} t={t} index={index} count={count} pub={pub} beer={beer} />
             </View>
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                {
+                  position: 'absolute',
+                  left: 0,
+                  top: -labelH * 0.2,
+                  width: SHEEN_W,
+                  height: labelH * 1.4,
+                  experimental_backgroundImage: 'linear-gradient(90deg, #FFFFFF00 0%, #FFFFFF59 50%, #FFFFFF00 100%)',
+                },
+                sheen,
+              ]}
+            />
           </Animated.View>
         ) : null}
       </View>
@@ -76,6 +108,6 @@ export function TypeCard({ data, t, index, count, pub, beer }: TypeCardProps) {
           <WText style={{ fontFamily: 'SofiaSans-SemiBold', fontSize: 16, color: W.paper }}>{tr.nv.wrapped.shareSheet.save}</WText>
         </Press>
       </Appear>
-    </View>
+    </Animated.View>
   );
 }

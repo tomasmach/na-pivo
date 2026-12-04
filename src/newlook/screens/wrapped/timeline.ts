@@ -85,14 +85,33 @@ export function catchSwing(p: number, amplitude: number): number {
   return amplitude * Math.sin(Math.PI * 2 * p) * (1 - p) * (1 - p);
 }
 
+/** A hit that rattles the frame: a few fast swings that die out inside `duration`. */
+export function shake(t: number, at: number, duration: number, amplitude: number, swings = 3.5): number {
+  'worklet';
+  if (t <= at || t >= at + duration) return 0;
+  const k = (t - at) / duration;
+  return amplitude * (1 - k) * (1 - k) * Math.sin(Math.PI * 2 * swings * k);
+}
+
+/** Scale that kicks up by `amount` on a hit and eases back to 1. */
+export function punch(t: number, at: number, duration: number, amount: number): number {
+  'worklet';
+  if (t <= at || t >= at + duration) return 1;
+  const k = (t - at) / duration;
+  return 1 + amount * Math.sin(Math.PI * Math.min(1, k * 1.6)) * (1 - k);
+}
+
 /**
  * The card's master clock in milliseconds, 0 → ENTRANCE_MS once on mount.
  * Every element reads its own window from it, like layers on a timeline.
- * Reduce Motion and still renders start at the end.
+ * Reduce Motion and still renders start at the end. With a `gate`, the clock
+ * waits on the UI thread until the gate reaches 1, so the entrance starts the
+ * frame the card is fully in.
  */
-export function useTimeline(still = false, paused = false): SharedValue<number> {
+export function useTimeline(still = false, paused = false, gate?: SharedValue<number>): SharedValue<number> {
   const reduced = useReducedMotion();
   const t = useSharedValue(still || reduced ? END : 0);
+  const live = useSharedValue(0);
   useEffect(() => {
     if (still || !reduced) return;
     t.value = END;
@@ -101,15 +120,23 @@ export function useTimeline(still = false, paused = false): SharedValue<number> 
   useEffect(() => {
     if (still || reduced) return;
     if (paused) {
+      live.value = 0;
       cancelAnimation(t);
       return;
     }
     runOnUI(() => {
       'worklet';
-      if (t.value < END) t.value = withTiming(END, { duration: END - t.value, easing: Easing.linear });
+      live.value = 1;
+      if ((!gate || gate.value >= 1) && t.value < END) t.value = withTiming(END, { duration: END - t.value, easing: Easing.linear });
     })();
     return () => cancelAnimation(t);
-  }, [paused, reduced, still, t]);
+  }, [paused, reduced, still, t, live, gate]);
+  useAnimatedReaction(
+    () => (gate ? gate.value >= 1 : true),
+    (open, was) => {
+      if (open && was === false && live.get() === 1 && t.get() < END) t.set(withTiming(END, { duration: END - t.get(), easing: Easing.linear }));
+    },
+  );
   return t;
 }
 

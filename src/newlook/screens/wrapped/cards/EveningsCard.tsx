@@ -7,7 +7,7 @@ import type { SharedValue } from 'react-native-reanimated';
 import { t as tr } from '@/i18n';
 
 import { Appear, ARCHIVO_DIGIT, ARCHIVO_UPPER, archivo, fitSize, Kicker, mono, W, WText } from '../parts';
-import { ease, mix, seg, useCountUp, useHapticMarks } from '../timeline';
+import { ease, mix, punch, seg, useCountUp, useHapticMarks } from '../timeline';
 import type { CardProps } from './shared';
 
 const FIRST_DROP = 220;
@@ -34,12 +34,22 @@ function Coaster({ t, drop, size, x, y, fall, color }: { t: SharedValue<number>;
     const p = seg(t.value, drop.start, FALL_MS, ease.in);
     const k = seg(t.value, drop.start + FALL_MS, SETTLE_MS, ease.linear);
     const squash = Math.sin(Math.PI * k) * (1 - k) * 0.32;
+    const flip = mix(drop.level % 2 === 0 ? 200 : -200, 0, seg(t.value, drop.start, FALL_MS, ease.outSoft));
     return {
       opacity: seg(t.value, drop.start, 60, ease.linear),
-      transform: [{ translateY: mix(-fall, 0, p) + (size * squash) / 2 }, { scaleY: 1 - squash }, { scaleX: 1 + squash * 0.6 }],
+      transform: [{ translateY: mix(-fall, 0, p) + (size * squash) / 2 }, { perspective: 500 }, { rotateX: `${flip}deg` }, { scaleY: 1 - squash }, { scaleX: 1 + squash * 0.6 }],
     };
   });
   return <Animated.View style={[{ position: 'absolute', left: x, top: y, width: size, height: size, borderRadius: size / 2, backgroundColor: color }, animated]} />;
+}
+
+/** The last coaster on the busiest day lands and sends a ring out over the table. */
+function Ripple({ t, at, size, x, y }: { t: SharedValue<number>; at: number; size: number; x: number; y: number }) {
+  const animated = useAnimatedStyle(() => {
+    const p = seg(t.value, at, 560, ease.out);
+    return { opacity: p > 0 && p < 1 ? 0.9 * (1 - p) : 0, transform: [{ scale: mix(1, 2.8, p) }] };
+  });
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x, top: y, width: size, height: size, borderRadius: size / 2, borderWidth: 2.5, borderColor: W.yellow }, animated]} />;
 }
 
 function DayLabel({ t, label, top, at }: { t: SharedValue<number>; label: string; top: boolean; at: number }) {
@@ -59,6 +69,9 @@ function Week({ t, byWeekday, topWeekday }: { t: SharedValue<number>; byWeekday:
   const marks = useMemo(() => (drops.length <= 20 ? drops.map((d) => d.start + FALL_MS) : []), [drops]);
   useHapticMarks(t, marks, 'tick');
   const topLanding = (drops.find((d) => d.day === topWeekday)?.start ?? 0) + FALL_MS;
+  const crown = drops[drops.length - 1];
+  useHapticMarks(t, crown ? [crown.start + FALL_MS] : [], 'hit');
+  const crownY = crown ? box.h - (crown.level + 1) * size - crown.level * GAP : 0;
 
   return (
     <View style={{ flex: 1 }}>
@@ -76,6 +89,7 @@ function Week({ t, byWeekday, topWeekday }: { t: SharedValue<number>; byWeekday:
               const y = box.h - (d.level + 1) * size - d.level * GAP;
               return <Coaster key={i} t={t} drop={d} size={size} x={col * d.day + (col - size) / 2} y={y} fall={120} color={d.day === topWeekday ? W.yellow : W.paper} />;
             })}
+            {crown ? <Ripple t={t} at={crown.start + FALL_MS} size={size} x={col * crown.day + (col - size) / 2} y={crownY} /> : null}
           </>
         ) : null}
       </View>
@@ -103,6 +117,7 @@ export function EveningsCard({ data, t }: CardProps) {
   const title = tr.nv.wrapped.evenings.title(shown);
   const longest = Math.max(...[1, 2, 5].map((n) => tr.nv.wrapped.evenings.title(n).length));
   const titleSize = fitSize(width, longest, ARCHIVO_UPPER, 36, 22);
+  const slam = useAnimatedStyle(() => ({ transform: [{ scale: punch(t.value, lastLanding, 380, 0.08) }] }));
 
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
@@ -110,9 +125,11 @@ export function EveningsCard({ data, t }: CardProps) {
         {tr.nv.wrapped.evenings.kicker}
       </Kicker>
       <Appear t={t} start={firstLanding - 100} duration={260} dy={16} style={{ marginTop: 12 }}>
-        <WText numberOfLines={1} style={archivo(numberSize, W.yellow, 1)}>
-          {shown}
-        </WText>
+        <Animated.View style={[{ alignSelf: 'flex-start', transformOrigin: 'left bottom' }, slam]}>
+          <WText numberOfLines={1} style={archivo(numberSize, W.yellow, 1)}>
+            {shown}
+          </WText>
+        </Animated.View>
         <WText numberOfLines={1} style={[archivo(titleSize, W.paper, 1.1), { marginTop: 4 }]}>
           {title}
         </WText>

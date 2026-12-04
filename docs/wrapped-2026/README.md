@@ -124,15 +124,19 @@ Zadání určuje jen hranici pro Na jedno a přibližné zastoupení (Parťák a
 
 Každá karta má jeden nástup při příchodu a pak stojí. Žádná smyčka, žádné poskakování. Další karta přijde na ťuknutí vpravo nebo sama po 7 s, předchozí na ťuknutí vlevo, podržení stories pozastaví a schová lištu. Při omezeném pohybu je karta hned v konečném stavu a haptika ťukne jednou. Nástup je výjimka z §10 DESIGN.md, viz sekce Wrapped 2026 tamtéž.
 
+Další karta se načepuje přes předchozí: její plocha stoupá zespodu jako pivo do sklenice, s bublinkami a pěnou nahoře, za 0,64 s. Lišta stories je součástí karty, takže se přebarví přesně tam, kudy projde pěna. Nástup karty začne ve chvíli, kdy je celá nahoře. První karta se načepuje do černé obrazovky. Zpět a opakování první karty jen prolnou. Při omezeném pohybu se načepování nahradí prolnutím.
+
+Nadpis každé karty se vypíše jako na psacím stroji za blokovým kurzorem. Obsah karty při nástupu lehce couvne z přiblížení 1,05 na 1.
+
 | # | Nástup |
 |---|---|
-| 1 | Čárky se kreslí jedna po druhé, číslo roste s nimi. Čárka 50 ms s krátkým cvaknutím. U stovek piv po pětkách, celé nejvýš 2 s. |
-| 2 | Tácky dopadají do sloupců den po dni zdola nahoru. Nejčastější den přijde poslední a žlutý. |
-| 3 | Štít spadne na řetězech, jednou se zhoupne a usadí, pak se zespoda vysune počet večerů. |
-| 4 | Název piva se napíše křídou a podtrhne, pak se dopíše počet a zbytek lístku. |
-| 5 | Na stůl přijedou z boků dva půllitry, cedulka se postaví a zvýrazňovač podtrhne počet večerů. |
-| 6 | Účtenka vyjede z pokladny shora po krátkých posunech jako z tiskárny, utrhne se a velké číslo se dotiskne naposled. |
-| 7 | Etiketa se plácne na obrazovku jako nálepka a srovná se. |
+| 1 | Čárky se kreslí jedna po druhé, číslo roste s nimi. Čárka 50 ms s krátkým cvaknutím. U stovek piv po pětkách, celé nejvýš 2 s. Po poslední čárce číslo dopadne s úderem a tácek se otřese. |
+| 2 | Tácky se převracejí ve vzduchu a dopadají do sloupců den po dni zdola nahoru. Nejčastější den přijde poslední a žlutý, jeho poslední tácek pošle po stole kruh a číslo dopadne. |
+| 3 | Štít spadne na řetězech, řetězy ho chytí a obrazovka sebou trhne, jednou se zhoupne a usadí. Pak vystoupí vchod a slovo po slově se zespoda vysune počet večerů. |
+| 4 | Název piva se napíše křídou, z křídy se práší, a podtrhne se. Pak se dopíše počet a zbytek lístku. |
+| 5 | Cedulka se postaví a zvýrazňovač podtrhne počet večerů. Na stůl přijedou z boků dva půllitry, nakloní se k sobě, ťuknou si a vystříkne pivo s pěnou. |
+| 6 | Účtenka vyjede z pokladny shora po krátkých posunech jako z tiskárny a chvěje se s ní, utrhne se s cuknutím a velké číslo se dotiskne naposled. |
+| 7 | Etiketa se plácne na obrazovku jako nálepka, obrazovka sebou trhne, od krajů odletí prach a etiketou jednou přejede odlesk. |
 
 Časování a easing berou tokeny z `src/newlook/motion.ts`, kde to jde.
 

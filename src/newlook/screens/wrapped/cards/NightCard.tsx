@@ -6,7 +6,7 @@ import Svg, { Polygon } from 'react-native-svg';
 import { t as tr } from '@/i18n';
 
 import { archivo, DashLine, Halftone, Kicker, mono, W, WText } from '../parts';
-import { ease, mix, seg, useHapticMarks } from '../timeline';
+import { ease, mix, punch, seg, useHapticMarks } from '../timeline';
 import { dayFull, type CardProps } from './shared';
 
 const FEED_AT = 180;
@@ -52,6 +52,7 @@ function PrintedNumber({ t, beers, size }: { t: SharedValue<number>; beers: numb
     const p = seg(t.value, PRINT_AT, PRINT_MS, ease.linear);
     return { height: h * (Math.ceil(p * 6) / 6) };
   });
+  const thump = useAnimatedStyle(() => ({ transform: [{ scale: punch(t.value, PRINT_AT + PRINT_MS, 340, 0.07) }] }));
   const row = (
     <WText style={archivo(size, W.receiptInk, 1)}>
       {beers}
@@ -59,12 +60,12 @@ function PrintedNumber({ t, beers, size }: { t: SharedValue<number>; beers: numb
     </WText>
   );
   return (
-    <View style={{ alignItems: 'center' }}>
+    <Animated.View style={[{ alignItems: 'center' }, thump]}>
       <View style={{ opacity: 0 }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
         {row}
       </View>
       <Animated.View style={[{ position: 'absolute', top: 0, overflow: 'hidden' }, clip]}>{row}</Animated.View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -72,7 +73,8 @@ export function NightCard({ data, t, secret, story }: CardProps) {
   const night = data.night!;
   const [width, setWidth] = useState(0);
   const [receiptH, setReceiptH] = useState(0);
-  useHapticMarks(t, [FEED_AT + FEED_MS, PRINT_AT + PRINT_MS], 'tick');
+  useHapticMarks(t, Array.from({ length: FEED_BURSTS }, (_, i) => FEED_AT + (FEED_MS * i) / FEED_BURSTS), 'tick');
+  useHapticMarks(t, [FEED_AT + FEED_MS, PRINT_AT + PRINT_MS], 'hit');
   const pub = night.pub ? (secret ? tr.nv.wrapped.pub.secret : night.pub.toUpperCase()) : tr.nv.wrapped.night.noPub;
   const receiptW = Math.min(width - 24, 320);
   const numberSize = story ? 96 : 120;
@@ -80,8 +82,11 @@ export function NightCard({ data, t, secret, story }: CardProps) {
   const printed = useAnimatedStyle(() => {
     const p = feed(seg(t.value, FEED_AT, FEED_MS, ease.linear));
     const tear = seg(t.value, FEED_AT + FEED_MS, TEAR_MS, ease.out);
+    const feeding = t.value > FEED_AT && t.value < FEED_AT + FEED_MS;
+    const chatter = feeding ? Math.sin(t.value * 1.7) * 0.9 : 0;
+    const yank = Math.sin(Math.PI * seg(t.value, FEED_AT + FEED_MS, 140, ease.linear)) * 10;
     return {
-      transform: [{ translateY: mix(-receiptH - 20, 0, p) + tear * 14 }, { rotate: `${tear * 2.5}deg` }],
+      transform: [{ translateX: chatter }, { translateY: mix(-receiptH - 20, 0, p) + tear * 14 + yank }, { rotate: `${tear * 2.5}deg` }],
     };
   });
 

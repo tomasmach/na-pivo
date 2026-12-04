@@ -20,7 +20,7 @@ const BOARD = require('../../../../assets/images/wrapped/tabule.jpg');
 export function SurfaceFill({ surface }: { surface: Surface }) {
   if (surface === 'board') {
     return (
-      <View style={StyleSheet.absoluteFill}>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: '#272A29' }]}>
         <Image source={BOARD} resizeMode="cover" style={StyleSheet.absoluteFill} />
         <View style={[StyleSheet.absoluteFill, { backgroundColor: '#00000040' }]} />
       </View>

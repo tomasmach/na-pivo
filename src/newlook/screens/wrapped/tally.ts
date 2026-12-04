@@ -3,7 +3,7 @@ export type TallyStroke = { x1: number; y1: number; x2: number; y2: number; grou
 export type TallyLayout = { strokes: TallyStroke[]; strokeWidth: number; groups: number };
 
 /** Mulberry32: the same count always draws the same tally. */
-function seeded(seed: number): () => number {
+export function seeded(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
-import Animated, { useAnimatedProps } from 'react-native-reanimated';
+import Animated, { useAnimatedProps, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { G, Line } from 'react-native-svg';
 import type { SharedValue } from 'react-native-reanimated';
 
@@ -8,7 +8,7 @@ import { t as tr } from '@/i18n';
 
 import { Appear, ARCHIVO_DIGIT, archivo, fitSize, Kicker, mono, Rule, W, WText } from '../parts';
 import { strokeLength, tallyLayout, type TallyStroke } from '../tally';
-import { ease, seg, useCountUp, useHapticMarks } from '../timeline';
+import { ease, punch, seg, shake, useCountUp, useHapticMarks } from '../timeline';
 import { dayMonth, decimal, whole, type CardProps } from './shared';
 
 const AnimatedLine = Animated.createAnimatedComponent(Line);
@@ -55,7 +55,7 @@ function PenGroup({ t, strokes, start, width }: { t: SharedValue<number>; stroke
   );
 }
 
-function Tally({ t, count }: { t: SharedValue<number>; count: number }) {
+function Tally({ t, count, done }: { t: SharedValue<number>; count: number; done: number }) {
   const [size, setSize] = useState({ w: 0, h: 0 });
   const onLayout = (e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
   const layout = useMemo(() => tallyLayout(count, size.w, size.h), [count, size.w, size.h]);
@@ -72,8 +72,10 @@ function Tally({ t, count }: { t: SharedValue<number>; count: number }) {
     return byGroup;
   }, [layout.strokes, single]);
 
+  const rattle = useAnimatedStyle(() => ({ transform: [{ translateX: shake(t.value, done - 30, 300, 3.5) }, { rotate: `${shake(t.value, done - 30, 300, 0.6, 2.5)}deg` }] }));
+
   return (
-    <View style={{ flex: 1, marginVertical: 20 }} onLayout={onLayout}>
+    <Animated.View style={[{ flex: 1, marginVertical: 20 }, rattle]} onLayout={onLayout}>
       {size.w > 0 ? (
         <Svg width={size.w} height={size.h}>
           {single
@@ -81,7 +83,7 @@ function Tally({ t, count }: { t: SharedValue<number>; count: number }) {
             : groups.map((g, i) => <PenGroup key={i} t={t} strokes={g} start={START + i * step} width={layout.strokeWidth} />)}
         </Svg>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -104,6 +106,8 @@ export function TotalCard({ data, t, secret }: CardProps) {
   const max = digits <= 2 ? 200 : 150;
   const size = fitSize(width - widestUnit * 44 * 0.66 - 10, digits, ARCHIVO_DIGIT, max, 64);
   const done = START + span;
+  useHapticMarks(t, [done], 'hit');
+  const slam = useAnimatedStyle(() => ({ transform: [{ scale: punch(t.value, done - 20, 380, 0.1) }] }));
 
   const facts: string[] = [];
   if (data.oneNight) {
@@ -122,12 +126,14 @@ export function TotalCard({ data, t, secret }: CardProps) {
       <Kicker t={t} surface="yellow">
         {tr.nv.wrapped.total.kicker}
       </Kicker>
-      <Tally t={t} count={data.beers} />
+      <Tally t={t} count={data.beers} done={done} />
       <Appear t={t} start={START} duration={220} dy={14}>
-        <WText numberOfLines={1} style={archivo(size, W.ink, 0.96)}>
-          {shown}
-          <WText style={archivo(44, W.ink)}>{` ${unit}`}</WText>
-        </WText>
+        <Animated.View style={[{ alignSelf: 'flex-start', transformOrigin: 'left bottom' }, slam]}>
+          <WText numberOfLines={1} style={archivo(size, W.ink, 0.96)}>
+            {shown}
+            <WText style={archivo(44, W.ink)}>{` ${unit}`}</WText>
+          </WText>
+        </Animated.View>
       </Appear>
       <View style={{ marginTop: 14 }}>
         <Rule t={t} start={done - 80} color={W.ink} />

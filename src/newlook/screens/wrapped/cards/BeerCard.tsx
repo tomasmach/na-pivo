@@ -6,7 +6,8 @@ import Svg, { Path } from 'react-native-svg';
 import { t as tr } from '@/i18n';
 
 import { HAND_FONT } from '../../../theme';
-import { Appear, DashLine, Kicker, W, WText } from '../parts';
+import { Appear, DashLine, Kicker, type Speck, Specks, W, WText } from '../parts';
+import { seeded } from '../tally';
 import { ease, seg } from '../timeline';
 import type { CardProps } from './shared';
 
@@ -75,6 +76,38 @@ function ChalkUnderline({ t, start, width }: { t: SharedValue<number>; start: nu
   );
 }
 
+/**
+ * Dust that comes off the chalk as it writes `width` points of text between
+ * `start` and `start + duration`, falling slowly from the line it was written on.
+ */
+function chalkDust(seed: number, start: number, duration: number, width: number, top: number, height: number, count: number): Speck[] {
+  const random = seeded(seed);
+  return Array.from({ length: count }, (_, i) => {
+    const k = (i + random() * 0.8) / count;
+    return {
+      at: start + duration * k,
+      x: width * ease.chalk(k) + (random() - 0.5) * 10,
+      y: top + height * (0.35 + random() * 0.55),
+      vx: (random() - 0.5) * 60,
+      vy: -20 + random() * 50,
+      size: 1.6 + random() * 2.6,
+      life: 520 + random() * 520,
+    };
+  });
+}
+
+/** Each line of the name gets a share of the writing time by its length. */
+function writingTimes(lines: { text: string }[]): { at: number; duration: number }[] {
+  const totalChars = Math.max(1, lines.reduce((n, l) => n + l.text.length, 0));
+  let cursor = NAME_AT;
+  return lines.map((l) => {
+    const duration = Math.max(180, (NAME_MS * l.text.length) / totalChars);
+    const at = cursor;
+    cursor += duration;
+    return { at, duration };
+  });
+}
+
 function MenuRow({ t, start, name, count }: { t: SharedValue<number>; start: number; name: string; count: string }) {
   const leader = useAnimatedStyle(() => ({ transform: [{ scaleX: seg(t.value, start + 100, 200, ease.out) }] }));
   return (
@@ -96,24 +129,24 @@ function MenuRow({ t, start, name, count }: { t: SharedValue<number>; start: num
 
 export function BeerCard({ data, t, story }: CardProps) {
   const beer = data.beer!;
-  const [lines, setLines] = useState<{ text: string; width: number }[] | null>(null);
+  const [lines, setLines] = useState<{ text: string; width: number; y: number; height: number }[] | null>(null);
+  const [countBox, setCountBox] = useState({ w: 0, h: 0 });
   const [boxWidth, setBoxWidth] = useState(0);
   const nameSize = beer.name.length > 16 ? 50 : story ? 80 : 104;
   const countSize = story || beer.count >= 100 ? 150 : beer.count >= 10 ? 170 : 200;
 
-  const onNameLayout = (e: TextLayoutEvent) => setLines(e.nativeEvent.lines.map((l) => ({ text: l.text.trimEnd(), width: l.width })));
-  const totalChars = Math.max(1, (lines ?? []).reduce((n, l) => n + l.text.length, 0));
-  let cursor = NAME_AT;
-  const lineTimes = (lines ?? []).map((l) => {
-    const duration = Math.max(180, (NAME_MS * l.text.length) / totalChars);
-    const at = cursor;
-    cursor += duration;
-    return { at, duration };
-  });
+  const onNameLayout = (e: TextLayoutEvent) => setLines(e.nativeEvent.lines.map((l) => ({ text: l.text.trimEnd(), width: l.width, y: l.y, height: l.height })));
+  const lineTimes = useMemo(() => writingTimes(lines ?? []), [lines]);
   const nameDone = NAME_AT + NAME_MS;
   const underlineWidth = Math.min(boxWidth, Math.max(80, ...(lines ?? []).map((l) => l.width)) + 24);
   const countAt = nameDone + UNDERLINE_MS - 60;
   const menuAt = countAt + COUNT_MS - 40;
+
+  const nameDust = useMemo(
+    () => (lines ?? []).flatMap((l, i) => chalkDust(31 + i, lineTimes[i].at, lineTimes[i].duration, l.width, l.y, l.height, Math.min(26, 8 + l.text.length * 2))),
+    [lines, lineTimes],
+  );
+  const countDust = useMemo(() => chalkDust(97, countAt, COUNT_MS, countBox.w, 0, countBox.h, 16), [countAt, countBox.w, countBox.h]);
 
   const rows = [...beer.others.map((o) => ({ name: o.name, count: tr.nv.wrapped.beer.times(o.count) }))];
   if (beer.rest) rows.push({ name: tr.nv.wrapped.beer.rest(beer.rest.kinds), count: tr.nv.wrapped.beer.times(beer.rest.count) });
@@ -137,12 +170,16 @@ export function BeerCard({ data, t, story }: CardProps) {
             <ChalkUnderline t={t} start={nameDone} width={underlineWidth} />
           </View>
         ) : null}
+        <Specks t={t} specks={nameDust} color="#F2F0EAC0" gravity={260} />
       </View>
       <View style={{ flex: 1, justifyContent: 'center', minHeight: countSize * 0.9 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingLeft: 8 }}>
-          <ChalkWrite t={t} start={countAt} duration={COUNT_MS} style={chalk(countSize, W.yellow, 1)}>
-            {beer.count}
-          </ChalkWrite>
+          <View onLayout={(e) => setCountBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+            <ChalkWrite t={t} start={countAt} duration={COUNT_MS} style={chalk(countSize, W.yellow, 1)}>
+              {beer.count}
+            </ChalkWrite>
+            <Specks t={t} specks={countDust} color="#FFC400B0" gravity={300} />
+          </View>
           <Appear t={t} start={countAt + COUNT_MS - 40} duration={200} dy={0} style={{ flex: 1, marginLeft: 12, marginBottom: countSize * 0.14 }}>
             <WText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={chalk(36)}>
               {tr.nv.wrapped.beer.of(beer.total)}

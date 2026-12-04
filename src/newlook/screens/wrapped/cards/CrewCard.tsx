@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Image, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import { locale, t as tr } from '@/i18n';
 
 import { czechInstrumental } from '../czech';
-import { Appear, archivo, Kicker, mono, W, WText } from '../parts';
+import { Appear, archivo, burst, Kicker, mono, Specks, W, WText } from '../parts';
 import { ease, mix, pendulum, seg, useHapticMarks } from '../timeline';
 import type { CardProps } from './shared';
 
@@ -14,23 +14,32 @@ const MUG = require('../../../../../assets/images/wrapped/pullitr-zluty.png');
 const TABLE_RATIO = 957 / 740;
 const MUG_RATIO = 300 / 330;
 
-const MUGS_AT = 260;
-const MUGS_MS = 420;
-const STAND_AT = 560;
+const STAND_AT = 120;
 const STAND_MS = 520;
-const MARK_AT = 1260;
+const MARK_AT = 720;
+const TABLE_AT = 420;
+const MUGS_AT = 840;
+const MUGS_MS = 400;
+/** The two mugs meet over the table. */
+const CLINK = MUGS_AT + MUGS_MS;
+const TILT = 13;
 
 export function crewLine(name: string): string {
   const instrumental = locale === 'cs' ? czechInstrumental(name) : name;
   return instrumental ? tr.nv.wrapped.crew.with(instrumental) : tr.nv.wrapped.crew.you(name);
 }
 
+/** Slides in across the table, leans into the other mug, clinks and rocks back upright. */
 function Mug({ t, side, size, left, top }: { t: SharedValue<number>; side: -1 | 1; size: number; left: number; top: number }) {
   const animated = useAnimatedStyle(() => {
-    const p = seg(t.value, MUGS_AT, MUGS_MS, ease.out);
+    const p = seg(t.value, MUGS_AT, MUGS_MS, ease.inOut);
+    const lean = seg(t.value, MUGS_AT + MUGS_MS * 0.5, MUGS_MS * 0.5, ease.inOut);
+    const after = seg(t.value, CLINK, 620, ease.linear);
+    const tilt = t.value < CLINK ? TILT * lean : pendulum(after, TILT, 2.4);
+    const recoil = t.value < CLINK ? 0 : size * 0.1 * Math.sin(Math.PI * Math.min(1, after * 3)) * (1 - after);
     return {
-      opacity: seg(t.value, MUGS_AT, 120, ease.linear),
-      transform: [{ translateX: mix(side * size * 1.1, 0, p) }, { rotate: `${mix(side * 7, 0, p)}deg` }, { scaleX: side === -1 ? -1 : 1 }],
+      opacity: seg(t.value, MUGS_AT, 100, ease.linear),
+      transform: [{ translateX: mix(side * size * 1.6, 0, p) + side * recoil }, { rotate: `${-side * tilt}deg` }, { scaleX: side === -1 ? -1 : 1 }],
     };
   });
   return <Animated.Image source={MUG} resizeMode="contain" style={[{ position: 'absolute', left, top, width: size, height: size / MUG_RATIO, transformOrigin: 'bottom' }, animated]} />;
@@ -45,15 +54,24 @@ function Table({ t }: { t: SharedValue<number> }) {
   const y0 = (box.h - drawH) / 2;
   const mug = drawW * 0.185;
   const mugTop = y0 + drawH * 0.345 - mug / MUG_RATIO;
+  const splash = useMemo(() => {
+    const at = { at: CLINK - 10, x: x0 + drawW * 0.5, y: mugTop + mug * 0.12, angle: -90, life: [420, 760] as [number, number], jitter: 40 };
+    return {
+      beer: burst({ ...at, seed: 5, count: 14, spread: 120, speed: [220, 480], size: [3.5, 8] }),
+      foam: burst({ ...at, seed: 11, count: 8, spread: 70, speed: [160, 340], size: [4, 9] }),
+    };
+  }, [x0, drawW, mugTop, mug]);
   return (
     <View style={{ flex: 1 }} onLayout={onLayout}>
       {box.w > 0 ? (
         <>
-          <Appear t={t} start={40} duration={360} dy={10} style={{ position: 'absolute', left: x0, top: y0, width: drawW, height: drawH }}>
+          <Appear t={t} start={TABLE_AT} duration={380} dy={16} style={{ position: 'absolute', left: x0, top: y0, width: drawW, height: drawH }}>
             <Image source={TABLE} resizeMode="contain" style={{ width: drawW, height: drawH }} />
           </Appear>
           <Mug t={t} side={-1} size={mug} left={x0 + drawW * 0.41 - mug / 2} top={mugTop} />
           <Mug t={t} side={1} size={mug} left={x0 + drawW * 0.59 - mug / 2} top={mugTop} />
+          <Specks t={t} specks={splash.beer} color={W.yellow} gravity={1500} />
+          <Specks t={t} specks={splash.foam} color={W.paper} gravity={1200} />
         </>
       ) : null}
     </View>
@@ -72,7 +90,8 @@ function Highlight({ t, children }: { t: SharedValue<number>; children: React.Re
 
 export function CrewCard({ data, t, story }: CardProps) {
   const crew = data.crew!;
-  useHapticMarks(t, [MUGS_AT + MUGS_MS - 60, STAND_AT + STAND_MS * 0.7], 'tick');
+  useHapticMarks(t, [STAND_AT + STAND_MS * 0.7], 'tick');
+  useHapticMarks(t, [CLINK], 'hit');
   const stand = useAnimatedStyle(() => {
     const p = seg(t.value, STAND_AT, STAND_MS, ease.out);
     const settle = seg(t.value, STAND_AT + STAND_MS * 0.6, 520, ease.linear);

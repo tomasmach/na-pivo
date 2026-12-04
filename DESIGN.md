@@ -16,8 +16,9 @@ Návrh, data, texty a assety jsou v `docs/wrapped-2026/README.md`.
 
 Výjimka z §10 a z pohybu nového vzhledu: každá karta Wrapped má jeden nástup při příchodu
 (čárky se kreslí, tácky dopadají, štít se zhoupne, účtenka vyjede, etiketa se plácne), nejvýš
-2 s, a pak stojí. Žádná smyčka. Při omezeném pohybu je karta hned v konečném stavu a haptika
-ťukne jednou. Výjimka platí jen pro Wrapped.
+2 s, a pak stojí. Žádná smyčka. Další karta se přes předchozí načepuje zespodu s pěnou (0,64 s),
+zpět jen prolne. Při omezeném pohybu je karta hned v konečném stavu, načepování nahradí prolnutí
+a haptika ťukne jednou. Výjimka platí jen pro Wrapped.
 
 ## Světlejší plochy nového vzhledu (7. 11. 2026)
 

@@ -4,8 +4,8 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { t as tr } from '@/i18n';
 
-import { Appear, ARCHIVO_UPPER, archivo, Kicker, mono, SlotReveal, W, WText } from '../parts';
-import { catchSwing, ease, mix, seg, useHapticMarks } from '../timeline';
+import { Appear, ARCHIVO_UPPER, archivo, Kicker, mono, W, WordsUp, WText } from '../parts';
+import { catchSwing, ease, mix, seg, shake, useHapticMarks } from '../timeline';
 import type { CardProps } from './shared';
 
 const DOOR = require('../../../../../assets/images/wrapped/hospoda-vchod.png');
@@ -34,10 +34,11 @@ function Sign({ t, name, width }: { t: Parameters<typeof Appear>[0]['t']; name: 
     const fall = seg(t.value, SIGN_IN, SIGN_FALL, ease.inQuad);
     const catchUp = seg(t.value, LAND, 160, ease.out);
     const swing = seg(t.value, LAND, SWING_MS, ease.linear);
-    const y = t.value < LAND ? mix(-90, 5, fall) : mix(5, 0, catchUp);
+    const y = t.value < LAND ? mix(-170, 7, fall) : mix(7, 0, catchUp);
+    const stretch = t.value < LAND ? 0.06 * fall : 0.06 * (1 - seg(t.value, LAND, 90, ease.out));
     return {
-      opacity: seg(t.value, SIGN_IN, 90, ease.linear),
-      transform: [{ translateY: y }, { rotate: `${-2 + catchSwing(swing, 6)}deg` }],
+      opacity: seg(t.value, SIGN_IN, 70, ease.linear),
+      transform: [{ translateY: y }, { rotate: `${-2 + catchSwing(swing, 7)}deg` }, { scaleY: 1 + stretch }, { scaleX: 1 - stretch / 2 }],
     };
   });
   return (
@@ -58,22 +59,21 @@ export function PubCard({ data, t, secret, story }: CardProps) {
   useHapticMarks(t, [LAND], 'hit');
   const name = (secret ? tr.nv.wrapped.pub.secret : pub.name).toUpperCase();
   const countSize = story ? 48 : 64;
+  const jolt = useAnimatedStyle(() => ({ transform: [{ translateY: shake(t.value, LAND, 340, 5, 2.5) }] }));
 
   return (
-    <View style={{ flex: 1 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+    <Animated.View style={[{ flex: 1 }, jolt]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <Kicker t={t} surface="yellow">
         {tr.nv.wrapped.pub.kicker}
       </Kicker>
       <View style={{ marginTop: 26 }}>{width > 0 ? <Sign t={t} name={name} width={width} /> : null}</View>
-      <Appear t={t} start={360} duration={420} dy={14} style={{ flex: 1, minHeight: 90, marginVertical: 18, alignItems: 'center', justifyContent: 'center' }}>
+      <Appear t={t} start={LAND + 60} duration={460} dy={26} style={{ flex: 1, minHeight: 90, marginVertical: 18, alignItems: 'center', justifyContent: 'center' }}>
         <Image source={DOOR} resizeMode="contain" style={{ width: '100%', height: '100%', maxWidth: 300 }} />
       </Appear>
-      <SlotReveal t={t} start={COUNT_AT} duration={480}>
-        <WText style={archivo(countSize, W.ink, 1.02)}>{tr.nv.wrapped.pub.share(pub.evenings, pub.totalEvenings)}</WText>
-      </SlotReveal>
+      <WordsUp t={t} start={COUNT_AT} text={tr.nv.wrapped.pub.share(pub.evenings, pub.totalEvenings)} style={archivo(countSize, W.ink, 1.02)} gap={countSize * 0.26} />
       <Appear t={t} start={COUNT_AT + 420} duration={300} dy={8} style={{ marginTop: 14 }}>
         <WText style={mono(15, W.ink, 1.2)}>{tr.nv.wrapped.pub.all(pub.pubs, pub.cities)}</WText>
       </Appear>
-    </View>
+    </Animated.View>
   );
 }
