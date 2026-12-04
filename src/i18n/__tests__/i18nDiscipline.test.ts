@@ -65,7 +65,7 @@ describe('i18n discipline', () => {
             : ts.isJsxAttribute(node) && COPY_PROPS.has(node.name.getText())
               ? literal(node.initializer)
               : '';
-        if (/\p{L}/u.test(text) && !/^\s*[IVXLCDM]+\s*$/.test(text)) offenders.push(`${file}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${text.trim()}`);
+        if (/\p{L}/u.test(text) && text.trim() !== 'III') offenders.push(`${file}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${text.trim()}`);
         ts.forEachChild(node, visit);
       };
       visit(source);
