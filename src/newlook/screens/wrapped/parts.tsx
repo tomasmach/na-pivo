@@ -39,6 +39,8 @@ const MONO = 'SpaceMono-Bold';
 
 /** Archivo Black digits are all 0.667 em wide, capitals about 0.77 em. */
 export const ARCHIVO_DIGIT = 0.667;
+/** Capitals with a ring or accent (Ů, Á) rise above the cap height, so their lines need this much height to keep it. */
+export const ARCHIVO_ACCENTED_LINE = 1.3;
 export const ARCHIVO_UPPER = 0.78;
 
 const noPad = Platform.OS === 'android' ? ({ includeFontPadding: false } as const) : null;

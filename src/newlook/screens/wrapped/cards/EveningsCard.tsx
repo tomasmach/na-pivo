@@ -6,7 +6,7 @@ import type { SharedValue } from 'react-native-reanimated';
 
 import { t as tr } from '@/i18n';
 
-import { Appear, ARCHIVO_DIGIT, ARCHIVO_UPPER, archivo, fitSize, Kicker, mono, W, WText } from '../parts';
+import { Appear, ARCHIVO_ACCENTED_LINE, ARCHIVO_DIGIT, ARCHIVO_UPPER, archivo, fitSize, Kicker, mono, W, WText } from '../parts';
 import { ease, mix, seg, squash, useCountUp, useHapticMarks, useSoundMarks } from '../timeline';
 import { keepShortWords } from '../czech';
 import type { CardProps } from './shared';
@@ -145,7 +145,7 @@ export function EveningsCard({ data, t }: CardProps) {
             {shown}
           </WText>
         </Animated.View>
-        <WText numberOfLines={1} style={[archivo(titleSize, W.paper, 1.1), { marginTop: 4 }]}>
+        <WText numberOfLines={1} style={archivo(titleSize, W.paper, ARCHIVO_ACCENTED_LINE)}>
           {title}
         </WText>
       </Appear>

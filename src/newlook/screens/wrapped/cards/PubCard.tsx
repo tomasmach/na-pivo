@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { t as tr } from '@/i18n';
 
-import { Appear, ARCHIVO_UPPER, archivo, Kicker, mono, W, WordsUp, WText } from '../parts';
+import { Appear, ARCHIVO_ACCENTED_LINE, ARCHIVO_UPPER, archivo, Kicker, mono, W, WordsUp, WText } from '../parts';
 import { catchSwing, ease, mix, seg, shake, useHapticMarks, useSoundMarks } from '../timeline';
 import { keepShortWords } from '../czech';
 import type { CardProps } from './shared';
@@ -45,11 +45,11 @@ function Sign({ t, name, width }: { t: Parameters<typeof Appear>[0]['t']; name: 
   return (
     <Animated.View
       style={[
-        { backgroundColor: W.ink, borderRadius: 6, paddingHorizontal: SIGN_PAD_X, paddingVertical: size * 0.42, transformOrigin: 'top', boxShadow: '0 8px 18px #0A0A0A30' },
+        { backgroundColor: W.ink, borderRadius: 6, paddingHorizontal: SIGN_PAD_X, paddingVertical: size * 0.33, transformOrigin: 'top', boxShadow: '0 8px 18px #0A0A0A30' },
         animated,
       ]}
     >
-      <WText style={[archivo(size, W.yellow, 1.12), { textAlign: 'center' }]}>{name}</WText>
+      <WText style={[archivo(size, W.yellow, ARCHIVO_ACCENTED_LINE), { textAlign: 'center' }]}>{name}</WText>
     </Animated.View>
   );
 }
