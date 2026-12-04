@@ -13,11 +13,13 @@ import { dialog, toast } from '../../ui/store';
 const INSTAGRAM_STORY_URL = 'instagram://story-camera';
 const EXPORT_SCALE = 3;
 
+type ShareCopy = { inInstagram: string; copied: string; savedToPhotos: string; shareError: string };
+
 /**
  * Turns the sticker under `ref` into a transparent PNG and hands it on:
  * clipboard for Instagram, the Photos library, or the system share sheet.
  */
-export function useStickerShare() {
+export function useStickerShare(copy: ShareCopy = t.nv.sdileni) {
   const ref = useRef<ViewInstance>(null);
   const size = useRef<{ width: number; height: number } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -38,10 +40,10 @@ export function useStickerShare() {
       if (busy) return;
       setBusy(true);
       job()
-        .catch(() => toast({ kind: 'error', title: t.nv.sdileni.shareError, icon: 'info' }))
+        .catch(() => toast({ kind: 'error', title: copy.shareError, icon: 'info' }))
         .finally(() => setBusy(false));
     },
-    [busy],
+    [busy, copy],
   );
 
   const toInstagram = useCallback(
@@ -50,12 +52,12 @@ export function useStickerShare() {
         await Clipboard.setImageAsync(await capture('base64'));
         try {
           await Linking.openURL(INSTAGRAM_STORY_URL);
-          toast({ kind: 'saved', title: t.nv.sdileni.inInstagram, icon: 'send' });
+          toast({ kind: 'saved', title: copy.inInstagram, icon: 'send' });
         } catch {
-          toast({ kind: 'saved', title: t.nv.sdileni.copied, icon: 'send' });
+          toast({ kind: 'saved', title: copy.copied, icon: 'send' });
         }
       }),
-    [capture, run],
+    [capture, copy, run],
   );
 
   const shareImage = useCallback(
@@ -86,9 +88,9 @@ export function useStickerShare() {
         }
         const uri = await capture('tmpfile');
         await MediaLibrary.Asset.create(uri.startsWith('file://') ? uri : `file://${uri}`);
-        toast({ kind: 'saved', title: t.nv.sdileni.savedToPhotos, icon: 'download' });
+        toast({ kind: 'saved', title: copy.savedToPhotos, icon: 'download' });
       }),
-    [capture, run],
+    [capture, copy, run],
   );
 
   const copyLink = useCallback(

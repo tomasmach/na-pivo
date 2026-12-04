@@ -801,6 +801,7 @@ REST_FRAMEWORK = {
         "follows": FOLLOWS_THROTTLE_RATE,
         "night_comments": NIGHT_COMMENTS_THROTTLE_RATE,
         "stats": STATS_THROTTLE_RATE,
+        "wrapped": "20/min",
         "challenges": CHALLENGES_THROTTLE_RATE,
         "friends_dashboard": FRIENDS_DASHBOARD_THROTTLE_RATE,
         "auth": AUTH_THROTTLE_RATE,

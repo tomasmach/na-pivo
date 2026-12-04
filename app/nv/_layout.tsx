@@ -55,6 +55,7 @@ const SHEETS = [
   'tour-pozvat',
   'nalepky',
   'sdileni-souhlas',
+  'wrapped-sdilet',
 ];
 
 const SHEET_ROUTES = new Set(SHEETS);
@@ -143,6 +144,10 @@ export default function NewLookLayout() {
         <Stack.Screen
           name="uctenka"
           options={({ route }) => panel(route.key, route.name) ?? { presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
+        />
+        <Stack.Screen
+          name="wrapped"
+          options={({ route }) => panel(route.key, route.name) ?? { presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }}
         />
         {SHEETS.map((name) => (
           <Stack.Screen key={name} name={name} options={SHEET} />

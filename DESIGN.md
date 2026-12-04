@@ -6,6 +6,20 @@
 > Produktová část I a mockový jazyk 3.0 jsou reference pro případný návrat některé
 > funkce, ne zadání.
 
+## Wrapped 2026 (3. 12. 2026)
+
+Roční shrnutí je série karet „Jeden večer v hospodě“: každá karta je jedna věc z hospody
+(tácek s čárkami, týden z tácků, štít, tabule, rezervace, účtenka, etiketa). Plochy se
+střídají žlutá a černá, kresby jsou černé v tiskovém stylu s rastrem. Písmo karet je Archivo
+Black a Space Mono Bold, tabule Caveat. Generované fotky stolu ani ulice do Wrapped nepatří.
+Návrh, data, texty a assety jsou v `docs/wrapped-2026/README.md`.
+
+Výjimka z §10 a z pohybu nového vzhledu: každá karta Wrapped má jeden nástup při příchodu
+(čárky se kreslí, tácky dopadají, štít se zhoupne, účtenka vyjede, etiketa se plácne), nejvýš
+2 s, a pak stojí. Žádná smyčka. Další karta se přes předchozí načepuje zespodu s pěnou (0,56 s),
+zpět jen prolne. Při omezeném pohybu je karta hned v konečném stavu, načepování nahradí prolnutí
+a haptika ťukne jednou. Výjimka platí jen pro Wrapped.
+
 ## Světlejší plochy nového vzhledu (7. 11. 2026)
 
 Varianta C z návrhu „Světlejší tmavá“: zem nového vzhledu zůstává `#0A0A0A`, ale
