@@ -107,7 +107,9 @@ stavem.
 
 ## Texty
 
-Tón určuje AGENTS.md. Navíc: slovesa bez rodu („Zapiš“, ne „zapsal jsi“),
+UI tyká, mluví lidsky a lehce vtipně, autor píše v první osobě. Pivo se čepuje,
+netočí (hospoda ale klidně „točí Plzeň“). Text přesně popisuje akci a nemění fakta
+ani čísla. Slovesa bez rodu („Zapiš“, ne „zapsal jsi“),
 label tlačítka říká výsledek tapu („Ještě jedno“, ne „Přidat položku“), žádné emoji
 v UI. Chyba mluví hospodsky a bez omluv („nedotáhlo se“). Prázdný stav je jedna
 věta a jedna akce, ne „0 výsledků“.
