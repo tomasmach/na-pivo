@@ -140,9 +140,24 @@ Nadpis každé karty se vypíše jako na psacím stroji za blokovým kurzorem. O
 
 Časování a easing berou tokeny z `src/newlook/motion.ts`, kde to jde.
 
-## Hudba
+## Zvuk
 
 Pod stories hraje dechovka jako z jukeboxu v rohu hospody: pochodová polka Františka Kmocha "Když si náš dědeček" ve starém gramofonovém zvuku. Rozezní se za 1,5 s s první kartou, hraje dokola a při zavření stories utichne. Když je telefon v tichém režimu, hudba nehraje. Tlačítko s reproduktorem v liště ji ztlumí a ztlumení platí do restartu appky. Hudbu, kterou člověk zrovna poslouchá v jiné appce, nezastaví a hraje přes ni. Nezávisí na nastavení zvuků v appce, které je ve výchozím stavu vypnuté a řídí jen cinknutí při příchodu do hospody.
+
+Pohyby mají zvukové efekty, které padnou na stejný okamžik jako pohyb a haptika. Ztlumení v liště ztlumí hudbu i efekty, tichý režim telefonu taky. Při omezeném pohybu karta stojí hned hotová a efekty nehrají.
+
+| Pohyb | Efekt | Zdroj (Freesound, CC0) |
+|---|---|---|
+| načepování karty | pivo z kohoutu | [428334](https://freesound.org/s/428334/) zembacraftworks |
+| 1 čárky, číslo | fixa po papíru, půllitr o stůl | [337088](https://freesound.org/s/337088/) Anthousai, [454222](https://freesound.org/s/454222/) kyles |
+| 2 tácky, poslední tácek | ťuknutí do kartonu (nejvýš 14), půllitr o stůl | [364932](https://freesound.org/s/364932/) newagesoup, 454222 |
+| 3 štít na řetězech | řetězy | [263619](https://freesound.org/s/263619/) zaneclampett |
+| 4 tabule | křída | [398491](https://freesound.org/s/398491/) Anthousai |
+| 5 cedulka, půllitry | ťuknutí do kartonu, přiťuknutí sklenic | 364932, [673315](https://freesound.org/s/673315/) Dentrabert |
+| 6 účtenka | tiskárna účtenek, utržení papíru | [210094](https://freesound.org/s/210094/) Soundscape_Leupha, [181773](https://freesound.org/s/181773/) keweldog |
+| 7 etiketa | plácnutí novin | [67040](https://freesound.org/s/67040/) waterboy920 |
+
+Efekty jsou výřezy z náhledů na Freesoundu, mono, AAC 64 kb/s, každý pod 1,2 s, dohromady 92 kB. Křída a fixa jsou odšuměné, protože jsou nahrané potichu.
 
 ## Texty
 
@@ -188,6 +203,7 @@ Anglické názvy typů a hesla zatím nemáme.
 | `assets/images/wrapped/pullitr-zluty.png` | 300 × 330 | karta 5 |
 | `assets/images/wrapped/typ-*.png` | 660 × 540, prkénko 924 × 756 | etiketa typu |
 | `assets/sounds/wrapped/kmoch-kdyz-si-nas-dedecek.m4a` | 120 s, mono, 22 kHz, AAC 48 kb/s | hudba pod stories |
+| `assets/sounds/wrapped/{cepovani,fixa,bouchnuti,tacek,retez,krida,tuknuti,tiskarna,trhnuti,placnuti}.m4a` | do 1,2 s, mono, AAC 64 kb/s | efekty, viz Zvuk |
 
 Hudba je prvních 120 s nahrávky "Když si náš dědeček" (František Kmoch, hraje Victor Military Band, Victor 1912) z National Jukeboxu Library of Congress, https://archive.org/details/loc-jukebox-131447-kdy-si-n-d-de-ek. Nahrávka je volné dílo (Public Domain Mark 1.0, v USA podle Music Modernization Act, v EU skončila ochrana zvukového záznamu 50 let po vydání). Skladba je volná, Kmoch zemřel v roce 1912. Úprava: mono, ořez pásma 60 Hz až 5,5 kHz, odšumění, hlasitost −16 LUFS, náběh 0,4 s a doznění 3 s.
 

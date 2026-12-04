@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 
+import { loadSfx, setSfxMuted } from './sfx';
+
 const MUSIC = require('../../../../assets/sounds/wrapped/kmoch-kdyz-si-nas-dedecek.m4a');
 const VOLUME = 0.55;
 const FADE_IN_MS = 1500;
@@ -24,11 +26,12 @@ function ramp(player: AudioPlayer, timer: { current: ReturnType<typeof setInterv
 }
 
 /**
- * Kmoch's polka under the stories, like a jukebox in the corner of the pub:
- * fades in once `start` is true, plays on a loop, keeps quiet when the phone
- * is on silent, and stops when the stories close.
+ * The stories' sound: Kmoch's polka like a jukebox in the corner of the pub,
+ * plus the effects the cards play. The music fades in once `start` is true and
+ * loops; everything keeps quiet when the phone is on silent or the person mutes
+ * it, and stops when the stories close.
  */
-export function useWrappedMusic(start: boolean): { muted: boolean; toggle: () => void } {
+export function useWrappedSound(start: boolean): { muted: boolean; toggle: () => void } {
   const [muted, setMuted] = useState(mutedThisSession);
   const player = useRef<AudioPlayer | null>(null);
   const fade = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -39,7 +42,9 @@ export function useWrappedMusic(start: boolean): { muted: boolean; toggle: () =>
     music.loop = true;
     music.volume = 0;
     player.current = music;
+    const unloadSfx = loadSfx();
     return () => {
+      unloadSfx();
       if (fade.current) clearInterval(fade.current);
       fade.current = null;
       player.current = null;
@@ -47,6 +52,10 @@ export function useWrappedMusic(start: boolean): { muted: boolean; toggle: () =>
       void setAudioModeAsync({ playsInSilentMode: true });
     };
   }, []);
+
+  useEffect(() => {
+    setSfxMuted(muted);
+  }, [muted]);
 
   useEffect(() => {
     const music = player.current;

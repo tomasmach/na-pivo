@@ -7,7 +7,7 @@ import type { SharedValue } from 'react-native-reanimated';
 import { t as tr } from '@/i18n';
 
 import { Appear, ARCHIVO_DIGIT, ARCHIVO_UPPER, archivo, fitSize, Kicker, mono, W, WText } from '../parts';
-import { ease, mix, seg, squash, useCountUp, useHapticMarks } from '../timeline';
+import { ease, mix, seg, squash, useCountUp, useHapticMarks, useSoundMarks } from '../timeline';
 import type { CardProps } from './shared';
 
 const FIRST_DROP = 220;
@@ -16,6 +16,8 @@ const FALL_MS = 260;
 const SETTLE_MS = 200;
 const MAX_COASTER = 44;
 const GAP = 4;
+/** Past this many coasters the taps would blur into a rattle, so only some of them sound. */
+const MAX_TAPS = 14;
 
 type Drop = { day: number; level: number; start: number };
 
@@ -71,6 +73,13 @@ function Week({ t, byWeekday, topWeekday }: { t: SharedValue<number>; byWeekday:
   const topLanding = (drops.find((d) => d.day === topWeekday)?.start ?? 0) + FALL_MS;
   const crown = drops[drops.length - 1];
   useHapticMarks(t, crown ? [crown.start + FALL_MS] : [], 'hit');
+  const taps = useMemo(() => {
+    const landings = drops.slice(0, -1).map((d) => d.start + FALL_MS);
+    const every = Math.ceil(landings.length / MAX_TAPS);
+    return landings.filter((_, i) => i % every === 0);
+  }, [drops]);
+  useSoundMarks(t, taps, 'coaster');
+  useSoundMarks(t, crown ? [crown.start + FALL_MS - 10] : [], 'thud');
   const crownY = crown ? box.h - (crown.level + 1) * size - crown.level * GAP : 0;
 
   return (

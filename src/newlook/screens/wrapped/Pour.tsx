@@ -15,6 +15,7 @@ import Animated, {
 import Svg, { Circle, Rect } from 'react-native-svg';
 
 import { W } from './parts';
+import { playSfx } from './sfx';
 import { seeded } from './tally';
 import { ease, mix } from './timeline';
 
@@ -106,6 +107,7 @@ export function PourLayer({
       finish();
       return;
     }
+    if (entry === 'pour') playSfx('pour');
     const target = entry === 'pour' ? p : fade;
     target.value = withTiming(1, { duration: entry === 'pour' ? POUR_MS : FADE_MS, easing: Easing.linear, reduceMotion: ReduceMotion.Never }, (finished) => {
       if (finished) runOnJS(finish)();

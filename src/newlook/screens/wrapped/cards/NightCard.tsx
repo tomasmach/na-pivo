@@ -6,7 +6,7 @@ import Svg, { Polygon } from 'react-native-svg';
 import { t as tr } from '@/i18n';
 
 import { archivo, DashLine, Halftone, Kicker, mono, W, WText } from '../parts';
-import { ease, mix, seg, squash, useHapticMarks } from '../timeline';
+import { ease, mix, seg, squash, useHapticMarks, useSoundMarks } from '../timeline';
 import { dayFull, type CardProps } from './shared';
 
 const FEED_AT = 80;
@@ -78,6 +78,9 @@ export function NightCard({ data, t, secret, story }: CardProps) {
   const [receiptH, setReceiptH] = useState(0);
   useHapticMarks(t, Array.from({ length: FEED_BURSTS }, (_, i) => FEED_AT + (FEED_MS * i) / FEED_BURSTS), 'tick');
   useHapticMarks(t, [FEED_AT + FEED_MS, PRINT_AT + PRINT_MS], 'hit');
+  useSoundMarks(t, [FEED_AT, PRINT_AT], 'printer');
+  useSoundMarks(t, [FEED_AT + FEED_MS, PRINT_AT + PRINT_MS], 'printer', 'stop');
+  useSoundMarks(t, [FEED_AT + FEED_MS], 'tear');
   const pub = night.pub ? (secret ? tr.nv.wrapped.pub.secret : night.pub.toUpperCase()) : tr.nv.wrapped.night.noPub;
   const receiptW = Math.min(width - 24, 320);
   const numberSize = story ? 96 : 120;

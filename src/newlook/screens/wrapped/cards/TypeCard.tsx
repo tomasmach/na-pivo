@@ -9,7 +9,7 @@ import { Button, Press } from '../../../components/ui';
 import { useStickerShare } from '../../sdileni/useStickerShare';
 import { Label, STORY_H, STORY_W } from '../Label';
 import { Appear, burst, Kicker, Specks, W, WText } from '../parts';
-import { ease, mix, pendulum, seg, shake, useHapticMarks } from '../timeline';
+import { ease, mix, pendulum, seg, shake, useHapticMarks, useSoundMarks } from '../timeline';
 import type { CardProps } from './shared';
 
 const SLAP_AT = 60;
@@ -26,6 +26,7 @@ export function TypeCard({ data, t, index, count, pub, beer }: TypeCardProps) {
   const [box, setBox] = useState({ w: 0, h: 0 });
   const k = Math.min(box.w / STORY_W, box.h / STORY_H);
   useHapticMarks(t, [IMPACT], 'hit');
+  useSoundMarks(t, [IMPACT - 20], 'slap');
 
   const slap = useAnimatedStyle(() => {
     const p = seg(t.value, SLAP_AT, SLAP_MS, ease.in);

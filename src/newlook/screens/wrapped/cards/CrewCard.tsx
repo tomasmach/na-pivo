@@ -6,7 +6,7 @@ import { locale, t as tr } from '@/i18n';
 
 import { czechInstrumental } from '../czech';
 import { Appear, archivo, burst, Kicker, mono, Specks, W, WText } from '../parts';
-import { ease, mix, pendulum, seg, useHapticMarks } from '../timeline';
+import { ease, mix, pendulum, seg, useHapticMarks, useSoundMarks } from '../timeline';
 import type { CardProps } from './shared';
 
 const TABLE = require('../../../../../assets/images/wrapped/stul-pro-dva-zluty.png');
@@ -98,6 +98,8 @@ export function CrewCard({ data, t, story }: CardProps) {
   const crew = data.crew!;
   useHapticMarks(t, [STAND_AT + STAND_MS * 0.7], 'tick');
   useHapticMarks(t, [CLINK], 'hit');
+  useSoundMarks(t, [STAND_AT + STAND_MS * 0.7], 'coaster');
+  useSoundMarks(t, [CLINK - 15], 'clink');
   const stand = useAnimatedStyle(() => {
     const p = seg(t.value, STAND_AT, STAND_MS, ease.out);
     const settle = seg(t.value, STAND_AT + STAND_MS * 0.6, 520, ease.linear);

@@ -17,7 +17,7 @@ import { mono, type Surface, useWrappedFonts, W, WText } from './parts';
 import { type Entry, PourLayer } from './Pour';
 import { ease, ENTRANCE_MS, mix, seg, useTimeline } from './timeline';
 import { useWrapped } from './useWrapped';
-import { useWrappedMusic } from './useWrappedMusic';
+import { useWrappedSound } from './useWrappedSound';
 
 /** How long a card stays before the next one comes on its own. */
 const CARD_MS = 7000;
@@ -106,11 +106,11 @@ function Chrome({
         <WText style={{ flex: 1, fontFamily: 'SofiaSans-SemiBold', fontSize: 15, color: fg }}>{tr.nv.wrapped.storiesTitle}</WText>
         <IconButton
           icon={music.muted ? 'volume-x' : 'volume-2'}
-          label={music.muted ? tr.nv.wrapped.musicPlay : tr.nv.wrapped.musicMute}
+          label={music.muted ? tr.nv.wrapped.soundOn : tr.nv.wrapped.soundOff}
           color={fg}
           bg="transparent"
           size={40}
-          testID="wrapped-music"
+          testID="wrapped-sound"
           onPress={music.toggle}
         />
         {kind !== 'type' ? (
@@ -203,7 +203,7 @@ function Stories({ initial, openedAt }: { initial: WrappedData; openedAt: number
     return () => clearTimeout(timer);
   }, [openedAt]);
 
-  const music = useWrappedMusic(entered);
+  const music = useWrappedSound(entered);
   const paused = holding || !focused || !entered || !poured;
   useEffect(() => {
     const fromZero = fresh.current;

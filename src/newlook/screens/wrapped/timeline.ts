@@ -15,6 +15,8 @@ import {
 import { fireRigidImpactHaptic, fireSelectionHaptic, fireSuccessHaptic } from '@/utils/haptics';
 import { useSettingsStore } from '@/stores/settingsStore';
 
+import { playSfx, stopSfx, type Sfx } from './sfx';
+
 /** Every Wrapped card plays its one entrance inside this window and then stands still. */
 export const ENTRANCE_MS = 2000;
 
@@ -163,6 +165,20 @@ export function useHapticMarks(t: SharedValue<number>, marks: readonly number[],
     },
     (passed, previous) => {
       if (previous !== null && passed > previous && t.value < END) runOnJS(fireWrappedHaptic)(kind);
+    },
+  );
+}
+
+/** Plays (or stops) an effect each time the clock passes one of `marks` (ms) while the card is playing. */
+export function useSoundMarks(t: SharedValue<number>, marks: readonly number[], sound: Sfx, action: 'play' | 'stop' = 'play'): void {
+  useAnimatedReaction(
+    () => {
+      let passed = 0;
+      for (let i = 0; i < marks.length; i++) if (t.value >= marks[i]) passed++;
+      return passed;
+    },
+    (passed, previous) => {
+      if (previous !== null && passed > previous && t.value < END) runOnJS(action === 'play' ? playSfx : stopSfx)(sound);
     },
   );
 }

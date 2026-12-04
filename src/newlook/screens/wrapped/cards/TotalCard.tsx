@@ -8,7 +8,7 @@ import { t as tr } from '@/i18n';
 
 import { Appear, ARCHIVO_DIGIT, archivo, fitSize, Kicker, mono, Rule, W, WText } from '../parts';
 import { strokeLength, tallyLayout, type TallyStroke } from '../tally';
-import { ease, seg, shake, squash, useCountUp, useHapticMarks } from '../timeline';
+import { ease, seg, shake, squash, useCountUp, useHapticMarks, useSoundMarks } from '../timeline';
 import { dayMonth, decimal, whole, type CardProps } from './shared';
 
 const AnimatedLine = Animated.createAnimatedComponent(Line);
@@ -124,6 +124,9 @@ export function TotalCard({ data, t, secret }: CardProps) {
   const size = fitSize(width - widestUnit * 44 * 0.66 - 10, digits, ARCHIVO_DIGIT, max, 64);
   const done = START + span;
   useHapticMarks(t, [done], 'hit');
+  useSoundMarks(t, [START], 'pen');
+  useSoundMarks(t, [done - 10], 'pen', 'stop');
+  useSoundMarks(t, [done - 20], 'thud');
   const slam = useAnimatedStyle(() => {
     const s = squash(t.value, done - 20, 320, 0.08);
     return { transform: [{ scaleX: 1 + s }, { scaleY: 1 - s }] };

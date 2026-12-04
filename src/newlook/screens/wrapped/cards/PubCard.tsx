@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { t as tr } from '@/i18n';
 
 import { Appear, ARCHIVO_UPPER, archivo, Kicker, mono, W, WordsUp, WText } from '../parts';
-import { catchSwing, ease, mix, seg, shake, useHapticMarks } from '../timeline';
+import { catchSwing, ease, mix, seg, shake, useHapticMarks, useSoundMarks } from '../timeline';
 import type { CardProps } from './shared';
 
 const DOOR = require('../../../../../assets/images/wrapped/hospoda-vchod.png');
@@ -57,6 +57,7 @@ export function PubCard({ data, t, secret, story }: CardProps) {
   const pub = data.pub!;
   const [width, setWidth] = useState(0);
   useHapticMarks(t, [LAND], 'hit');
+  useSoundMarks(t, [LAND - 40], 'chain');
   const name = (secret ? tr.nv.wrapped.pub.secret : pub.name).toUpperCase();
   const countSize = story ? 48 : 64;
   const jolt = useAnimatedStyle(() => ({ transform: [{ translateY: shake(t.value, LAND, 340, 5, 2.5) }] }));

@@ -8,7 +8,7 @@ import { t as tr } from '@/i18n';
 import { HAND_FONT } from '../../../theme';
 import { Appear, DashLine, Kicker, type Speck, Specks, W, WText } from '../parts';
 import { seeded } from '../tally';
-import { ease, seg } from '../timeline';
+import { ease, seg, useSoundMarks } from '../timeline';
 import type { CardProps } from './shared';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -147,6 +147,10 @@ export function BeerCard({ data, t, story }: CardProps) {
     [lines, lineTimes],
   );
   const countDust = useMemo(() => chalkDust(97, countAt, COUNT_MS, countBox.w, 0, countBox.h, 28), [countAt, countBox.w, countBox.h]);
+
+  const menuDone = menuAt + 60 + (beer.others.length + (beer.rest ? 1 : 0)) * 90 + 220;
+  useSoundMarks(t, [NAME_AT, countAt, menuAt], 'chalk');
+  useSoundMarks(t, [nameDone, countAt + COUNT_MS, menuDone], 'chalk', 'stop');
 
   const rows = [...beer.others.map((o) => ({ name: o.name, count: tr.nv.wrapped.beer.times(o.count) }))];
   if (beer.rest) rows.push({ name: tr.nv.wrapped.beer.rest(beer.rest.kinds), count: tr.nv.wrapped.beer.times(beer.rest.count) });
