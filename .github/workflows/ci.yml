@@ -133,6 +133,37 @@ jobs:
       - name: Test
         run: uv run pytest
 
+  pull-request-shape:
+    name: Pull request shape
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Check target branch and commit subjects
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$BASE_REF" = main ] && ! [[ "$HEAD_REF" =~ ^(dev|fix/.+|chore/.+)$ ]]; then
+            echo "::error::Only dev, a fix/* hotfix or a chore/* release merge targets main. Target dev."
+            exit 1
+          fi
+          bad=$(git log --no-merges --format='%an%x09%s' "$BASE_SHA..$HEAD_SHA" \
+            | grep -v '^dependabot' | cut -f2- \
+            | grep -Ev '^((feat|fix|refactor|perf|docs|test|chore|build|ci|style|revert): [^ ]|Revert ")' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::Write commit subjects as 'type: imperative summary' without a scope."
+            echo "$bad"
+            exit 1
+          fi
+
   dependency-review:
     name: Dependency review
     if: github.event_name == 'pull_request'
