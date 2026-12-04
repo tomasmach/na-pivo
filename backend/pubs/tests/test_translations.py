@@ -16,7 +16,7 @@ def _entries(cwd: Path, flag: str) -> str:
 
 
 @pytest.mark.skipif(shutil.which("xgettext") is None, reason="needs GNU gettext")
-def test_every_server_string_has_an_english_translation(tmp_path):
+def test_every_gettext_string_has_an_english_translation(tmp_path):
     shutil.copytree(BACKEND / "pubs", tmp_path / "pubs", ignore=shutil.ignore_patterns("__pycache__"))
     for name in ("config", "locale"):
         shutil.copytree(BACKEND / name, tmp_path / name)

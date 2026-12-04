@@ -1,13 +1,9 @@
-"""DRF defaults to no authentication, so every endpoint must decide auth, permissions and throttling itself."""
+"""DRF defaults to no authentication and no throttle, so every endpoint must set auth, permissions and throttles itself."""
 
 from django.urls import URLResolver, get_resolver
 from rest_framework.views import APIView
 
-POLICY = (
-    ("authentication_classes",),
-    ("permission_classes",),
-    ("throttle_classes", "throttle_scope"),
-)
+POLICIES = ("authentication_classes", "permission_classes", "throttle_classes")
 
 
 def _views(patterns):
@@ -20,17 +16,13 @@ def _views(patterns):
             yield view
 
 
-def _declares(view, attrs):
-    return any(attr in cls.__dict__ for cls in view.__mro__ if cls.__module__.startswith("pubs.") for attr in attrs)
-
-
-def test_every_api_view_declares_auth_permissions_and_throttle():
+def test_every_api_view_sets_auth_permissions_and_throttles():
     missing = sorted(
         {
-            f"{view.__module__}.{view.__name__} lacks {attrs[0]}"
+            f"{view.__module__}.{view.__name__} lacks {policy}"
             for view in _views(get_resolver().url_patterns)
-            for attrs in POLICY
-            if not _declares(view, attrs)
+            for policy in POLICIES
+            if getattr(view, policy) is getattr(APIView, policy)
         }
     )
     assert missing == []

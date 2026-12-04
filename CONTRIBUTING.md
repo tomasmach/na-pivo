@@ -101,7 +101,7 @@ Git ignores `.env`, `.env.local`, generated `ios/` and `android/` projects, buil
 
 ## Product and engineering guidelines
 
-- User-facing copy is Czech, informal and concise. Code, identifiers and comments are English.
+- User-facing copy is informal and concise, in Czech (`src/i18n/cs.ts`) and English (`src/i18n/en.ts`). Server copy goes through `gettext` with an English `msgstr` in `backend/locale/en/LC_MESSAGES/django.po`. Code, identifiers and comments are English.
 - Keep the API compatible with released mobile versions. Add fields instead of changing or removing existing ones.
 - Keep the core app useful offline. A failed sync should not lose queued user work.
 - Treat location, alcohol history, profiles and social data as sensitive.

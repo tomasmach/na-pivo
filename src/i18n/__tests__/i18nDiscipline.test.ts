@@ -53,13 +53,19 @@ describe('i18n discipline', () => {
     const offenders: string[] = [];
     for (const file of files.filter((f) => f.endsWith('.tsx'))) {
       const source = ts.createSourceFile(file, fs.readFileSync(path.join(ROOT, file), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+      const literal = (node: ts.Node | undefined) => {
+        const value = node && ts.isJsxExpression(node) ? node.expression : node;
+        return value && (ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value)) ? value.text : '';
+      };
       const visit = (node: ts.Node) => {
         const text = ts.isJsxText(node)
           ? node.text
-          : ts.isJsxAttribute(node) && COPY_PROPS.has(node.name.getText()) && node.initializer && ts.isStringLiteral(node.initializer)
-            ? node.initializer.text
-            : '';
-        if (/\p{Ll}/u.test(text)) offenders.push(`${file}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}`);
+          : ts.isJsxExpression(node) && (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent))
+            ? literal(node)
+            : ts.isJsxAttribute(node) && COPY_PROPS.has(node.name.getText())
+              ? literal(node.initializer)
+              : '';
+        if (/\p{L}/u.test(text) && !/^\s*[IVXLCDM]+\s*$/.test(text)) offenders.push(`${file}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${text.trim()}`);
         ts.forEachChild(node, visit);
       };
       visit(source);

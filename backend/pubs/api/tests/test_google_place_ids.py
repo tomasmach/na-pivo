@@ -73,7 +73,8 @@ def test_near_attaches_google_place_id_by_identity(client):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("catalog_has_pub", [True, False])
-def test_near_never_calls_an_external_api(client, monkeypatch, catalog_has_pub):
+def test_near_never_calls_an_external_api(client, monkeypatch, settings, catalog_has_pub):
+    settings.GOOGLE_MAPS_SERVER_API_KEY = "test-key"
     outbound = []
 
     def record(session, request, **kwargs):
