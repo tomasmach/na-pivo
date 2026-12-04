@@ -7,6 +7,7 @@ import { t as tr } from '@/i18n';
 
 import { archivo, DashLine, Halftone, Kicker, mono, W, WText } from '../parts';
 import { ease, mix, seg, squash, useHapticMarks, useSoundMarks } from '../timeline';
+import { keepShortWords } from '../czech';
 import { dayFull, type CardProps } from './shared';
 
 const FEED_AT = 80;
@@ -81,7 +82,7 @@ export function NightCard({ data, t, secret, story }: CardProps) {
   useSoundMarks(t, [FEED_AT, PRINT_AT], 'printer');
   useSoundMarks(t, [FEED_AT + FEED_MS, PRINT_AT + PRINT_MS], 'printer', 'stop');
   useSoundMarks(t, [FEED_AT + FEED_MS], 'tear');
-  const pub = night.pub ? (secret ? tr.nv.wrapped.pub.secret : night.pub.toUpperCase()) : tr.nv.wrapped.night.noPub;
+  const pub = keepShortWords(night.pub ? (secret ? tr.nv.wrapped.pub.secret : night.pub.toUpperCase()) : tr.nv.wrapped.night.noPub);
   const receiptW = Math.min(width - 24, 320);
   const numberSize = story ? 96 : 120;
 

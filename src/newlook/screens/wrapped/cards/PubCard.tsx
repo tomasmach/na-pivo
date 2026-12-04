@@ -6,6 +6,7 @@ import { t as tr } from '@/i18n';
 
 import { Appear, ARCHIVO_UPPER, archivo, Kicker, mono, W, WordsUp, WText } from '../parts';
 import { catchSwing, ease, mix, seg, shake, useHapticMarks, useSoundMarks } from '../timeline';
+import { keepShortWords } from '../czech';
 import type { CardProps } from './shared';
 
 const DOOR = require('../../../../../assets/images/wrapped/hospoda-vchod.png');
@@ -58,7 +59,7 @@ export function PubCard({ data, t, secret, story }: CardProps) {
   const [width, setWidth] = useState(0);
   useHapticMarks(t, [LAND], 'hit');
   useSoundMarks(t, [LAND - 40], 'chain');
-  const name = (secret ? tr.nv.wrapped.pub.secret : pub.name).toUpperCase();
+  const name = keepShortWords((secret ? tr.nv.wrapped.pub.secret : pub.name).toUpperCase());
   const countSize = story ? 48 : 64;
   const jolt = useAnimatedStyle(() => ({ transform: [{ translateY: shake(t.value, LAND, 340, 5, 2.5) }] }));
 
@@ -73,7 +74,7 @@ export function PubCard({ data, t, secret, story }: CardProps) {
       </Appear>
       <WordsUp t={t} start={COUNT_AT} text={tr.nv.wrapped.pub.share(pub.evenings, pub.totalEvenings)} style={archivo(countSize, W.ink, 1.02)} gap={countSize * 0.26} />
       <Appear t={t} start={COUNT_AT + 420} duration={300} dy={8} style={{ marginTop: 14 }}>
-        <WText style={mono(15, W.ink, 1.2)}>{tr.nv.wrapped.pub.all(pub.pubs, pub.cities)}</WText>
+        <WText style={mono(15, W.ink, 1.2)}>{keepShortWords(tr.nv.wrapped.pub.all(pub.pubs, pub.cities))}</WText>
       </Appear>
     </Animated.View>
   );

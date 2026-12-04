@@ -4,8 +4,8 @@ import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reani
 
 import { locale, t as tr } from '@/i18n';
 
-import { czechInstrumental } from '../czech';
-import { Appear, archivo, burst, Kicker, mono, Specks, W, WText } from '../parts';
+import { czechInstrumental, keepShortWords } from '../czech';
+import { Appear, archivo, burst, fitSize, Kicker, mono, Specks, W, WText } from '../parts';
 import { ease, mix, pendulum, seg, useHapticMarks, useSoundMarks } from '../timeline';
 import type { CardProps } from './shared';
 
@@ -23,10 +23,12 @@ const MUGS_MS = 360;
 /** The two mugs meet over the table. */
 const CLINK = MUGS_AT + MUGS_MS;
 const TILT = 12;
+/** Average Archivo Black glyph of a capitalised name, so a long name shrinks onto one line with its preposition. */
+const NAME_EM = 0.68;
 
 export function crewLine(name: string): string {
   const instrumental = locale === 'cs' ? czechInstrumental(name) : name;
-  return instrumental ? tr.nv.wrapped.crew.with(instrumental) : tr.nv.wrapped.crew.you(name);
+  return keepShortWords(instrumental ? tr.nv.wrapped.crew.with(instrumental) : tr.nv.wrapped.crew.you(name));
 }
 
 /**
@@ -109,13 +111,16 @@ export function CrewCard({ data, t, story }: CardProps) {
     };
   });
   const scale = story ? 0.82 : 1;
+  const [signWidth, setSignWidth] = useState(0);
+  const line = crewLine(crew.name);
+  const lineSize = fitSize(signWidth - 36, line.length, NAME_EM, 40 * scale, 24 * scale);
 
   return (
     <View style={{ flex: 1 }}>
       <Kicker t={t} surface="ink">
         {tr.nv.wrapped.crew.kicker}
       </Kicker>
-      <Animated.View style={[{ marginTop: 40 * scale, marginHorizontal: 6, transformOrigin: 'bottom' }, stand]}>
+      <Animated.View onLayout={(e) => setSignWidth(e.nativeEvent.layout.width)} style={[{ marginTop: 40 * scale, marginHorizontal: 6, transformOrigin: 'bottom' }, stand]}>
         <View style={{ position: 'absolute', top: -10, left: 18, right: 18, height: 40, backgroundColor: '#CFCABE', borderRadius: 3 }} />
         <View
           style={{
@@ -130,7 +135,7 @@ export function CrewCard({ data, t, story }: CardProps) {
         >
           <WText style={archivo(30 * scale, W.ink, 1.1)}>{tr.nv.wrapped.crew.reserved}</WText>
           <View style={{ alignSelf: 'stretch', height: 2, backgroundColor: W.ink, marginTop: 14 * scale, marginBottom: 16 * scale }} />
-          <WText style={[archivo(40 * scale, W.ink, 1.1), { textAlign: 'center' }]}>{crewLine(crew.name)}</WText>
+          <WText style={[archivo(lineSize, W.ink, 1.1), { textAlign: 'center' }]}>{line}</WText>
           <View style={{ marginTop: 12 * scale }}>
             <Highlight t={t}>
               <WText style={archivo(54 * scale, W.ink, 1.12)}>{tr.nv.wrapped.crew.evenings(crew.evenings)}</WText>

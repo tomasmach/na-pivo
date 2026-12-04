@@ -9,6 +9,7 @@ import { HAND_FONT } from '../../../theme';
 import { Appear, DashLine, Kicker, type Speck, Specks, W, WText } from '../parts';
 import { seeded } from '../tally';
 import { ease, seg, useSoundMarks } from '../timeline';
+import { keepShortWords } from '../czech';
 import type { CardProps } from './shared';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -129,6 +130,7 @@ function MenuRow({ t, start, name, count }: { t: SharedValue<number>; start: num
 
 export function BeerCard({ data, t, story }: CardProps) {
   const beer = data.beer!;
+  const beerName = keepShortWords(beer.name);
   const [lines, setLines] = useState<{ text: string; width: number; y: number; height: number }[] | null>(null);
   const [countBox, setCountBox] = useState({ w: 0, h: 0 });
   const [boxWidth, setBoxWidth] = useState(0);
@@ -162,7 +164,7 @@ export function BeerCard({ data, t, story }: CardProps) {
       </Kicker>
       <View style={{ marginTop: 22 }}>
         <WText style={[chalk(nameSize), { position: 'absolute', opacity: 0, left: 0, right: 0 }]} onTextLayout={onNameLayout}>
-          {beer.name}
+          {beerName}
         </WText>
         {lines?.map((line, i) => (
           <ChalkWrite key={i} t={t} start={lineTimes[i].at} duration={lineTimes[i].duration} style={chalk(nameSize)}>

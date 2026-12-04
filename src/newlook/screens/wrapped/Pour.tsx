@@ -17,7 +17,7 @@ import Svg, { Circle, Rect } from 'react-native-svg';
 import { W } from './parts';
 import { playSfx } from './sfx';
 import { seeded } from './tally';
-import { ease, mix } from './timeline';
+import { ease, mix, seg } from './timeline';
 
 /** How a card comes over the one before it: poured in, faded in, or already there. */
 export type Entry = 'pour' | 'fade' | 'none';
@@ -62,7 +62,7 @@ function Bubble({ p, x, offset, phase, size, height, level }: { p: SharedValue<n
   const animated = useAnimatedStyle(() => {
     const rise = level(p.value) * 1.5 - offset;
     return {
-      opacity: rise > 0 ? 0.7 : 0,
+      opacity: rise > 0 ? 0.7 * (1 - seg(p.value, 0.8, 0.2, ease.linear)) : 0,
       transform: [{ translateX: x + Math.sin(rise * 0.035 + phase) * 2 }, { translateY: height - rise }],
     };
   });

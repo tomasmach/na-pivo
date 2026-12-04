@@ -8,6 +8,7 @@ import { t as tr } from '@/i18n';
 
 import { Appear, ARCHIVO_DIGIT, ARCHIVO_UPPER, archivo, fitSize, Kicker, mono, W, WText } from '../parts';
 import { ease, mix, seg, squash, useCountUp, useHapticMarks, useSoundMarks } from '../timeline';
+import { keepShortWords } from '../czech';
 import type { CardProps } from './shared';
 
 const FIRST_DROP = 220;
@@ -155,7 +156,7 @@ export function EveningsCard({ data, t }: CardProps) {
         <WText style={archivo(28, W.paper, 1.15)}>{tr.nv.wrapped.evenings.day(evenings.topWeekday)}</WText>
       </Appear>
       <Appear t={t} start={lastLanding + 180} duration={300} dy={8} style={{ marginTop: 14 }}>
-        <WText style={mono(15, W.paperSoft, 1.2)}>{tr.nv.wrapped.evenings.month(evenings.topMonth)}</WText>
+        <WText style={mono(15, W.paperSoft, 1.2)}>{keepShortWords(tr.nv.wrapped.evenings.month(evenings.topMonth))}</WText>
       </Appear>
     </View>
   );

@@ -2,6 +2,14 @@ const CONSONANT_FEMININE = new Set(['dagmar', 'ester', 'karin', 'miriam', 'ingri
 const LETTERS = /^\p{Lu}\p{Ll}+$/u;
 
 /**
+ * Glues one-letter words (u, v, s, a…) to the word after them, as Czech
+ * typesetting asks, so a line never ends with one.
+ */
+export function keepShortWords(text: string): string {
+  return text.replace(/(^|\s)(\p{L})\s+/gu, '$1$2\u00A0');
+}
+
+/**
  * The first name in the instrumental case ("Honza" → "Honzou"), or null when the
  * form cannot be made reliably. Declines only plain capitalised first names whose
  * ending has one safe rule; vowel-dropping endings (Marek, Pavel) are left alone.

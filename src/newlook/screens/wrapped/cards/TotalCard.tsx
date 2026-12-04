@@ -9,6 +9,7 @@ import { t as tr } from '@/i18n';
 import { Appear, ARCHIVO_DIGIT, archivo, fitSize, Kicker, mono, Rule, W, WText } from '../parts';
 import { strokeLength, tallyLayout, type TallyStroke } from '../tally';
 import { ease, seg, shake, squash, useCountUp, useHapticMarks, useSoundMarks } from '../timeline';
+import { keepShortWords } from '../czech';
 import { dayMonth, decimal, whole, type CardProps } from './shared';
 
 const AnimatedLine = Animated.createAnimatedComponent(Line);
@@ -164,7 +165,7 @@ export function TotalCard({ data, t, secret }: CardProps) {
       <View style={{ marginTop: 14, gap: 4 }}>
         {facts.map((line, i) => (
           <Appear key={line} t={t} start={done + 100 + i * 110} duration={300} dy={8}>
-            <WText style={mono(15, W.ink, 1.2)}>{line}</WText>
+            <WText style={mono(15, W.ink, 1.2)}>{keepShortWords(line)}</WText>
           </Appear>
         ))}
       </View>
