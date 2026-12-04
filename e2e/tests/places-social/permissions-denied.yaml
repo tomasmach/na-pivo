@@ -1,7 +1,7 @@
 appId: ${MAESTRO_APP_ID}
 name: Denied location and camera preserve manual search and text feedback
 # Not rewritten for the new look yet: still drives the removed screens.
-# critical and full skip it; see ../../COVERAGE.md.
+# critical and full skip it.
 tags: [full, legacy-ui]
 ---
 - runFlow:

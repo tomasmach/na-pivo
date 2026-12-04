@@ -18,6 +18,17 @@ describe('repo contracts', () => {
     expect(configVersion).toBe(JSON.parse(read('package.json')).version);
   });
 
+  it('explains in a header comment why an E2E test is blocked or legacy-ui', () => {
+    const unexplained = fs.readdirSync(path.join(ROOT, 'e2e/tests'), { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.yaml'))
+      .map((file) => path.join('e2e/tests', file))
+      .filter((file) => {
+        const header = read(file).split(/^---$/m)[0];
+        return /^tags:.*\b(blocked|legacy-ui)\b/m.test(header) && !/^#/m.test(header);
+      });
+    expect(unexplained).toEqual([]);
+  });
+
   it('keeps routes in app/ as thin wrappers around screens in src/', () => {
     const fat = routeFiles('app')
       .filter((file) => !/(^|\/)(_layout|\+native-intent)\.tsx$/.test(file))

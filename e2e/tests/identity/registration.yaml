@@ -1,7 +1,7 @@
 appId: ${MAESTRO_APP_ID}
 name: Registration claims online and offline history under the same private account
 # Blocked: on the old look iOS kept a one-character password. The new look passes
-# on Android; iOS is unverified. Limits are documented in ../../COVERAGE.md.
+# on Android; iOS is unverified.
 tags: [critical, full, identity, blocked]
 ---
 - runFlow:

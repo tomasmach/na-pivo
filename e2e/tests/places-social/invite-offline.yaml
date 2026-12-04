@@ -1,8 +1,8 @@
-# Regression NP-E2E-008: ../../BUGS.md. An authenticated offline profile must not be prompted to add its existing nickname.
+# Regression: an authenticated offline profile must not be prompted to add its existing nickname.
 appId: ${MAESTRO_APP_ID}
 name: Claimed invitation creates one friendship and persists offline
 # Not rewritten for the new look yet: still drives the removed screens.
-# critical and full skip it; see ../../COVERAGE.md.
+# critical and full skip it.
 tags: [full, legacy-ui]
 ---
 - runFlow:
