@@ -3,7 +3,7 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 
 import { loadSfx, setSfxMuted } from './sfx';
 
-const MUSIC = require('../../../../assets/sounds/wrapped/kmoch-kdyz-si-nas-dedecek.m4a');
+const MUSIC = require('../../../../assets/sounds/wrapped/slow-tempo-polka.m4a');
 const VOLUME = 0.55;
 const FADE_IN_MS = 1500;
 const FADE_OUT_MS = 350;
@@ -26,7 +26,7 @@ function ramp(player: AudioPlayer, timer: { current: ReturnType<typeof setInterv
 }
 
 /**
- * The stories' sound: Kmoch's polka like a jukebox in the corner of the pub,
+ * The stories' sound: a slow polka like a jukebox in the corner of the pub,
  * plus the effects the cards play. The music fades in once `start` is true and
  * loops; everything keeps quiet when the phone is on silent or the person mutes
  * it, and stops when the stories close.

@@ -17,16 +17,16 @@ export type Sfx = keyof typeof SOURCES;
 
 /** How loud each effect sits over the music. */
 const VOLUME: Record<Sfx, number> = {
-  pour: 0.45,
+  pour: 0.3,
   pen: 0.55,
-  thud: 0.9,
+  thud: 1,
   coaster: 0.5,
   chain: 0.8,
   chalk: 0.6,
   clink: 1,
   printer: 0.45,
   tear: 0.85,
-  slap: 0.9,
+  slap: 1,
 };
 
 /** Effects that follow each other closely take turns on a few players, so one never cuts the last. */

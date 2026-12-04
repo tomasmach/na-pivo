@@ -142,7 +142,7 @@ Nadpis každé karty se vypíše jako na psacím stroji za blokovým kurzorem. O
 
 ## Zvuk
 
-Pod stories hraje dechovka jako z jukeboxu v rohu hospody: pochodová polka Františka Kmocha "Když si náš dědeček" ve starém gramofonovém zvuku. Rozezní se za 1,5 s s první kartou, hraje dokola a při zavření stories utichne. Když je telefon v tichém režimu, hudba nehraje. Tlačítko s reproduktorem v liště ji ztlumí a ztlumení platí do restartu appky. Hudbu, kterou člověk zrovna poslouchá v jiné appce, nezastaví a hraje přes ni. Nezávisí na nastavení zvuků v appce, které je ve výchozím stavu vypnuté a řídí jen cinknutí při příchodu do hospody.
+Pod stories hraje pomalá polka s harmonikou a dechy jako z jukeboxu v rohu hospody. Rozezní se za 1,5 s s první kartou, hraje dokola a při zavření stories utichne. Když je telefon v tichém režimu, hudba nehraje. Tlačítko s reproduktorem v liště ji ztlumí a ztlumení platí do restartu appky. Hudbu, kterou člověk zrovna poslouchá v jiné appce, nezastaví a hraje přes ni. Nezávisí na nastavení zvuků v appce, které je ve výchozím stavu vypnuté a řídí jen cinknutí při příchodu do hospody.
 
 Pohyby mají zvukové efekty, které padnou na stejný okamžik jako pohyb a haptika. Ztlumení v liště ztlumí hudbu i efekty, tichý režim telefonu taky. Při omezeném pohybu karta stojí hned hotová a efekty nehrají.
 
@@ -202,9 +202,9 @@ Anglické názvy typů a hesla zatím nemáme.
 | `assets/images/wrapped/stul-pro-dva-zluty.png` | 957 × 740 | karta 5 |
 | `assets/images/wrapped/pullitr-zluty.png` | 300 × 330 | karta 5 |
 | `assets/images/wrapped/typ-*.png` | 660 × 540, prkénko 924 × 756 | etiketa typu |
-| `assets/sounds/wrapped/kmoch-kdyz-si-nas-dedecek.m4a` | 120 s, mono, 22 kHz, AAC 48 kb/s | hudba pod stories |
+| `assets/sounds/wrapped/slow-tempo-polka.m4a` | 97,6 s, stereo, 44,1 kHz, AAC 80 kb/s | hudba pod stories |
 | `assets/sounds/wrapped/{cepovani,fixa,bouchnuti,tacek,retez,krida,tuknuti,tiskarna,trhnuti,placnuti}.m4a` | do 1,2 s, mono, AAC 64 kb/s | efekty, viz Zvuk |
 
-Hudba je prvních 120 s nahrávky "Když si náš dědeček" (František Kmoch, hraje Victor Military Band, Victor 1912) z National Jukeboxu Library of Congress, https://archive.org/details/loc-jukebox-131447-kdy-si-n-d-de-ek. Nahrávka je volné dílo (Public Domain Mark 1.0, v USA podle Music Modernization Act, v EU skončila ochrana zvukového záznamu 50 let po vydání). Skladba je volná, Kmoch zemřel v roce 1912. Úprava: mono, ořez pásma 60 Hz až 5,5 kHz, odšumění, hlasitost −16 LUFS, náběh 0,4 s a doznění 3 s.
+Hudba je "Slow Tempo Polka Instrumental Tune" od NickPanek z Pixabay, https://pixabay.com/music/polka-slow-tempo-polka-instrumental-tune-253961/. Je pod Pixabay Content License: zdarma i komerčně, bez uvedení autora, ale ne jako samostatný soubor ke stažení. Pixabay ji označuje jako vygenerovanou s pomocí AI. Úprava: ořez na 97,6 s před závěrečné ticho, hlasitost −16 LUFS, doznění 0,4 s.
 
 Kresby jsou černé s bílými místy (pěna) na průhledném pozadí, v trojnásobném rozlišení, bez poloprůhledného okraje. Kresba stolu a půllitru na kartě 5 je žlutá. Sada je vygenerovaná znovu 3. 12. 2026 jedním stylem (dřevoryt s rastrem).
