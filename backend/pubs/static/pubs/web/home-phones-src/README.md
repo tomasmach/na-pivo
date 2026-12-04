@@ -1,9 +1,7 @@
 # Phones on the home page
 
 `phones.html` draws the two phones of the home page hero on a 720 × 740 canvas, with the web's own
-fonts (`../sofia-sans*.woff2`) and the `np.css` colours. Positions and sizes are measured from the
-landing mock (`docs/plans/2026-11-03-web-v-djangu/landing.webp`); its Pencil source is not in the repo,
-so this page is the source of the picture now.
+fonts (`../sofia-sans*.woff2`) and the `np.css` colours. This page is the source of the picture.
 
 The page serves `home-phones-720.*` (720 × 740) for 1x screens and `home-phones.*` (1440 × 1480) for 2x.
 
