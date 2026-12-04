@@ -8,6 +8,7 @@ import {
   useReducedMotion,
   useSharedValue,
   withTiming,
+  type DerivedValue,
   type SharedValue,
 } from 'react-native-reanimated';
 
@@ -93,12 +94,15 @@ export function shake(t: number, at: number, duration: number, amplitude: number
   return amplitude * (1 - k) * (1 - k) * Math.sin(Math.PI * 2 * swings * k);
 }
 
-/** Scale that kicks up by `amount` on a hit and eases back to 1. */
-export function punch(t: number, at: number, duration: number, amount: number): number {
+/**
+ * Squash and stretch of something heavy landing: returns `s` for
+ * `scaleX: 1 + s, scaleY: 1 - s`, first flattened, then stretched, then still.
+ */
+export function squash(t: number, at: number, duration: number, amount: number): number {
   'worklet';
-  if (t <= at || t >= at + duration) return 1;
+  if (t <= at || t >= at + duration) return 0;
   const k = (t - at) / duration;
-  return 1 + amount * Math.sin(Math.PI * Math.min(1, k * 1.6)) * (1 - k);
+  return amount * Math.sin(Math.PI * 2 * k) * (1 - k);
 }
 
 /**
@@ -108,7 +112,7 @@ export function punch(t: number, at: number, duration: number, amount: number): 
  * waits on the UI thread until the gate reaches 1, so the entrance starts the
  * frame the card is fully in.
  */
-export function useTimeline(still = false, paused = false, gate?: SharedValue<number>): SharedValue<number> {
+export function useTimeline(still = false, paused = false, gate?: DerivedValue<number>): SharedValue<number> {
   const reduced = useReducedMotion();
   const t = useSharedValue(still || reduced ? END : 0);
   const live = useSharedValue(0);

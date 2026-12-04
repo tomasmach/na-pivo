@@ -124,7 +124,7 @@ Zadání určuje jen hranici pro Na jedno a přibližné zastoupení (Parťák a
 
 Každá karta má jeden nástup při příchodu a pak stojí. Žádná smyčka, žádné poskakování. Další karta přijde na ťuknutí vpravo nebo sama po 7 s, předchozí na ťuknutí vlevo, podržení stories pozastaví a schová lištu. Při omezeném pohybu je karta hned v konečném stavu a haptika ťukne jednou. Nástup je výjimka z §10 DESIGN.md, viz sekce Wrapped 2026 tamtéž.
 
-Další karta se načepuje přes předchozí: její plocha stoupá zespodu jako pivo do sklenice, s bublinkami a pěnou nahoře, za 0,64 s. Lišta stories je součástí karty, takže se přebarví přesně tam, kudy projde pěna. Nástup karty začne ve chvíli, kdy je celá nahoře. První karta se načepuje do černé obrazovky. Zpět a opakování první karty jen prolnou. Při omezeném pohybu se načepování nahradí prolnutím.
+Další karta se načepuje přes předchozí: její plocha stoupá zespodu jako pivo do sklenice, s bublinkami a rostoucí pěnou nahoře, za 0,56 s. Lišta stories je součástí karty, takže se přebarví přesně tam, kudy projde pěna. Nástup karty začne, jakmile pivo dosáhne nahoru. První karta se načepuje do černé obrazovky. Zpět a opakování první karty jen prolnou. Při omezeném pohybu se načepování nahradí prolnutím.
 
 Nadpis každé karty se vypíše jako na psacím stroji za blokovým kurzorem. Obsah karty při nástupu lehce couvne z přiblížení 1,05 na 1.
 

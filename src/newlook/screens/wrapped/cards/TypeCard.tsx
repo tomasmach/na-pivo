@@ -12,8 +12,8 @@ import { Appear, burst, Kicker, Specks, W, WText } from '../parts';
 import { ease, mix, pendulum, seg, shake, useHapticMarks } from '../timeline';
 import type { CardProps } from './shared';
 
-const SLAP_AT = 140;
-const SLAP_MS = 240;
+const SLAP_AT = 60;
+const SLAP_MS = 200;
 const IMPACT = SLAP_AT + SLAP_MS;
 const SHEEN_AT = IMPACT + 300;
 const SHEEN_MS = 760;
@@ -32,11 +32,11 @@ export function TypeCard({ data, t, index, count, pub, beer }: TypeCardProps) {
     const settle = seg(t.value, IMPACT, 700, ease.linear);
     const squash = Math.sin(Math.PI * seg(t.value, IMPACT, 160, ease.linear)) * 0.022;
     return {
-      opacity: seg(t.value, SLAP_AT, 80, ease.linear),
+      opacity: t.value > SLAP_AT ? 1 : 0,
       transform: [
-        { translateY: mix(-46, 0, p) },
-        { rotate: `${mix(-11, -2.5, p) * (1 - seg(t.value, IMPACT, 520, ease.out)) + pendulum(settle, 1.4, 2)}deg` },
-        { scale: mix(1.32, 1, p) - squash },
+        { translateY: mix(-30, 0, p) },
+        { rotate: `${mix(-6, -2.5, p) * (1 - seg(t.value, IMPACT, 520, ease.out)) + pendulum(settle, 1.4, 2)}deg` },
+        { scale: mix(1.12, 1, p) - squash },
       ],
     };
   });
@@ -51,8 +51,8 @@ export function TypeCard({ data, t, index, count, pub, beer }: TypeCardProps) {
   const gust = useMemo(() => {
     const y = (box.h + labelH) / 2 - 6;
     const left = (box.w - labelW) / 2;
-    const common = { at: IMPACT - 10, y, count: 7, spread: 50, speed: [140, 300] as [number, number], size: [2.5, 5] as [number, number], life: [300, 520] as [number, number], jitter: 30 };
-    return [...burst({ ...common, seed: 3, x: left + 8, angle: 195 }), ...burst({ ...common, seed: 4, x: left + labelW - 8, angle: -15 })];
+    const common = { at: IMPACT - 10, y, count: 12, spread: 40, speed: [200, 380] as [number, number], size: [3, 6] as [number, number], life: [300, 520] as [number, number], jitter: 30 };
+    return [...burst({ ...common, seed: 3, x: left + 8, angle: 190 }), ...burst({ ...common, seed: 4, x: left + labelW - 8, angle: -10 })];
   }, [box.w, box.h, labelW, labelH]);
 
   return (
@@ -61,7 +61,7 @@ export function TypeCard({ data, t, index, count, pub, beer }: TypeCardProps) {
         {tr.nv.wrapped.type.kicker}
       </Kicker>
       <View style={{ flex: 1, marginTop: 16, marginBottom: 18, alignItems: 'center', justifyContent: 'center' }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-        {k > 0 ? <Specks t={t} specks={gust} color={W.paperSoft} gravity={500} /> : null}
+        {k > 0 ? <Specks t={t} specks={gust} color="#F7F7F2E6" gravity={500} stretch={1.6} /> : null}
         {k > 0 ? (
           <Animated.View style={[{ width: labelW, height: labelH, borderRadius: 18, overflow: 'hidden', boxShadow: '0 24px 40px #000000A6' }, slap]}>
             <View

@@ -10,10 +10,10 @@ import type { CardProps } from './shared';
 
 const DOOR = require('../../../../../assets/images/wrapped/hospoda-vchod.png');
 
-const SIGN_IN = 120;
-const SIGN_FALL = 240;
-const SWING_MS = 800;
-const COUNT_AT = 1000;
+const SIGN_IN = 60;
+const SIGN_FALL = 220;
+const SWING_MS = 900;
+const COUNT_AT = 900;
 const SIGN_PAD_X = 22;
 
 /** Short names get the big sign, long ones step down so they never break inside a word. */
@@ -34,11 +34,11 @@ function Sign({ t, name, width }: { t: Parameters<typeof Appear>[0]['t']; name: 
     const fall = seg(t.value, SIGN_IN, SIGN_FALL, ease.inQuad);
     const catchUp = seg(t.value, LAND, 160, ease.out);
     const swing = seg(t.value, LAND, SWING_MS, ease.linear);
-    const y = t.value < LAND ? mix(-170, 7, fall) : mix(7, 0, catchUp);
-    const stretch = t.value < LAND ? 0.06 * fall : 0.06 * (1 - seg(t.value, LAND, 90, ease.out));
+    const y = t.value < LAND ? mix(-90, 8, fall) : mix(8, 0, catchUp);
+    const stretch = t.value < LAND ? 0.05 * fall : 0.05 * (1 - seg(t.value, LAND, 90, ease.out));
     return {
-      opacity: seg(t.value, SIGN_IN, 70, ease.linear),
-      transform: [{ translateY: y }, { rotate: `${-2 + catchSwing(swing, 7)}deg` }, { scaleY: 1 + stretch }, { scaleX: 1 - stretch / 2 }],
+      opacity: t.value > SIGN_IN ? 1 : 0,
+      transform: [{ translateY: y }, { rotate: `${-2 + catchSwing(swing, 9)}deg` }, { scaleY: 1 + stretch }, { scaleX: 1 - stretch / 2 }],
     };
   });
   return (

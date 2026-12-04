@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type GestureResponderEvent, type ViewInstance } from 'react-native';
 import { useIsFocused, useNavigation, useRouter } from 'expo-router';
-import Animated, { cancelAnimation, Easing, ReduceMotion, runOnJS, runOnUI, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, ReduceMotion, runOnJS, runOnUI, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type DerivedValue, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t as tr } from '@/i18n';
@@ -38,7 +38,8 @@ function Segment({ i, index, current, progress, color }: { i: number; index: num
   );
 }
 
-function Card({
+/** Memoised, so the screen's own state (pour, bar, status bar) never re-renders a playing card. */
+const Card = memo(function Card({
   data,
   kind,
   index,
@@ -53,7 +54,7 @@ function Card({
   count: number;
   secret: boolean;
   paused: boolean;
-  cover: SharedValue<number>;
+  cover: DerivedValue<number>;
 }) {
   const t = useTimeline(false, paused, cover);
   const camera = useAnimatedStyle(() => ({ transform: [{ scale: mix(1.05, 1, seg(t.value, 0, 1100, ease.out)) }] }));
@@ -62,7 +63,7 @@ function Card({
       <CardView kind={kind} data={data} t={t} story={false} index={index} count={count} secret={secret} />
     </Animated.View>
   );
-}
+});
 
 type Layer = { key: number; index: number; entry: Entry };
 
@@ -91,7 +92,7 @@ function Chrome({
     <Animated.View
       onStartShouldSetResponder={() => true}
       onLayout={(e) => onLayout(e.nativeEvent.layout.height)}
-      style={[{ position: 'absolute', left: 0, right: 0, top: 0, paddingTop: insets.top + 8, paddingHorizontal: 16 }, style]}
+      style={[{ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 10, elevation: 10, paddingTop: insets.top + 8, paddingHorizontal: 16 }, style]}
     >
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {cards.map((c, i) => (
@@ -127,6 +128,7 @@ function Stories({ initial, openedAt }: { initial: WrappedData; openedAt: number
   const cards = useMemo(() => wrappedCards(data), [data]);
   const [stack, setStack] = useState<Layer[]>(() => [{ key: 0, index: 0, entry: reduced ? 'none' : 'pour' }]);
   const [settled, setSettled] = useState(-1);
+  const [covered, setCovered] = useState(-1);
   const [pending, setPending] = useState<Layer | null>(null);
   const [holding, setHolding] = useState(false);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -139,7 +141,7 @@ function Stories({ initial, openedAt }: { initial: WrappedData; openedAt: number
   const top = stack[stack.length - 1];
   const index = top.index;
   const poured = settled === top.key;
-  const shown = poured ? top : stack.length > 1 ? stack[stack.length - 2] : null;
+  const shown = covered >= top.key ? top : stack.length > 1 ? stack[stack.length - 2] : null;
   const surface: Surface = shown ? SURFACE[cards[shown.index]] : 'ink';
   const last = index === cards.length - 1;
 
@@ -165,6 +167,8 @@ function Stories({ initial, openedAt }: { initial: WrappedData; openedAt: number
     const timer = setTimeout(() => setPending({ key: nextKey.current++, index: index + 1, entry: 'pour' }), ENTRANCE_MS);
     return () => clearTimeout(timer);
   }, [poured, reduced, index, cards.length, pending]);
+
+  const cover = useCallback((key: number) => setCovered((k) => Math.max(k, key)), []);
 
   const settle = useCallback((key: number) => {
     setSettled((k) => Math.max(k, key));
@@ -243,6 +247,7 @@ function Stories({ initial, openedAt }: { initial: WrappedData; openedAt: number
                 width={size.w}
                 height={size.h}
                 interactive={layer.key === top.key}
+                onCovered={cover}
                 onDone={settle}
               >
                 {(cover) => (

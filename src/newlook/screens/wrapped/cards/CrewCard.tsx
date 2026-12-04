@@ -18,28 +18,33 @@ const STAND_AT = 120;
 const STAND_MS = 520;
 const MARK_AT = 720;
 const TABLE_AT = 420;
-const MUGS_AT = 840;
-const MUGS_MS = 400;
+const MUGS_AT = 880;
+const MUGS_MS = 360;
 /** The two mugs meet over the table. */
 const CLINK = MUGS_AT + MUGS_MS;
-const TILT = 13;
+const TILT = 12;
 
 export function crewLine(name: string): string {
   const instrumental = locale === 'cs' ? czechInstrumental(name) : name;
   return instrumental ? tr.nv.wrapped.crew.with(instrumental) : tr.nv.wrapped.crew.you(name);
 }
 
-/** Slides in across the table, leans into the other mug, clinks and rocks back upright. */
+/**
+ * Slides across the table top, speeding up, leaning into the other mug so only
+ * the rims meet, clinks, recoils and rocks back upright.
+ */
 function Mug({ t, side, size, left, top }: { t: SharedValue<number>; side: -1 | 1; size: number; left: number; top: number }) {
+  const height = size / MUG_RATIO;
   const animated = useAnimatedStyle(() => {
-    const p = seg(t.value, MUGS_AT, MUGS_MS, ease.inOut);
-    const lean = seg(t.value, MUGS_AT + MUGS_MS * 0.5, MUGS_MS * 0.5, ease.inOut);
+    const p = seg(t.value, MUGS_AT, MUGS_MS, ease.inQuad);
+    const lean = seg(t.value, MUGS_AT + MUGS_MS * 0.45, MUGS_MS * 0.55, ease.inOut);
     const after = seg(t.value, CLINK, 620, ease.linear);
     const tilt = t.value < CLINK ? TILT * lean : pendulum(after, TILT, 2.4);
-    const recoil = t.value < CLINK ? 0 : size * 0.1 * Math.sin(Math.PI * Math.min(1, after * 3)) * (1 - after);
+    const apart = height * Math.sin((Math.abs(tilt) * Math.PI) / 180) * 0.85;
+    const recoil = t.value < CLINK ? 0 : 6 * Math.sin(Math.PI * Math.min(1, after * 3)) * (1 - after);
     return {
-      opacity: seg(t.value, MUGS_AT, 100, ease.linear),
-      transform: [{ translateX: mix(side * size * 1.6, 0, p) + side * recoil }, { rotate: `${-side * tilt}deg` }, { scaleX: side === -1 ? -1 : 1 }],
+      opacity: seg(t.value, MUGS_AT, 90, ease.linear),
+      transform: [{ translateX: mix(side * size * 0.55, 0, p) + side * (apart + recoil) }, { rotate: `${-side * tilt}deg` }, { scaleX: side === -1 ? -1 : 1 }],
     };
   });
   return <Animated.Image source={MUG} resizeMode="contain" style={[{ position: 'absolute', left, top, width: size, height: size / MUG_RATIO, transformOrigin: 'bottom' }, animated]} />;
@@ -55,10 +60,11 @@ function Table({ t }: { t: SharedValue<number> }) {
   const mug = drawW * 0.185;
   const mugTop = y0 + drawH * 0.345 - mug / MUG_RATIO;
   const splash = useMemo(() => {
-    const at = { at: CLINK - 10, x: x0 + drawW * 0.5, y: mugTop + mug * 0.12, angle: -90, life: [420, 760] as [number, number], jitter: 40 };
+    const at = { at: CLINK - 10, y: mugTop + mug * 0.1, life: [380, 560] as [number, number], jitter: 30, spread: 60 };
+    const rim = (side: -1 | 1, seed: number) => burst({ ...at, seed, x: x0 + drawW * 0.5 + side * mug * 0.12, angle: -90 + side * 32, count: 5, speed: [200, 380], size: [3.5, 6] });
     return {
-      beer: burst({ ...at, seed: 5, count: 14, spread: 120, speed: [220, 480], size: [3.5, 8] }),
-      foam: burst({ ...at, seed: 11, count: 8, spread: 70, speed: [160, 340], size: [4, 9] }),
+      beer: [...rim(-1, 5), ...rim(1, 6)],
+      foam: burst({ ...at, seed: 11, x: x0 + drawW * 0.5, angle: -90, count: 5, speed: [120, 240], size: [3, 6] }),
     };
   }, [x0, drawW, mugTop, mug]);
   return (
@@ -70,8 +76,8 @@ function Table({ t }: { t: SharedValue<number> }) {
           </Appear>
           <Mug t={t} side={-1} size={mug} left={x0 + drawW * 0.41 - mug / 2} top={mugTop} />
           <Mug t={t} side={1} size={mug} left={x0 + drawW * 0.59 - mug / 2} top={mugTop} />
-          <Specks t={t} specks={splash.beer} color={W.yellow} gravity={1500} />
-          <Specks t={t} specks={splash.foam} color={W.paper} gravity={1200} />
+          <Specks t={t} specks={splash.beer} color={W.yellow} gravity={1800} stretch={2} />
+          <Specks t={t} specks={splash.foam} color={W.paper} gravity={1500} />
         </>
       ) : null}
     </View>

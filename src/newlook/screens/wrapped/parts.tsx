@@ -177,25 +177,35 @@ export function burst(options: {
   });
 }
 
-function SpeckView({ t, s, color, gravity }: { t: SharedValue<number>; s: Speck; color: string; gravity: number }) {
+function SpeckView({ t, s, color, gravity, stretch }: { t: SharedValue<number>; s: Speck; color: string; gravity: number; stretch: number }) {
   const animated = useAnimatedStyle(() => {
     const age = (t.value - s.at) / 1000;
     const k = age / (s.life / 1000);
-    if (k <= 0 || k >= 1) return { opacity: 0, transform: [{ translateX: s.x }, { translateY: s.y }, { scale: 0 }] };
+    if (k <= 0 || k >= 1) return { opacity: 0, transform: [{ translateX: s.x }, { translateY: s.y }, { rotate: '0rad' }, { scaleX: 0 }, { scaleY: 0 }] };
+    const shrink = 1 - 0.45 * k;
     return {
       opacity: 1 - k * k,
-      transform: [{ translateX: s.x + s.vx * age }, { translateY: s.y + s.vy * age + 0.5 * gravity * age * age }, { scale: 1 - 0.45 * k }],
+      transform: [
+        { translateX: s.x + s.vx * age },
+        { translateY: s.y + s.vy * age + 0.5 * gravity * age * age },
+        { rotate: `${Math.atan2(s.vy + gravity * age, s.vx)}rad` },
+        { scaleX: shrink * stretch },
+        { scaleY: shrink },
+      ],
     };
   });
   return <Animated.View style={[{ position: 'absolute', left: -s.size / 2, top: -s.size / 2, width: s.size, height: s.size, borderRadius: s.size / 2, backgroundColor: color }, animated]} />;
 }
 
-/** Loose specks (foam, chalk dust) that fly and fall with the clock and leave nothing behind. */
-export function Specks({ t, specks, color, gravity = 1400 }: { t: SharedValue<number>; specks: Speck[]; color: string; gravity?: number }) {
+/**
+ * Loose specks (foam, chalk dust, droplets) that fly and fall with the clock and
+ * leave nothing behind. `stretch` draws them long along the way they fly.
+ */
+export function Specks({ t, specks, color, gravity = 1400, stretch = 1 }: { t: SharedValue<number>; specks: Speck[]; color: string; gravity?: number; stretch?: number }) {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
       {specks.map((s, i) => (
-        <SpeckView key={i} t={t} s={s} color={color} gravity={gravity} />
+        <SpeckView key={i} t={t} s={s} color={color} gravity={gravity} stretch={stretch} />
       ))}
     </View>
   );

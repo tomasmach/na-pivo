@@ -1,21 +1,34 @@
 import React, { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
-import Animated, { Easing, ReduceMotion, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  ReduceMotion,
+  runOnJS,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  withTiming,
+  type DerivedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
 import Svg, { Circle, Rect } from 'react-native-svg';
 
 import { W } from './parts';
 import { seeded } from './tally';
-import { ease, mix, seg } from './timeline';
+import { ease, mix } from './timeline';
 
 /** How a card comes over the one before it: poured in, faded in, or already there. */
 export type Entry = 'pour' | 'fade' | 'none';
 
-const POUR_MS = 640;
+const POUR_MS = 560;
+/** The card starts once the beer is this far, when it already reaches the top. */
+const COVERED = 0.8;
 const FADE_MS = 220;
 const FOAM_H = 52;
 /** Where the beer's edge runs inside the foam band, from the band's top. */
 const FOAM_EDGE = 30;
-const BUBBLES = 16;
+const BUBBLES = 24;
 
 function Foam({ width }: { width: number }) {
   const { tops, bottoms, holes } = useMemo(() => {
@@ -43,22 +56,24 @@ function Foam({ width }: { width: number }) {
   );
 }
 
-function Bubble({ p, x, rise, size, height, level }: { p: SharedValue<number>; x: number; rise: number; size: number; height: number; level: (p: number) => number }) {
+/** Carbonation: rises faster than the beer and pops into the foam at the surface. */
+function Bubble({ p, x, offset, phase, size, height, level }: { p: SharedValue<number>; x: number; offset: number; phase: number; size: number; height: number; level: (p: number) => number }) {
   const animated = useAnimatedStyle(() => {
-    const l = level(p.value);
+    const rise = level(p.value) * 1.5 - offset;
     return {
-      opacity: 0.55 * (1 - seg(p.value, 0.7, 0.3, ease.linear)),
-      transform: [{ translateY: height - l * rise }],
+      opacity: rise > 0 ? 0.7 : 0,
+      transform: [{ translateX: x + Math.sin(rise * 0.035 + phase) * 2 }, { translateY: height - rise }],
     };
   });
-  return <Animated.View style={[{ position: 'absolute', left: x, top: 0, width: size, height: size, borderRadius: size / 2, borderWidth: 1.2, borderColor: W.paper }, animated]} />;
+  return <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: size, height: size, borderRadius: size / 2, backgroundColor: W.paper }, animated]} />;
 }
 
 /**
  * A full-screen layer that comes over the layers under it. Poured, it rises from
- * the bottom like beer into a glass, carbonation and a head of foam included.
- * `start` holds it back until the screen is in; `onDone(id)` fires once it covers everything.
- * `children` gets the layer's cover, 0 → 1, so what is on it can start the frame it is fully in.
+ * the bottom like beer into a glass, carbonation and a growing head of foam included.
+ * `start` holds it back until the screen is in. `onCovered(id)` fires once the beer
+ * reaches the top, `onDone(id)` once the pour is over. `children` gets the cover,
+ * 0 until the layer is in and 1 after, so what is on it starts the frame it is in.
  */
 export function PourLayer({
   id,
@@ -67,6 +82,7 @@ export function PourLayer({
   width,
   height,
   interactive,
+  onCovered,
   onDone,
   children,
 }: {
@@ -76,8 +92,9 @@ export function PourLayer({
   width: number;
   height: number;
   interactive: boolean;
+  onCovered: (id: number) => void;
   onDone: (id: number) => void;
-  children: (cover: SharedValue<number>) => React.ReactNode;
+  children: (cover: DerivedValue<number>) => React.ReactNode;
 }) {
   const p = useSharedValue(entry === 'pour' ? 0 : 1);
   const fade = useSharedValue(entry === 'fade' ? 0 : 1);
@@ -95,41 +112,50 @@ export function PourLayer({
     });
   }, [entry, start, p, fade, onDone, id]);
 
+  const cover = useDerivedValue<number>(() => (fade.value >= 0.5 && p.value >= COVERED ? 1 : 0));
+  useAnimatedReaction(
+    () => cover.value,
+    (now, was) => {
+      if (now === 1 && was !== 1) runOnJS(onCovered)(id);
+    },
+  );
+
   const level = useMemo(() => {
     const full = height + FOAM_H;
     return (v: number) => {
       'worklet';
-      return mix(-FOAM_H, full, ease.chalk(v));
+      return mix(-FOAM_H, full, ease.outSoft(v));
     };
   }, [height]);
 
   const bubbles = useMemo(() => {
     const random = seeded(Math.round(width + height));
-    return Array.from({ length: BUBBLES }, () => ({ x: random() * width, rise: 0.35 + random() * 0.5, size: 3 + random() * 6 }));
+    return Array.from({ length: BUBBLES }, () => ({ x: random() * width, offset: random() * height * 0.7, phase: random() * 6, size: 2 + random() * 3 }));
   }, [width, height]);
 
-  const clip = useAnimatedStyle(() => ({ height: Math.max(0, level(p.value)), opacity: fade.value }));
+  const clip = useAnimatedStyle(() => ({ opacity: fade.value, transform: [{ translateY: height - Math.min(height, Math.max(0, level(p.value))) }] }));
+  const hold = useAnimatedStyle(() => ({ transform: [{ translateY: Math.min(height, Math.max(0, level(p.value))) - height }] }));
   const foam = useAnimatedStyle(() => {
     const v = p.value;
     const wobble = Math.sin(Math.PI * 3 * v) * (1 - v) * 1.6;
     return {
       opacity: v > 0 && v < 1 ? 1 : 0,
-      transform: [{ translateY: height - level(v) - FOAM_EDGE }, { rotate: `${wobble}deg` }],
+      transform: [{ translateY: height - level(v) - FOAM_EDGE }, { rotate: `${wobble}deg` }, { scaleY: mix(0.3, 1.35, ease.outSoft(v)) }],
     };
   });
 
   return (
     <View aria-hidden={!interactive} pointerEvents={interactive ? 'box-none' : 'none'} style={{ position: 'absolute', left: 0, top: 0, width, height }}>
-      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' }, clip]}>
-        <View style={{ position: 'absolute', left: 0, bottom: 0, width, height }}>
-          {children(entry === 'fade' ? fade : p)}
+      <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width, height, overflow: 'hidden' }, clip]}>
+        <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width, height }, hold]}>
+          {children(cover)}
           {entry === 'pour'
-            ? bubbles.map((b, i) => <Bubble key={i} p={p} x={b.x} rise={b.rise} size={b.size} height={height} level={level} />)
+            ? bubbles.map((b, i) => <Bubble key={i} p={p} x={b.x} offset={b.offset} phase={b.phase} size={b.size} height={height} level={level} />)
             : null}
-        </View>
+        </Animated.View>
       </Animated.View>
       {entry === 'pour' ? (
-        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: -12, top: 0, width: width + 24 }, foam]}>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: -12, top: 0, width: width + 24, transformOrigin: ['50%', FOAM_EDGE, 0] }, foam]}>
           <Foam width={width + 24} />
         </Animated.View>
       ) : null}

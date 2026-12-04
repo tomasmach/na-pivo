@@ -13,7 +13,7 @@ import type { CardProps } from './shared';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
-const NAME_AT = 160;
+const NAME_AT = 90;
 const NAME_MS = 760;
 const UNDERLINE_MS = 260;
 const COUNT_MS = 300;
@@ -90,7 +90,7 @@ function chalkDust(seed: number, start: number, duration: number, width: number,
       y: top + height * (0.35 + random() * 0.55),
       vx: (random() - 0.5) * 60,
       vy: -20 + random() * 50,
-      size: 1.6 + random() * 2.6,
+      size: 2.5 + random() * 1.8,
       life: 520 + random() * 520,
     };
   });
@@ -143,10 +143,10 @@ export function BeerCard({ data, t, story }: CardProps) {
   const menuAt = countAt + COUNT_MS - 40;
 
   const nameDust = useMemo(
-    () => (lines ?? []).flatMap((l, i) => chalkDust(31 + i, lineTimes[i].at, lineTimes[i].duration, l.width, l.y, l.height, Math.min(26, 8 + l.text.length * 2))),
+    () => (lines ?? []).flatMap((l, i) => chalkDust(31 + i, lineTimes[i].at, lineTimes[i].duration, l.width, l.y, l.height, Math.min(48, 14 + l.text.length * 4))),
     [lines, lineTimes],
   );
-  const countDust = useMemo(() => chalkDust(97, countAt, COUNT_MS, countBox.w, 0, countBox.h, 16), [countAt, countBox.w, countBox.h]);
+  const countDust = useMemo(() => chalkDust(97, countAt, COUNT_MS, countBox.w, 0, countBox.h, 28), [countAt, countBox.w, countBox.h]);
 
   const rows = [...beer.others.map((o) => ({ name: o.name, count: tr.nv.wrapped.beer.times(o.count) }))];
   if (beer.rest) rows.push({ name: tr.nv.wrapped.beer.rest(beer.rest.kinds), count: tr.nv.wrapped.beer.times(beer.rest.count) });
@@ -170,7 +170,7 @@ export function BeerCard({ data, t, story }: CardProps) {
             <ChalkUnderline t={t} start={nameDone} width={underlineWidth} />
           </View>
         ) : null}
-        <Specks t={t} specks={nameDust} color="#F2F0EAC0" gravity={260} />
+        <Specks t={t} specks={nameDust} color="#F2F0EAE6" gravity={260} />
       </View>
       <View style={{ flex: 1, justifyContent: 'center', minHeight: countSize * 0.9 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', paddingLeft: 8 }}>
@@ -178,7 +178,7 @@ export function BeerCard({ data, t, story }: CardProps) {
             <ChalkWrite t={t} start={countAt} duration={COUNT_MS} style={chalk(countSize, W.yellow, 1)}>
               {beer.count}
             </ChalkWrite>
-            <Specks t={t} specks={countDust} color="#FFC400B0" gravity={300} />
+            <Specks t={t} specks={countDust} color="#FFC400E6" gravity={300} />
           </View>
           <Appear t={t} start={countAt + COUNT_MS - 40} duration={200} dy={0} style={{ flex: 1, marginLeft: 12, marginBottom: countSize * 0.14 }}>
             <WText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={chalk(36)}>

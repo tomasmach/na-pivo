@@ -6,10 +6,10 @@ import Svg, { Polygon } from 'react-native-svg';
 import { t as tr } from '@/i18n';
 
 import { archivo, DashLine, Halftone, Kicker, mono, W, WText } from '../parts';
-import { ease, mix, punch, seg, useHapticMarks } from '../timeline';
+import { ease, mix, seg, squash, useHapticMarks } from '../timeline';
 import { dayFull, type CardProps } from './shared';
 
-const FEED_AT = 180;
+const FEED_AT = 80;
 const FEED_MS = 900;
 const FEED_BURSTS = 5;
 const TEAR_MS = 300;
@@ -52,7 +52,10 @@ function PrintedNumber({ t, beers, size }: { t: SharedValue<number>; beers: numb
     const p = seg(t.value, PRINT_AT, PRINT_MS, ease.linear);
     return { height: h * (Math.ceil(p * 6) / 6) };
   });
-  const thump = useAnimatedStyle(() => ({ transform: [{ scale: punch(t.value, PRINT_AT + PRINT_MS, 340, 0.07) }] }));
+  const thump = useAnimatedStyle(() => {
+    const s = squash(t.value, PRINT_AT + PRINT_MS, 300, 0.06);
+    return { transform: [{ scaleX: 1 + s }, { scaleY: 1 - s }] };
+  });
   const row = (
     <WText style={archivo(size, W.receiptInk, 1)}>
       {beers}

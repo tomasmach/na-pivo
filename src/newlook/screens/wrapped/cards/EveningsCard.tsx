@@ -7,7 +7,7 @@ import type { SharedValue } from 'react-native-reanimated';
 import { t as tr } from '@/i18n';
 
 import { Appear, ARCHIVO_DIGIT, ARCHIVO_UPPER, archivo, fitSize, Kicker, mono, W, WText } from '../parts';
-import { ease, mix, punch, seg, useCountUp, useHapticMarks } from '../timeline';
+import { ease, mix, seg, squash, useCountUp, useHapticMarks } from '../timeline';
 import type { CardProps } from './shared';
 
 const FIRST_DROP = 220;
@@ -47,7 +47,7 @@ function Coaster({ t, drop, size, x, y, fall, color }: { t: SharedValue<number>;
 function Ripple({ t, at, size, x, y }: { t: SharedValue<number>; at: number; size: number; x: number; y: number }) {
   const animated = useAnimatedStyle(() => {
     const p = seg(t.value, at, 560, ease.out);
-    return { opacity: p > 0 && p < 1 ? 0.9 * (1 - p) : 0, transform: [{ scale: mix(1, 2.8, p) }] };
+    return { opacity: p > 0 && p < 1 ? 0.9 * (1 - p) : 0, transform: [{ scale: mix(1, 3.4, p) }] };
   });
   return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x, top: y, width: size, height: size, borderRadius: size / 2, borderWidth: 2.5, borderColor: W.yellow }, animated]} />;
 }
@@ -85,10 +85,12 @@ function Week({ t, byWeekday, topWeekday }: { t: SharedValue<number>; byWeekday:
                 ) : null,
               )}
             </Svg>
-            {drops.map((d, i) => {
-              const y = box.h - (d.level + 1) * size - d.level * GAP;
-              return <Coaster key={i} t={t} drop={d} size={size} x={col * d.day + (col - size) / 2} y={y} fall={120} color={d.day === topWeekday ? W.yellow : W.paper} />;
-            })}
+            <View style={{ position: 'absolute', left: 0, top: 0, width: box.w, height: box.h, overflow: 'hidden' }}>
+              {drops.map((d, i) => {
+                const y = box.h - (d.level + 1) * size - d.level * GAP;
+                return <Coaster key={i} t={t} drop={d} size={size} x={col * d.day + (col - size) / 2} y={y} fall={120} color={d.day === topWeekday ? W.yellow : W.paper} />;
+              })}
+            </View>
             {crown ? <Ripple t={t} at={crown.start + FALL_MS} size={size} x={col * crown.day + (col - size) / 2} y={crownY} /> : null}
           </>
         ) : null}
@@ -117,7 +119,10 @@ export function EveningsCard({ data, t }: CardProps) {
   const title = tr.nv.wrapped.evenings.title(shown);
   const longest = Math.max(...[1, 2, 5].map((n) => tr.nv.wrapped.evenings.title(n).length));
   const titleSize = fitSize(width, longest, ARCHIVO_UPPER, 36, 22);
-  const slam = useAnimatedStyle(() => ({ transform: [{ scale: punch(t.value, lastLanding, 380, 0.08) }] }));
+  const slam = useAnimatedStyle(() => {
+    const s = squash(t.value, lastLanding, 320, 0.07);
+    return { transform: [{ scaleX: 1 + s }, { scaleY: 1 - s }] };
+  });
 
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
