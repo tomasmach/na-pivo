@@ -9,6 +9,8 @@ export const wrappedEn: typeof wrappedCs = {
   storiesTitle: 'Beer year 2026',
   close: 'Close',
   share: 'Share card',
+  musicMute: 'Mute music',
+  musicPlay: 'Play music',
   loading: 'Counting the tally…',
   offline: 'Your beer year needs the internet. Try again once you have signal.',
   empty: 'No beers this year yet. Your beer year shows up after your first one.',

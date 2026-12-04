@@ -140,6 +140,10 @@ Nadpis každé karty se vypíše jako na psacím stroji za blokovým kurzorem. O
 
 Časování a easing berou tokeny z `src/newlook/motion.ts`, kde to jde.
 
+## Hudba
+
+Pod stories hraje dechovka jako z jukeboxu v rohu hospody: pochodová polka Františka Kmocha "Když si náš dědeček" ve starém gramofonovém zvuku. Rozezní se za 1,5 s s první kartou, hraje dokola a při zavření stories utichne. Když je telefon v tichém režimu, hudba nehraje. Tlačítko s reproduktorem v liště ji ztlumí a ztlumení platí do restartu appky. Hudbu, kterou člověk zrovna poslouchá v jiné appce, nezastaví a hraje přes ni. Nezávisí na nastavení zvuků v appce, které je ve výchozím stavu vypnuté a řídí jen cinknutí při příchodu do hospody.
+
 ## Texty
 
 Texty jsou bez rodu („máš 15 piv“, ne „vypil jsi“). Čeština skloňuje podle čísla, plurály jdou přes `plural(...)`. Angličtina je návrh, bez pomlček typu em dash.
@@ -183,5 +187,8 @@ Anglické názvy typů a hesla zatím nemáme.
 | `assets/images/wrapped/stul-pro-dva-zluty.png` | 957 × 740 | karta 5 |
 | `assets/images/wrapped/pullitr-zluty.png` | 300 × 330 | karta 5 |
 | `assets/images/wrapped/typ-*.png` | 660 × 540, prkénko 924 × 756 | etiketa typu |
+| `assets/sounds/wrapped/kmoch-kdyz-si-nas-dedecek.m4a` | 120 s, mono, 22 kHz, AAC 48 kb/s | hudba pod stories |
+
+Hudba je prvních 120 s nahrávky "Když si náš dědeček" (František Kmoch, hraje Victor Military Band, Victor 1912) z National Jukeboxu Library of Congress, https://archive.org/details/loc-jukebox-131447-kdy-si-n-d-de-ek. Nahrávka je volné dílo (Public Domain Mark 1.0, v USA podle Music Modernization Act, v EU skončila ochrana zvukového záznamu 50 let po vydání). Skladba je volná, Kmoch zemřel v roce 1912. Úprava: mono, ořez pásma 60 Hz až 5,5 kHz, odšumění, hlasitost −16 LUFS, náběh 0,4 s a doznění 3 s.
 
 Kresby jsou černé s bílými místy (pěna) na průhledném pozadí, v trojnásobném rozlišení, bez poloprůhledného okraje. Kresba stolu a půllitru na kartě 5 je žlutá. Sada je vygenerovaná znovu 3. 12. 2026 jedním stylem (dřevoryt s rastrem).

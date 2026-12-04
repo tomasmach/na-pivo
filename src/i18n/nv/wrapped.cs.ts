@@ -28,6 +28,8 @@ export const wrappedCs = {
   storiesTitle: 'Pivní rok 2026',
   close: 'Zavřít',
   share: 'Sdílet kartu',
+  musicMute: 'Ztlumit hudbu',
+  musicPlay: 'Pustit hudbu',
   loading: 'Sčítám čárky…',
   offline: 'Pivní rok potřebuje internet. Zkus to, až chytíš signál.',
   empty: 'Letos tu ještě nemáš žádné pivo. Pivní rok se ukáže po prvním zápisu.',
