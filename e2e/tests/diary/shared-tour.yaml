@@ -1,7 +1,7 @@
 appId: ${MAESTRO_APP_ID}
 name: Tour imports once and withdrawing both links preserves the original plan
 # Not rewritten for the new look yet: still drives the removed screens.
-# critical and full skip it; see ../../COVERAGE.md.
+# critical and full skip it.
 tags: [critical, full, diary, legacy-ui]
 ---
 - runFlow: flows/start.flow
@@ -34,7 +34,7 @@ tags: [critical, full, diary, legacy-ui]
 - runScript:
     file: shared-tour.js
     env: { STAGE: public }
-# Native public Copy remains unverified (../../COVERAGE.md).
+# Native public Copy remains unverified.
 # Discover the actual public capability through the anonymous catalog API.
 - runScript:
     file: shared-tour.js

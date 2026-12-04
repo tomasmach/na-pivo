@@ -3,7 +3,7 @@
  * Names mirror the `na-pivo-*` variables defined there.
  */
 
-// Backgrounds (DESIGN.md §2.1). Never pure black: on a warm-accented app that
+// Backgrounds. Never pure black: on a warm-accented app that
 // reads as a void.
 const MUTED_TEXT = '#958E85';
 

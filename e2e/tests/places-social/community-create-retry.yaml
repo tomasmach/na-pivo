@@ -1,7 +1,7 @@
 appId: ${MAESTRO_APP_ID}
 name: Empty community dashboard and failed creation preserve one retried event
 # Not rewritten for the new look yet: still drives the removed screens.
-# critical and full skip it; see ../../COVERAGE.md.
+# critical and full skip it.
 tags: [full, legacy-ui]
 ---
 - runFlow:

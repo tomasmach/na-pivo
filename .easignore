@@ -98,7 +98,6 @@ store-assets/variants-2.0/*
 /artifacts/
 /*.md
 /*.pen
-/.preview-label.html
 
 # Local tooling, CI, and agent state.
 /.git

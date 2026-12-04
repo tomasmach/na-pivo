@@ -18,16 +18,19 @@ module.exports = defineConfig([
     },
   },
   {
-    // The shared Modal keeps sheets in their half on the open iPhone Duo and
-    // keeps a half with an open sheet mounted while the phone folds.
+    // A modal route keeps its sheet in one half of the open iPhone Duo.
     files: ["**/*.{ts,tsx}"],
-    ignores: ["src/components/shared/Modal.tsx", "src/__mocks__/**", "**/__tests__/**"],
+    ignores: ["src/__mocks__/**", "**/__tests__/**"],
     rules: {
       "no-restricted-imports": ["error", {
         paths: [{
           name: "react-native",
           importNames: ["Modal"],
-          message: "Use Modal from '@/components/shared/Modal'.",
+          message: "Use Sheet from '@/newlook/components/overlays' on a modal route.",
+        }],
+        patterns: [{
+          group: ["redux", "@reduxjs/*", "react-redux", "@tanstack/react-query", "react-query", "swr", "axios"],
+          message: "Use a Zustand store in src/stores and a client in src/data built on apiFetch.",
         }],
       }],
     },
