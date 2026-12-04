@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 import pytest
+import requests
 from django.core.management import call_command
 from django.utils import timezone as dj_tz
 from rest_framework import status
@@ -68,6 +69,25 @@ def test_near_attaches_google_place_id_by_identity(client):
     assert resp.status_code == status.HTTP_200_OK
     items = resp.json()["items"]
     assert [item.get("googlePlaceId") for item in items] == [_PLACE_ID]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("catalog_has_pub", [True, False])
+def test_near_never_calls_an_external_api(client, monkeypatch, catalog_has_pub):
+    outbound = []
+
+    def record(session, request, **kwargs):
+        outbound.append(request.url)
+        raise requests.ConnectionError("blocked in test")
+
+    monkeypatch.setattr(requests.Session, "send", record)
+    if catalog_has_pub:
+        _directory_pub()
+
+    resp = client.get("/v1/pubs/near", data={"lat": _LAT, "lng": _LNG, "radius_km": 1})
+
+    assert resp.status_code == status.HTTP_200_OK
+    assert outbound == []
 
 
 @pytest.mark.django_db
