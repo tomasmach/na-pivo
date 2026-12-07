@@ -10,7 +10,7 @@ import { Appear, DashLine, Kicker, type Speck, Specks, W, WText } from '../parts
 import { seeded } from '../tally';
 import { ease, seg, useSoundMarks } from '../timeline';
 import { keepShortWords } from '../czech';
-import { topShare, type CardProps } from './shared';
+import type { CardProps } from './shared';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -109,40 +109,6 @@ function writingTimes(lines: { text: string }[]): { at: number; duration: number
   });
 }
 
-const NOTE_MS = 280;
-const RING_MS = 260;
-
-/** A side note chalked under the count and circled, as a barman marks a record on the board. */
-function FansNote({ t, start, text }: { t: SharedValue<number>; start: number; text: string }) {
-  const [box, setBox] = useState({ w: 0, h: 0 });
-  const { d, length } = useMemo(() => {
-    const cx = box.w / 2;
-    const cy = box.h / 2;
-    const rx = box.w / 2 - 3;
-    const ry = box.h / 2 - 3;
-    return {
-      d: `M ${cx - rx} ${cy + 2} C ${cx - rx} ${cy - ry * 1.1}, ${cx + rx} ${cy - ry * 1.1}, ${cx + rx} ${cy} C ${cx + rx} ${cy + ry * 1.15}, ${cx - rx * 0.9} ${cy + ry * 1.1}, ${cx - rx * 0.86} ${cy - ry * 0.35}`,
-      length: Math.PI * (rx + ry) * 1.2,
-    };
-  }, [box.w, box.h]);
-  const ring = useAnimatedProps(() => {
-    const p = seg(t.value, start + NOTE_MS, RING_MS, ease.inOut);
-    return { strokeDashoffset: length * (1 - p), opacity: p > 0 ? 1 : 0 };
-  });
-  return (
-    <View style={{ alignSelf: 'flex-start', marginTop: 8, marginLeft: 14, paddingHorizontal: 16, paddingVertical: 8 }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-      <ChalkWrite t={t} start={start} duration={NOTE_MS} style={chalk(32, W.yellow)}>
-        {text}
-      </ChalkWrite>
-      {box.w > 0 ? (
-        <Svg width={box.w} height={box.h} style={{ position: 'absolute', left: 0, top: 0 }}>
-          <AnimatedPath d={d} stroke={W.yellow} strokeWidth={3.5} strokeLinecap="round" fill="none" strokeDasharray={[length, length]} animatedProps={ring} />
-        </Svg>
-      ) : null}
-    </View>
-  );
-}
-
 function MenuRow({ t, start, name, count }: { t: SharedValue<number>; start: number; name: string; count: string }) {
   const leader = useAnimatedStyle(() => ({ transform: [{ scaleX: seg(t.value, start + 100, 200, ease.out) }] }));
   return (
@@ -165,7 +131,6 @@ function MenuRow({ t, start, name, count }: { t: SharedValue<number>; start: num
 export function BeerCard({ data, t, story }: CardProps) {
   const beer = data.beer!;
   const beerName = keepShortWords(beer.name);
-  const fans = data.compare?.beerFans ?? null;
   const [lines, setLines] = useState<{ text: string; width: number; y: number; height: number }[] | null>(null);
   const [countBox, setCountBox] = useState({ w: 0, h: 0 });
   const [boxWidth, setBoxWidth] = useState(0);
@@ -227,7 +192,6 @@ export function BeerCard({ data, t, story }: CardProps) {
             </WText>
           </Appear>
         </View>
-        {fans ? <FansNote t={t} start={countAt + COUNT_MS + 40} text={tr.nv.wrapped.compare.beerFans(topShare(fans.topPercent))} /> : null}
       </View>
       {rows.length > 0 ? (
         <View style={{ gap: 6 }}>

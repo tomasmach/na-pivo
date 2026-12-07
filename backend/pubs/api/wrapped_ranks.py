@@ -29,7 +29,6 @@ REFRESH_EVERY = timedelta(hours=1)
 BEERS = "beers"
 EVENINGS = "evenings"
 NIGHT = "night"
-BEER_FANS = "beer_fans"
 PUB_REGULARS = "pub_regulars"
 
 
@@ -52,16 +51,12 @@ def compare_year(
     beers: int,
     evenings: int,
     night_beers: int,
-    kind_key: str | None,
-    kind_count: int,
     pub_key: str | None,
     pub_evenings: int,
 ) -> dict:
     """Shares for the recap's cards from the stored spreads; a card without one gets None."""
 
     wanted = Q(measure__in=[BEERS, EVENINGS, NIGHT], subject="")
-    if kind_key:
-        wanted |= Q(measure=BEER_FANS, subject=kind_key)
     if pub_key:
         wanted |= Q(measure=PUB_REGULARS, subject=pub_key)
     spreads = dict(WrappedRank.objects.filter(wanted, year=year).values_list("measure", "spread"))
@@ -70,7 +65,6 @@ def compare_year(
         "beers": _top(beers, spreads.get(BEERS), RANK_MIN_PEOPLE),
         "evenings": _top(evenings, spreads.get(EVENINGS), RANK_MIN_PEOPLE),
         "night": _top(night_beers, spreads.get(NIGHT), RANK_MIN_PEOPLE),
-        "beer_fans": _top(kind_count, spreads.get(BEER_FANS), RANK_MIN_PEOPLE),
         "pub_regulars": _top(pub_evenings, spreads.get(PUB_REGULARS), PUB_RANK_MIN_PEOPLE),
     }
 
@@ -90,13 +84,12 @@ def store_ranks(
     year: int,
     *,
     people: Mapping[str, Iterable[int]],
-    beer_fans: Mapping[str, list[int]],
     pub_regulars: Mapping[str, list[int]],
     now: datetime,
 ) -> int:
     """Replace the year's spreads. ``people`` maps a whole-year measure to everyone's values.
 
-    Beers and pubs with too few people never show a share, so they are not stored.
+    Pubs with too few guests never show a share, so they are not stored.
     Returns how many spreads it stored.
     """
 
@@ -104,15 +97,11 @@ def store_ranks(
         WrappedRank(year=year, measure=measure, subject="", spread=_spread(values), computed_at=now)
         for measure, values in people.items()
     ]
-    for measure, subjects, min_people in (
-        (BEER_FANS, beer_fans, RANK_MIN_PEOPLE),
-        (PUB_REGULARS, pub_regulars, PUB_RANK_MIN_PEOPLE),
-    ):
-        rows += [
-            WrappedRank(year=year, measure=measure, subject=subject, spread=_spread(values), computed_at=now)
-            for subject, values in subjects.items()
-            if len(values) >= min_people
-        ]
+    rows += [
+        WrappedRank(year=year, measure=PUB_REGULARS, subject=pub, spread=_spread(values), computed_at=now)
+        for pub, values in pub_regulars.items()
+        if len(values) >= PUB_RANK_MIN_PEOPLE
+    ]
     with transaction.atomic():
         WrappedRank.objects.filter(year=year).delete()
         WrappedRank.objects.bulk_create(rows, batch_size=500)

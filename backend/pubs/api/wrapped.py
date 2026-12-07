@@ -15,8 +15,7 @@ from collections import Counter, defaultdict
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
-from itertools import chain, groupby
-from operator import itemgetter
+from itertools import chain
 from zoneinfo import ZoneInfo
 
 from django.db.models import Count, QuerySet
@@ -100,11 +99,6 @@ def _counted_beers(drinks: QuerySet, start: datetime, end: datetime) -> QuerySet
 
 def _fold(text: str) -> str:
     return " ".join(text.split()).casefold()
-
-
-def _kind_key(beer_name: str, product_key: str, product_by_name: Mapping[str, str]) -> str:
-    folded = _fold(beer_name)
-    return product_key or product_by_name.get(folded) or f"name:{folded}"
 
 
 def _reaches(part: int, whole: int, percent: int) -> bool:
@@ -263,7 +257,8 @@ def compute_wrapped(
         day_beers[day] += 1
         month_beers[day.month] += 1
         spelling = beer_name.strip()
-        kind_key = _kind_key(beer_name, product_key, product_by_name)
+        folded = _fold(spelling)
+        kind_key = product_key or product_by_name.get(folded) or f"name:{folded}"
         kinds.setdefault(kind_key, _Beer()).add(spelling, seq)
 
         if cache_key is None:
@@ -317,7 +312,6 @@ def compute_wrapped(
         }
 
     ranked_kinds = sorted(kinds.values(), key=lambda k: (k.count, k.last_seq), reverse=True)
-    top_kind_key = max(kinds, key=lambda k: (kinds[k].count, kinds[k].last_seq), default=None)
     beer_card = None
     if beers >= BEER_CARD_MIN_BEERS:
         top_beer, *other_kinds = ranked_kinds
@@ -363,8 +357,6 @@ def compute_wrapped(
             beers=beers,
             evenings=evenings if evenings_card else 0,
             night_beers=night["beers"] if night else 0,
-            kind_key=top_kind_key if beer_card else None,
-            kind_count=beer_card["count"] if beer_card else 0,
             pub_key=top_pub_key if pub_card else None,
             pub_evenings=pub_card["evenings"] if pub_card else 0,
         )
@@ -434,22 +426,6 @@ def refresh_wrapped_ranks(now: datetime | None = None, *, force: bool = False) -
         best_night[account_id] = max(best_night[account_id], n)
     pub_regulars = {pub: [len(days) for days in people.values()] for pub, people in pub_days.items()}
 
-    beer_fans: defaultdict[str, list[int]] = defaultdict(list)
-    per_name = (
-        counted.values("account_id", "beer_name", "beer_product_key")
-        .annotate(n=Count("id"))
-        .order_by("account_id")
-        .values_list("account_id", "beer_name", "beer_product_key", "n")
-    )
-    for _, group in groupby(per_name.iterator(chunk_size=5000), key=itemgetter(0)):
-        rows = list(group)
-        product_by_name = {_fold(name): key for _, name, key, _ in rows if key}
-        kinds: Counter[str] = Counter()
-        for _, name, key, n in rows:
-            kinds[_kind_key(name, key, product_by_name)] += n
-        for kind, n in kinds.items():
-            beer_fans[kind].append(n)
-
     return wrapped_ranks.store_ranks(
         year,
         people={
@@ -457,7 +433,6 @@ def refresh_wrapped_ranks(now: datetime | None = None, *, force: bool = False) -
             wrapped_ranks.EVENINGS: evenings.values(),
             wrapped_ranks.NIGHT: best_night.values(),
         },
-        beer_fans=beer_fans,
         pub_regulars=pub_regulars,
         now=now,
     )

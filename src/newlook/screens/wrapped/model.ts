@@ -11,7 +11,6 @@ export type WrappedCompare = {
   beers: WrappedRank | null;
   evenings: WrappedRank | null;
   night: WrappedRank | null;
-  beerFans: WrappedRank | null;
   pubRegulars: WrappedRank | null;
 };
 

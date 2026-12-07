@@ -63,7 +63,6 @@ export const wrappedEn: typeof wrappedCs = {
     top: (top: string) => `TOP ${top}%`,
     evenings: (top: string) => `ONLY ${top}% OF BEER LOVERS HAD THIS MANY NIGHTS OUT.`,
     pub: (top: string) => `ONLY ${top}% OF ITS GUESTS CAME THIS OFTEN.`,
-    beerFans: (top: string) => `top ${top}% of its fans`,
     rank: 'RANK',
   },
   night: {

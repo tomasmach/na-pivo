@@ -83,7 +83,6 @@ export const wrappedCs = {
     top: (top: string) => `TOP ${top}\u00A0%`,
     evenings: (top: string) => `TOLIK VEČERŮ MÁ JEN ${top}\u00A0% PIVAŘŮ.`,
     pub: (top: string) => `TAK ČASTO SEM CHODÍ JEN ${top}\u00A0% HOSTŮ.`,
-    beerFans: (top: string) => `top ${top}\u00A0% fanoušků`,
     rank: 'POŘADÍ',
   },
   night: {

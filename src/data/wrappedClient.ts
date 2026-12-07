@@ -95,7 +95,6 @@ export function parseWrapped(body: unknown): WrappedData | null {
         beers: rank(compareRaw.beers),
         evenings: rank(compareRaw.evenings),
         night: rank(compareRaw.night),
-        beerFans: rank(compareRaw.beer_fans),
         pubRegulars: rank(compareRaw.pub_regulars),
       }
     : null;

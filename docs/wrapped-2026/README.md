@@ -152,7 +152,6 @@ Pivní rok porovnává člověka se všemi, kdo letos zapsali aspoň jedno zapo�
 | karta 4b | počet piv | sklenice s cejchem ve výšce umístění, „Natočeno nad cejch.“ |
 | karta 2 | počet večerů | žlutý řádek strojopisem pod měsícem |
 | karta 3 | večery v nejčastější hospodě mezi jejími hosty | řádek strojopisem pod počtem hospod |
-| karta 4 | počet nejčastějšího piva mezi jeho fanoušky | křídou pod počtem, zakroužkované |
 | karta 6 | nejvíc piv za večer | řádek „POŘADÍ“ na účtence |
 | etiketa | počet piv | řádek „POŘADÍ“ v tabulce |
 
@@ -211,7 +210,6 @@ Texty jsou bez rodu („máš 15 piv“, ne „vypil jsi“). Čeština skloňuj
 | compare.beers | {n} PIV TĚ ŘADÍ MEZI {top} NEJPILNĚJŠÍCH ZE {people} PIVAŘŮ. | {n} BEERS PUT YOU IN THE TOP {top} OF {people} BEER LOVERS. |
 | compare.evenings | TOLIK VEČERŮ MÁ JEN {top} PIVAŘŮ. | ONLY {top} OF BEER LOVERS HAD THIS MANY NIGHTS OUT. |
 | compare.pub | TAK ČASTO SEM CHODÍ JEN {top} HOSTŮ. | ONLY {top} OF ITS GUESTS CAME THIS OFTEN. |
-| compare.beerFans | top {top} fanoušků | top {top} of its fans |
 | compare.rank | POŘADÍ | RANK |
 | compare.top | TOP {top} | TOP {top} |
 | share.story | Sdílet do story | Share to story |

@@ -518,13 +518,12 @@ def test_compare_praises_only_the_top_quarter_and_shares_nothing_but_the_share(c
         _year_of(client, [1, 1, 1])
     assert set(_wrapped(client, heavy)["compare"].values()) == {None}
 
-    assert refresh_wrapped_ranks() == 5
+    assert refresh_wrapped_ranks() == 4
     assert refresh_wrapped_ranks() is None
     compare = _wrapped(client, heavy)["compare"]
     assert compare["beers"] == {"top_percent": 25.0, "people": 4}
     assert compare["evenings"] == {"top_percent": 25.0, "people": 4}
     assert compare["night"] == {"top_percent": 25.0, "people": 4}
-    assert compare["beer_fans"] == {"top_percent": 25.0, "people": 4}
     assert compare["pub_regulars"] == {"top_percent": 25.0, "people": 4}
     assert _wrapped(client, middle)["compare"]["beers"] is None
 
@@ -536,7 +535,7 @@ def test_compare_needs_enough_people(client):
     refresh_wrapped_ranks()
 
     compare = _wrapped(client, heavy)["compare"]
-    assert compare == {"beers": None, "evenings": None, "night": None, "beer_fans": None, "pub_regulars": None}
+    assert compare == {"beers": None, "evenings": None, "night": None, "pub_regulars": None}
 
 
 @pytest.mark.django_db
