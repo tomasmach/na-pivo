@@ -3,7 +3,7 @@
  * aggregates from every synced drink and from the friends the person shares with.
  */
 
-import type { WrappedData, WrappedTypeId } from '@/newlook/screens/wrapped/model';
+import type { WrappedData, WrappedRank, WrappedTypeId } from '@/newlook/screens/wrapped/model';
 
 import { clearCachedAnonymousAccount, ensureAccount } from './account';
 import { chainAbortSignal } from './apiFetch';
@@ -29,6 +29,13 @@ function counted(v: unknown): { name: string; count: number } | null {
   const name = text(v.name);
   const count = int(v.count);
   return name && count !== null ? { name, count } : null;
+}
+
+function rank(v: unknown): WrappedRank | null {
+  if (!isObject(v)) return null;
+  const topPercent = num(v.top_percent);
+  const people = int(v.people);
+  return topPercent !== null && topPercent > 0 && topPercent <= 100 && people ? { topPercent, people } : null;
 }
 
 /** Each card's part is dropped on its own when malformed, so one odd field never hides the whole recap. */
@@ -82,6 +89,16 @@ export function parseWrapped(body: unknown): WrappedData | null {
   const nightDay = nightRaw ? day(nightRaw.day) : null;
   const nightBeers = nightRaw ? int(nightRaw.beers) : null;
   const night = nightRaw && nightDay && nightBeers ? { pub: text(nightRaw.pub), day: nightDay, beers: nightBeers } : null;
+  const compareRaw = isObject(body.compare) ? body.compare : null;
+  const compare = compareRaw
+    ? {
+        beers: rank(compareRaw.beers),
+        evenings: rank(compareRaw.evenings),
+        night: rank(compareRaw.night),
+        beerFans: rank(compareRaw.beer_fans),
+        pubRegulars: rank(compareRaw.pub_regulars),
+      }
+    : null;
 
   return {
     beers,
@@ -94,6 +111,7 @@ export function parseWrapped(body: unknown): WrappedData | null {
     beer,
     crew,
     night,
+    compare,
     type,
   };
 }

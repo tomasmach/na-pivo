@@ -9,7 +9,7 @@ import { t as tr } from '@/i18n';
 import { Appear, ARCHIVO_ACCENTED_LINE, ARCHIVO_DIGIT, ARCHIVO_UPPER, archivo, fitSize, Kicker, mono, W, WText } from '../parts';
 import { ease, mix, seg, squash, useCountUp, useHapticMarks, useSoundMarks } from '../timeline';
 import { keepShortWords } from '../czech';
-import type { CardProps } from './shared';
+import { topShare, type CardProps } from './shared';
 
 const FIRST_DROP = 220;
 const DROP_WINDOW = 930;
@@ -125,6 +125,7 @@ function Week({ t, byWeekday, topWeekday }: { t: SharedValue<number>; byWeekday:
 
 export function EveningsCard({ data, t }: CardProps) {
   const evenings = data.evenings!;
+  const rank = data.compare?.evenings ?? null;
   const [width, setWidth] = useState(0);
   const drops = useMemo(() => dropOrder(evenings.byWeekday, evenings.topWeekday), [evenings.byWeekday, evenings.topWeekday]);
   const lastLanding = (drops[drops.length - 1]?.start ?? FIRST_DROP) + FALL_MS;
@@ -164,6 +165,11 @@ export function EveningsCard({ data, t }: CardProps) {
       <Appear t={t} start={lastLanding + 180} duration={300} dy={8} style={{ marginTop: 14 }}>
         <WText style={mono(15, W.paperSoft, 1.2)}>{keepShortWords(tr.nv.wrapped.evenings.month(evenings.topMonth))}</WText>
       </Appear>
+      {rank ? (
+        <Appear t={t} start={lastLanding + 250} duration={300} dy={8} style={{ marginTop: 6 }}>
+          <WText style={mono(15, W.yellow, 1.2)}>{keepShortWords(tr.nv.wrapped.compare.evenings(topShare(rank.topPercent)))}</WText>
+        </Appear>
+      ) : null}
     </View>
   );
 }

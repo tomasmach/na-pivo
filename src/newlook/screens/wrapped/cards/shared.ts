@@ -21,6 +21,7 @@ export const SURFACE: Record<WrappedCardKind, Surface> = {
   evenings: 'ink',
   pub: 'yellow',
   beer: 'board',
+  compare: 'yellow',
   crew: 'ink',
   night: 'yellow',
   type: 'ink',
@@ -43,6 +44,12 @@ export function dayFull(day: string): string {
 }
 
 export function decimal(value: number): string {
+  return value.toLocaleString(intlLocale, { maximumFractionDigits: 1 });
+}
+
+/** "5" for top 4.82 %, "0,4" under one percent: always rounded up, never flattering past the truth. */
+export function topShare(topPercent: number): string {
+  const value = topPercent >= 1 ? Math.ceil(topPercent) : Math.ceil(topPercent * 10) / 10;
   return value.toLocaleString(intlLocale, { maximumFractionDigits: 1 });
 }
 

@@ -12,6 +12,7 @@ Každá karta je jedna věc z hospody a jednou se pohne tak, jak se ta věc hýb
 | 2 | Večery | týden z tácků | černá | [02](screens/02-vecery.jpg) |
 | 3 | Hospoda | vývěsní štít a vchod | žlutá | [03](screens/03-hospoda.jpg) |
 | 4 | Pivo | křídová tabule | tabule | [04](screens/04-pivo.jpg) |
+| 4b | Ty a ostatní | sklenice s cejchem | žlutá | |
 | 5 | Parta | cedulka Rezervováno | černá | [05](screens/05-parta.jpg) |
 | 6 | Nejsilnější večer | účtenka z té noci | žlutá | [06](screens/06-nejsilnejsi-vecer.jpg) |
 | 7 | Typ a sdílení | sběratelská etiketa | černá | [07](screens/07-typ-a-sdileni.jpg) |
@@ -20,7 +21,7 @@ Krajní případy jsou v `screens/krajni-*.jpg`, rok se 3 pivy v `screens/3-piva
 
 ## Kdy se karta ukáže
 
-Karta se ukáže, jen když na ni má člověk data. Wrapped má proto 2 až 7 karet a lišta stories má tolik segmentů, kolik karet člověk uvidí. Číslo etikety na kartě 7 (`Č. 7/7`, `Č. 2/2`) odpovídá pořadí a počtu karet.
+Karta se ukáže, jen když na ni má člověk data. Wrapped má proto 2 až 8 karet a lišta stories má tolik segmentů, kolik karet člověk uvidí. Číslo etikety na kartě 7 (`Č. 8/8`, `Č. 2/2`) odpovídá pořadí a počtu karet.
 
 | # | Podmínka | Data |
 |---|---|---|
@@ -29,6 +30,7 @@ Karta se ukáže, jen když na ni má člověk data. Wrapped má proto 2 až 7 k
 | 3 | nejčastější hospoda aspoň 2 večery | název hospody, večery v ní, večery celkem, počet hospod, počet měst |
 | 4 | aspoň 5 piv | nejčastější pivo a jeho počet, celkem piv, další druhy s počty (nejvýš 2 řádky, zbytek jako „N dalších druhů“) |
 | 5 | aspoň 1 večer s kamarádem ve stejné hospodě | kamarád s nejvíc společnými večery, počet těch večerů |
+| 4b | v top 25 % podle počtu piv mezi aspoň 100 lidmi | podíl („top 5 %“), počet lidí, počet piv |
 | 6 | aspoň 3 večery | večer s nejvíc pivy: datum, hospoda, počet piv |
 | 7 | vždy | typ, piv, večerů, hospoda a pivo z karet 3 a 4, když se ukázaly |
 
@@ -135,10 +137,26 @@ Nadpis každé karty se vypíše jako na psacím stroji za blokovým kurzorem. O
 | 3 | Štít spadne na řetězech, řetězy ho chytí a obrazovka sebou trhne, jednou se zhoupne a usadí. Pak vystoupí vchod a slovo po slově se zespoda vysune počet večerů. |
 | 4 | Název piva se napíše křídou, z křídy se práší, a podtrhne se. Pak se dopíše počet a zbytek lístku. |
 | 5 | Cedulka se postaví a zvýrazňovač podtrhne počet večerů. Na stůl přijedou z boků dva půllitry, nakloní se k sobě, ťuknou si a vystříkne pivo s pěnou. |
+| 4b | Cejch se nakreslí přes sklenici, pivo se do ní načepuje až k cejchu, pěna přeteče kousek nad něj a dosedne s úderem. |
 | 6 | Účtenka vyjede z pokladny shora po krátkých posunech jako z tiskárny a chvěje se s ní, utrhne se s cuknutím a velké číslo se dotiskne naposled. |
 | 7 | Etiketa se plácne na obrazovku jako nálepka, obrazovka sebou trhne, od krajů odletí prach a etiketou jednou přejede odlesk. |
 
 Časování a easing berou tokeny z `src/newlook/motion.ts`, kde to jde.
+
+## Ty a ostatní
+
+Pivní rok porovnává člověka se všemi, kdo letos zapsali aspoň jedno započítané pivo. Ukáže jen podíl lidí („top 5 %“) a jejich počet, nikdy čísla, jména ani účty ostatních. Porovnání se ukáže, jen když chválí: člověk je v top 25 % a skupina má aspoň 100 lidí (hospoda aspoň 30). Podíl se zaokrouhluje vždy nahoru, pod 1 % na desetiny („top 0,4 %“).
+
+| Kde | Co se porovnává | Podoba |
+|---|---|---|
+| karta 4b | počet piv | sklenice s cejchem ve výšce umístění, „Natočeno nad cejch.“ |
+| karta 2 | počet večerů | žlutý řádek strojopisem pod měsícem |
+| karta 3 | večery v nejčastější hospodě mezi jejími hosty | řádek strojopisem pod počtem hospod |
+| karta 4 | počet nejčastějšího piva mezi jeho fanoušky | křídou pod počtem, zakroužkované |
+| karta 6 | nejvíc piv za večer | řádek „POŘADÍ“ na účtence |
+| etiketa | počet piv | řádek „POŘADÍ“ v tabulce |
+
+Worker na serveru nejvýš jednou za hodinu přepočítá, kolik lidí dosáhlo které hodnoty, a uloží jen tyhle počty do tabulky `WrappedRank`. Otevření Pivního roku tak čte pár řádků a neprochází data všech. Účty čekající na smazání se nepočítají. Než worker po nasazení poprvé doběhne, má `compare` všechny hodnoty `null`. Pole `compare` v odpovědi je navíc; appky bez něj ho ignorují a server bez něj vrací `null`.
 
 ## Zvuk
 
@@ -188,6 +206,14 @@ Texty jsou bez rodu („máš 15 piv“, ne „vypil jsi“). Čeština skloňuj
 | night.kicker | TVŮJ NEJSILNĚJŠÍ VEČER | YOUR BIGGEST NIGHT |
 | type.kicker | TVŮJ TYP | YOUR TYPE |
 | type.label | MŮJ TYP | MY TYPE |
+| compare.kicker | TY A OSTATNÍ | YOU VS EVERYONE |
+| compare.title | Natočeno nad cejch. | Poured past the line. |
+| compare.beers | {n} PIV TĚ ŘADÍ MEZI {top} NEJPILNĚJŠÍCH ZE {people} PIVAŘŮ. | {n} BEERS PUT YOU IN THE TOP {top} OF {people} BEER LOVERS. |
+| compare.evenings | TOLIK VEČERŮ MÁ JEN {top} PIVAŘŮ. | ONLY {top} OF BEER LOVERS HAD THIS MANY NIGHTS OUT. |
+| compare.pub | TAK ČASTO SEM CHODÍ JEN {top} HOSTŮ. | ONLY {top} OF ITS GUESTS CAME THIS OFTEN. |
+| compare.beerFans | top {top} fanoušků | top {top} of its fans |
+| compare.rank | POŘADÍ | RANK |
+| compare.top | TOP {top} | TOP {top} |
 | share.story | Sdílet do story | Share to story |
 | share.save | Uložit obrázek | Save image |
 

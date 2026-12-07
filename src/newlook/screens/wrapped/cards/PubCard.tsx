@@ -7,7 +7,7 @@ import { t as tr } from '@/i18n';
 import { Appear, ARCHIVO_ACCENTED_LINE, ARCHIVO_UPPER, archivo, Kicker, mono, W, WordsUp, WText } from '../parts';
 import { catchSwing, ease, mix, seg, shake, useHapticMarks, useSoundMarks } from '../timeline';
 import { keepShortWords } from '../czech';
-import type { CardProps } from './shared';
+import { topShare, type CardProps } from './shared';
 
 const DOOR = require('../../../../../assets/images/wrapped/hospoda-vchod.png');
 
@@ -56,6 +56,7 @@ function Sign({ t, name, width }: { t: Parameters<typeof Appear>[0]['t']; name: 
 
 export function PubCard({ data, t, secret, story }: CardProps) {
   const pub = data.pub!;
+  const rank = data.compare?.pubRegulars ?? null;
   const [width, setWidth] = useState(0);
   useHapticMarks(t, [LAND], 'hit');
   useSoundMarks(t, [LAND - 40], 'chain');
@@ -76,6 +77,11 @@ export function PubCard({ data, t, secret, story }: CardProps) {
       <Appear t={t} start={COUNT_AT + 420} duration={300} dy={8} style={{ marginTop: 14 }}>
         <WText style={mono(15, W.ink, 1.2)}>{keepShortWords(tr.nv.wrapped.pub.all(pub.pubs, pub.cities))}</WText>
       </Appear>
+      {rank ? (
+        <Appear t={t} start={COUNT_AT + 560} duration={300} dy={8} style={{ marginTop: 4 }}>
+          <WText style={mono(15, W.ink, 1.2)}>{keepShortWords(tr.nv.wrapped.compare.pub(topShare(rank.topPercent)))}</WText>
+        </Appear>
+      ) : null}
     </Animated.View>
   );
 }

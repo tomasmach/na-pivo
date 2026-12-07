@@ -4,6 +4,7 @@ import { Image, StyleSheet, View } from 'react-native';
 import { t as tr } from '@/i18n';
 
 import { BeerCard } from './cards/BeerCard';
+import { CompareCard } from './cards/CompareCard';
 import { CrewCard } from './cards/CrewCard';
 import { EveningsCard } from './cards/EveningsCard';
 import { NightCard } from './cards/NightCard';
@@ -44,6 +45,8 @@ export function CardView({ kind, ...props }: CardProps & { kind: WrappedCardKind
       return <PubCard {...props} />;
     case 'beer':
       return <BeerCard {...props} />;
+    case 'compare':
+      return <CompareCard {...props} />;
     case 'crew':
       return <CrewCard {...props} />;
     case 'night':

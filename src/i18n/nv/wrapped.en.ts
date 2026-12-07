@@ -55,6 +55,17 @@ export const wrappedEn: typeof wrappedCs = {
     evenings: (n: number) => `${n} ${englishPlural(n, { one: 'night', other: 'nights' })}`,
     samePub: 'at the same pub.',
   },
+  compare: {
+    kicker: 'YOU VS EVERYONE',
+    title: 'Poured past the line.',
+    beers: (beers: number, top: string, _people: number, peopleText: string) =>
+      `${beers} ${englishPlural(beers, { one: 'BEER', other: 'BEERS' })} PUT YOU IN THE TOP ${top}% OF ${peopleText} BEER LOVERS.`,
+    top: (top: string) => `TOP ${top}%`,
+    evenings: (top: string) => `ONLY ${top}% OF BEER LOVERS HAD THIS MANY NIGHTS OUT.`,
+    pub: (top: string) => `ONLY ${top}% OF ITS GUESTS CAME THIS OFTEN.`,
+    beerFans: (top: string) => `top ${top}% of its fans`,
+    rank: 'RANK',
+  },
   night: {
     kicker: 'YOUR BIGGEST NIGHT',
     noPub: 'NIGHT OUT',
