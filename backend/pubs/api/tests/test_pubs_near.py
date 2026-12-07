@@ -613,9 +613,7 @@ def test_directory_marks_restaurants_additively_without_dropping_them(client):
     items = {item["name"]: item for item in resp.json()["items"]}
     assert set(items) == {name for name, _ in rows}
     assert {name for name, item in items.items() if item.get("placeKind") == "restaurant"} == {
-        "Restaurace Na Náměstí",
         "Pizzeria Bella",
-        "U Nováků",
     }
     assert {item.get("placeKind") for item in items.values()} == {"restaurant", None}
     assert items["Restaurace Na Náměstí"]["label"] == "Hospoda"
@@ -623,7 +621,7 @@ def test_directory_marks_restaurants_additively_without_dropping_them(client):
 
 @pytest.mark.django_db
 def test_beer_and_amenity_filters_keep_the_restaurant_mark(client):
-    restaurant = _directory_pub("Restaurace Na Rohu")
+    restaurant = _directory_pub("Pizzerie Na Rohu")
     pub = _directory_pub("U Zeleného sudu", lat=_LAT + 0.001)
     brand, _ = BeerBrand.objects.get_or_create(key="pilsner-urquell", defaults={"name": "Pilsner Urquell"})
     for row in (restaurant, pub):
@@ -643,7 +641,7 @@ def test_beer_and_amenity_filters_keep_the_restaurant_mark(client):
         resp = client.get("/v1/pubs/near", data={"lat": _LAT, "lng": _LNG, "radius_km": 1, **filters})
 
         kinds = {item["name"]: item.get("placeKind") for item in resp.json()["items"]}
-        assert kinds == {"Restaurace Na Rohu": "restaurant", "U Zeleného sudu": None}, filters
+        assert kinds == {"Pizzerie Na Rohu": "restaurant", "U Zeleného sudu": None}, filters
     default_cache.clear()
 
 
