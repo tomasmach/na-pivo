@@ -3,7 +3,7 @@ import { wrappedCs } from '@/i18n/nv/wrapped.cs';
 
 import { belowShare, topShare } from '../cards/shared';
 import { czechInstrumental } from '../czech';
-import { wrappedCards } from '../model';
+import { inWrappedSeason, wrappedCards } from '../model';
 import { tallyLayout } from '../tally';
 
 const FULL = {
@@ -135,5 +135,13 @@ describe('Czech copy', () => {
     expect(wrappedCs.evenings.month(9)).toBe('NEJVÍC PIV PADLO V ŘÍJNU.');
     expect(wrappedCs.evenings.title(4)).toBe('VEČERY NA PIVU');
     expect(wrappedCs.evenings.title(104)).toBe('VEČERŮ NA PIVU');
+  });
+});
+
+describe('inWrappedSeason', () => {
+  it('lasts through the last day of 2026 on the phone clock and ends with the new year', () => {
+    expect(inWrappedSeason(new Date(2026, 11, 7, 12))).toBe(true);
+    expect(inWrappedSeason(new Date(2026, 11, 31, 23, 59, 59))).toBe(true);
+    expect(inWrappedSeason(new Date(2027, 0, 1, 0, 0, 0))).toBe(false);
   });
 });

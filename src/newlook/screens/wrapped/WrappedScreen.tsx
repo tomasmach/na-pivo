@@ -19,6 +19,7 @@ import { type Entry, PourLayer } from './Pour';
 import { ease, ENTRANCE_MS, mix, seg, useTimeline } from './timeline';
 import { showWrapped, useWrapped } from './useWrapped';
 import { useWrappedSound } from './useWrappedSound';
+import { markWrappedSeen } from './wrappedSeen';
 
 /** How long a card stays before the next one comes on its own. */
 const CARD_MS = 7000;
@@ -166,6 +167,8 @@ function Stories({ initial, openedAt }: { initial: WrappedData; openedAt: number
   const shown = covered >= top.key ? top : stack.length > 1 ? stack[stack.length - 2] : null;
   const surface: Surface = shown ? SURFACE[cards[shown.index]] : 'ink';
   const last = index === cards.length - 1;
+
+  useEffect(markWrappedSeen, []);
 
   useEffect(() => {
     navigation.setOptions({ statusBarStyle: surface === 'yellow' ? 'dark' : 'light' });

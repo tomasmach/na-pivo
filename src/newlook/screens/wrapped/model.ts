@@ -1,5 +1,10 @@
 export const WRAPPED_YEAR = 2026;
 
+/** The profile offers the recap, and it opens once by itself, until the last day of its year on the phone's clock. */
+export function inWrappedSeason(now: Date): boolean {
+  return now.getFullYear() === WRAPPED_YEAR;
+}
+
 export type WrappedTypeId = 'na-jedno' | 'partak' | 'objevitel' | 'ochutnavac' | 'stamgast' | 'klasik' | 'pohodar';
 
 export type WrappedCardKind = 'total' | 'evenings' | 'pub' | 'beer' | 'compare' | 'crew' | 'night' | 'type';

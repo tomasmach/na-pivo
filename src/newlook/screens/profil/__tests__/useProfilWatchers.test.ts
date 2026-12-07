@@ -10,9 +10,14 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 
 const mockPush = jest.fn();
 let mockPath = '/nv/kompas';
-const mockAccount = { needsNickname: false, profile: null as { id: string } | null };
+const mockAccount = {
+  needsNickname: false,
+  profile: null as { id: string } | null,
+  session: null as { accountId: string } | null,
+};
 const mockMe: { xp: { level: number } | null; isSignedIn: boolean } = { xp: null, isSignedIn: false };
 const mockObserveLevel = jest.fn();
+const mockPrefetchWrapped = jest.fn();
 
 jest.mock('expo-router', () => ({
   usePathname: () => mockPath,
@@ -30,9 +35,11 @@ jest.mock('../profilModel', () => ({
   useMe: () => mockMe,
 }));
 jest.mock('../../../ui/store', () => ({ toast: jest.fn() }));
+jest.mock('../../wrapped/useWrapped', () => ({ prefetchWrapped: (...args: unknown[]) => mockPrefetchWrapped(...args) }));
 
 const SEEN_KEY = 'na-pivo-pub-reminder-onboarding-seen-version';
 const PUBLIC_ASK_KEY = 'na-pivo-public-nights-ask-seen';
+const WRAPPED_SEEN_KEY = 'na-pivo-wrapped-2026-seen';
 
 type Loaded = {
   useProfilWatchers: typeof import('../useProfilWatchers').useProfilWatchers;
@@ -74,9 +81,15 @@ beforeEach(() => {
   mockPath = '/nv/kompas';
   mockAccount.needsNickname = false;
   mockAccount.profile = null;
+  mockAccount.session = null;
   mockMe.xp = null;
   mockMe.isSignedIn = false;
   mockObserveLevel.mockReset();
+  mockPrefetchWrapped.mockReset();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
 });
 
 /** The pub-reminder tests start after the one-time public-nights ask was answered. */
@@ -236,5 +249,116 @@ describe('pub reminder offer in the new look', () => {
     await view.rerender({});
     await flush();
     expect(mockPush.mock.calls).toEqual([['/nv/pripominky'], ['/nv/dokoncit-ucet']]);
+  });
+});
+
+describe('beer year opens by itself once', () => {
+  /** Only the clock is fake; timers stay real for the awaited storage. */
+  function today(date: Date) {
+    jest.useFakeTimers({
+      now: date,
+      doNotFake: ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'],
+    });
+  }
+
+  /** The other launch sheets are answered, so only the beer year is left. */
+  async function loadQuiet(): Promise<Loaded> {
+    const loaded = await loadAsked();
+    loaded.settings.setState({ pubReminderEnabled: true });
+    return loaded;
+  }
+
+  beforeEach(() => {
+    today(new Date(2026, 11, 7, 20));
+    mockAccount.session = { accountId: 'acc-1' };
+  });
+
+  it('opens over a tab once the recap has loaded with beers, and not again this launch', async () => {
+    mockPrefetchWrapped.mockResolvedValue(true);
+    const { useProfilWatchers } = await loadQuiet();
+    const view = await renderHook(() => useProfilWatchers());
+    await flush();
+    expect(mockPrefetchWrapped).toHaveBeenCalledWith('acc-1');
+    expect(mockPush.mock.calls).toEqual([['/nv/wrapped']]);
+
+    mockPath = '/nv/wrapped';
+    await view.rerender({});
+    mockPath = '/nv/kompas';
+    await view.rerender({});
+    await flush();
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPrefetchWrapped).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits behind another launch sheet and comes once it closes', async () => {
+    mockPrefetchWrapped.mockResolvedValue(true);
+    const { useProfilWatchers } = load();
+    const view = await renderHook(() => useProfilWatchers());
+    await flush();
+    expect(mockPush.mock.calls).toEqual([['/nv/verejne-noci']]);
+
+    mockPath = '/nv/verejne-noci';
+    await view.rerender({});
+    mockPath = '/nv/kompas';
+    await view.rerender({});
+    await flush();
+    expect(mockPush.mock.calls[1]).toEqual(['/nv/wrapped']);
+  });
+
+  it('stays away once the stories were seen, from here or from the diary or profile', async () => {
+    const { useProfilWatchers, storage } = await loadQuiet();
+    await storage.setItem(WRAPPED_SEEN_KEY, '1');
+    await renderHook(() => useProfilWatchers());
+    await flush();
+    expect(mockPrefetchWrapped).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('never opens on an error, an empty year or without an account', async () => {
+    mockPrefetchWrapped.mockResolvedValue(false);
+    const { useProfilWatchers } = await loadQuiet();
+    const view = await renderHook(() => useProfilWatchers());
+    await flush();
+    expect(mockPush).not.toHaveBeenCalled();
+
+    mockAccount.session = null;
+    await view.rerender({});
+    await flush();
+    expect(mockPrefetchWrapped).toHaveBeenCalledTimes(1);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('drops a recap that finished loading after a switch to another account', async () => {
+    let finish!: (ready: boolean) => void;
+    mockPrefetchWrapped.mockReturnValueOnce(new Promise<boolean>((resolve) => (finish = resolve))).mockResolvedValue(false);
+    const { useProfilWatchers } = await loadQuiet();
+    const view = await renderHook(() => useProfilWatchers());
+    await flush();
+
+    mockAccount.session = { accountId: 'acc-2' };
+    await view.rerender({});
+    await act(async () => finish(true));
+    await flush();
+    expect(mockPrefetchWrapped.mock.calls).toEqual([['acc-1'], ['acc-2']]);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('is over after the last day of 2026', async () => {
+    today(new Date(2027, 0, 1, 0, 0, 1));
+    mockPrefetchWrapped.mockResolvedValue(true);
+    const { useProfilWatchers } = await loadQuiet();
+    await renderHook(() => useProfilWatchers());
+    await flush();
+    expect(mockPrefetchWrapped).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('waits out the welcome session', async () => {
+    mockPrefetchWrapped.mockResolvedValue(true);
+    const { useProfilWatchers, onboarding } = await loadQuiet();
+    onboarding.setState({ firstLaunchSession: true });
+    await renderHook(() => useProfilWatchers());
+    await flush();
+    expect(mockPrefetchWrapped).not.toHaveBeenCalled();
   });
 });

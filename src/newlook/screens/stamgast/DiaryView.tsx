@@ -33,6 +33,7 @@ import { VerdictMark } from './PubVerdict';
 import { nightDayLabel } from './stamgastFormat';
 import { useNvRouter } from '../../duo/details';
 import { WRAPPED_YEAR } from '../wrapped/model';
+import { WrappedEntry } from '../wrapped/WrappedEntry';
 
 type Period = 'tyden' | 'mesic' | 'rok';
 
@@ -413,7 +414,6 @@ function Week({ nights, today }: { nights: Night[]; today: string }) {
 
 function Year({ nights, today }: { nights: Night[]; today: string }) {
   const copy = t.nv.stamgast;
-  const router = useNvRouter();
   const money = useMoney();
   const [offset, setOffset] = useState(0);
   const [remote, setRemote] = useState<RemoteStats | null>(null);
@@ -448,21 +448,7 @@ function Year({ nights, today }: { nights: Night[]; today: string }) {
   return (
     <>
       <Hero count={total} label={copy.heroYear(total, year)} meta={[copy.evenings(evenings), copy.pubs(distinctPubs(inYear)), money(spent)].join(copy.metaSep)} />
-      {year === WRAPPED_YEAR && total > 0 ? (
-        <Press
-          haptic
-          onPress={() => router.push('/nv/wrapped')}
-          accessibilityRole="button"
-          testID="wrapped-entry"
-          style={[s.row, { alignSelf: 'center', height: 40, borderRadius: 20, paddingHorizontal: 16, gap: 8, marginTop: -6, backgroundColor: C.yellow }]}
-        >
-          <Icon name="beer" size={16} color={C.black} />
-          <T s={15} w={700} c={C.black}>
-            {t.nv.wrapped.entry}
-          </T>
-          <Icon name="chevron-right" size={16} color={C.black} />
-        </Press>
-      ) : null}
+      {year === WRAPPED_YEAR && total > 0 ? <WrappedEntry style={{ alignSelf: 'center', marginTop: -6 }} /> : null}
       <View style={{ backgroundColor: C.card, borderRadius: 24, padding: 14, gap: 12 }}>
         <CardHead title={String(year)} onPrev={() => setOffset(offset - 1)} onNext={() => setOffset(offset + 1)} nextDisabled={offset >= 0} prevLabel={copy.prevYear} nextLabel={copy.nextYear} />
         {[0, 1, 2].map((row) => (
