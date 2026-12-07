@@ -19,7 +19,7 @@ from rest_framework.test import APIClient
 
 from pubs.api import wrapped_ranks
 from pubs.api.wrapped import refresh_wrapped_ranks, wrapped_type
-from pubs.models import Account, BeerBrand, BeerProduct, DrinkLog, PubDirectory
+from pubs.models import Account, BeerBrand, BeerProduct, DrinkLog, PubDirectory, WrappedRank
 
 PRAGUE = ZoneInfo("Europe/Prague")
 URL = "/v1/me/wrapped/2026"
@@ -549,3 +549,14 @@ def test_compare_counts_everyone_who_reached_the_same_number(client):
     refresh_wrapped_ranks()
 
     assert _wrapped(client, first)["compare"]["beers"] is None
+
+
+@pytest.mark.django_db
+def test_ranks_count_evenings_by_the_recap_drinking_day_across_dst(client):
+    token, _ = _register(client)
+    _beer(client, token, _at("2026-03-28", 22), TYGR)
+    _beer(client, token, _at("2026-03-29", 4, 30), TYGR)
+    refresh_wrapped_ranks()
+
+    assert _wrapped(client, token)["evening_count"] == 2
+    assert WrappedRank.objects.get(year=2026, measure="evenings", subject="").spread == [[2, 1]]

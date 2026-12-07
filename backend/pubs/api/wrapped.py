@@ -19,8 +19,8 @@ from itertools import chain, groupby
 from operator import itemgetter
 from zoneinfo import ZoneInfo
 
-from django.db.models import Count, F, QuerySet
-from django.db.models.functions import TruncDate
+from django.db.models import Count, QuerySet
+from django.db.models.functions import ExtractHour, TruncDate
 from django.utils import timezone
 
 from pubs.models import Account, CanonicalPub, DrinkLog, PubDirectory, PubVisit
@@ -105,10 +105,6 @@ def _fold(text: str) -> str:
 def _kind_key(beer_name: str, product_key: str, product_by_name: Mapping[str, str]) -> str:
     folded = _fold(beer_name)
     return product_key or product_by_name.get(folded) or f"name:{folded}"
-
-
-def _drinking_day_sql() -> TruncDate:
-    return TruncDate(F("drank_at") - timedelta(hours=4), tzinfo=_PRAGUE)
 
 
 def _reaches(part: int, whole: int, percent: int) -> bool:
@@ -412,29 +408,31 @@ def refresh_wrapped_ranks(now: datetime | None = None, *, force: bool = False) -
         return None
     counted = _counted_beers(DrinkLog.objects.filter(account__status=Account.Status.ACTIVE), *_year_bounds(year))
 
+    day_beers: Counter[tuple[int, date]] = Counter()
+    pub_days: defaultdict[str, defaultdict[int, set[date]]] = defaultdict(lambda: defaultdict(set))
+    per_hour = (
+        counted.annotate(
+            local_date=TruncDate("drank_at", tzinfo=_PRAGUE),
+            local_hour=ExtractHour("drank_at", tzinfo=_PRAGUE),
+        )
+        .values("account_id", "cache_key", "local_date", "local_hour")
+        .annotate(n=Count("id"))
+        .values_list("account_id", "cache_key", "local_date", "local_hour", "n")
+    )
+    for account_id, cache_key, local_date, local_hour, n in per_hour.iterator(chunk_size=5000):
+        day = local_date - timedelta(days=1) if local_hour < 4 else local_date
+        day_beers[account_id, day] += n
+        if cache_key is not None:
+            pub_days[cache_key][account_id].add(day)
+
     beers: Counter[int] = Counter()
     evenings: Counter[int] = Counter()
     best_night: Counter[int] = Counter()
-    per_evening = (
-        counted.annotate(day=_drinking_day_sql())
-        .values("account_id", "day")
-        .annotate(n=Count("id"))
-        .values_list("account_id", "n")
-    )
-    for account_id, n in per_evening.iterator(chunk_size=5000):
+    for (account_id, _), n in day_beers.items():
         beers[account_id] += n
         evenings[account_id] += 1
         best_night[account_id] = max(best_night[account_id], n)
-
-    pub_regulars: defaultdict[str, list[int]] = defaultdict(list)
-    per_pub = (
-        counted.filter(cache_key__isnull=False)
-        .values("cache_key", "account_id")
-        .annotate(n=Count(_drinking_day_sql(), distinct=True))
-        .values_list("cache_key", "n")
-    )
-    for pub_key, n in per_pub.iterator(chunk_size=5000):
-        pub_regulars[pub_key].append(n)
+    pub_regulars = {pub: [len(days) for days in people.values()] for pub, people in pub_days.items()}
 
     beer_fans: defaultdict[str, list[int]] = defaultdict(list)
     per_name = (
