@@ -28,16 +28,24 @@ const SCREEN_FADE_MS = 350;
 /** How the card's own segment is filled: by the running progress, or fixed while the card is only under a new one. */
 type Current = 'live' | 'full' | 'empty';
 
+function LiveFill({ progress, color }: { progress: SharedValue<number>; color: string }) {
+  const fill = useAnimatedStyle(() => ({ transform: [{ scaleX: progress.value }] }));
+  return <Animated.View style={[{ flex: 1, backgroundColor: color, transformOrigin: 'left' }, fill]} />;
+}
+
 function Segment({ i, index, current, progress, color }: { i: number; index: number; current: Current; progress: SharedValue<number>; color: string }) {
-  const fill = useAnimatedStyle(() => ({
-    transform: [{ scaleX: i < index ? 1 : i > index ? 0 : current === 'live' ? progress.value : current === 'full' ? 1 : 0 }],
-  }));
+  const live = i === index && current === 'live';
+  const full = i < index || (i === index && current === 'full');
   return (
     <View style={{ flex: 1, height: 3, borderRadius: 1.5, backgroundColor: `${color}40`, overflow: 'hidden' }}>
-      <Animated.View style={[{ flex: 1, backgroundColor: color, transformOrigin: 'left' }, fill]} />
+      {live ? <LiveFill progress={progress} color={color} /> : full ? <View style={{ flex: 1, backgroundColor: color }} /> : null}
     </View>
   );
 }
+
+const CAMERA_MS = 1100;
+/** The same object every frame once the camera has settled, so Reanimated stops sending it. */
+const CAMERA_REST = { transform: [{ scale: 1 }] };
 
 /** Memoised, so the screen's own state (pour, bar, status bar) never re-renders a playing card. */
 const Card = memo(function Card({
@@ -58,7 +66,7 @@ const Card = memo(function Card({
   cover: DerivedValue<number>;
 }) {
   const t = useTimeline(false, paused, cover);
-  const camera = useAnimatedStyle(() => ({ transform: [{ scale: mix(1.05, 1, seg(t.value, 0, 1100, ease.out)) }] }));
+  const camera = useAnimatedStyle(() => (t.value >= CAMERA_MS ? CAMERA_REST : { transform: [{ scale: mix(1.05, 1, seg(t.value, 0, CAMERA_MS, ease.out)) }] }));
   return (
     <Animated.View style={[{ flex: 1 }, camera]}>
       <CardView kind={kind} data={data} t={t} story={false} index={index} count={count} secret={secret} />

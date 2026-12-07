@@ -32,8 +32,13 @@ export function dropOrder(byWeekday: number[], topWeekday: number): Drop[] {
   return drops;
 }
 
+/** Returned as the same object every frame, so a coaster that has landed is not sent to the native view again. */
+const LANDED = { opacity: 1, transform: [{ translateY: 0 }, { perspective: 500 }, { rotateX: '0deg' }, { scaleY: 1 }, { scaleX: 1 }] };
+
 function Coaster({ t, drop, size, x, y, fall, color }: { t: SharedValue<number>; drop: Drop; size: number; x: number; y: number; fall: number; color: string }) {
   const animated = useAnimatedStyle(() => {
+    if (t.value <= drop.start) return { opacity: 0 };
+    if (t.value >= drop.start + FALL_MS + SETTLE_MS) return LANDED;
     const p = seg(t.value, drop.start, FALL_MS, ease.in);
     const k = seg(t.value, drop.start + FALL_MS, SETTLE_MS, ease.linear);
     const squash = Math.sin(Math.PI * k) * (1 - k) * 0.32;
@@ -50,7 +55,8 @@ function Coaster({ t, drop, size, x, y, fall, color }: { t: SharedValue<number>;
 function Ripple({ t, at, size, x, y }: { t: SharedValue<number>; at: number; size: number; x: number; y: number }) {
   const animated = useAnimatedStyle(() => {
     const p = seg(t.value, at, 560, ease.out);
-    return { opacity: p > 0 && p < 1 ? 0.9 * (1 - p) : 0, transform: [{ scale: mix(1, 3.4, p) }] };
+    if (p <= 0 || p >= 1) return { opacity: 0 };
+    return { opacity: 0.9 * (1 - p), transform: [{ scale: mix(1, 3.4, p) }] };
   });
   return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x, top: y, width: size, height: size, borderRadius: size / 2, borderWidth: 2.5, borderColor: W.yellow }, animated]} />;
 }

@@ -61,8 +61,9 @@ function Foam({ width }: { width: number }) {
 function Bubble({ p, x, offset, phase, size, height, level }: { p: SharedValue<number>; x: number; offset: number; phase: number; size: number; height: number; level: (p: number) => number }) {
   const animated = useAnimatedStyle(() => {
     const rise = level(p.value) * 1.5 - offset;
+    if (rise <= 0 || p.value >= 1) return { opacity: 0 };
     return {
-      opacity: rise > 0 ? 0.7 * (1 - seg(p.value, 0.8, 0.2, ease.linear)) : 0,
+      opacity: 0.7 * (1 - seg(p.value, 0.8, 0.2, ease.linear)),
       transform: [{ translateX: x + Math.sin(rise * 0.035 + phase) * 2 }, { translateY: height - rise }],
     };
   });

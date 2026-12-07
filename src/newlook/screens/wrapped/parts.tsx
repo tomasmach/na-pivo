@@ -78,16 +78,32 @@ export function Appear({
 }) {
   const animated = useAnimatedStyle(() => {
     const p = seg(t.value, start, duration, ease.out);
+    if (p <= 0) return HIDDEN;
+    if (p >= 1) return SHOWN;
     return { opacity: p, transform: [{ translateY: mix(dy, 0, p) }] };
   });
   return <Animated.View style={[style, animated]}>{children}</Animated.View>;
 }
 
+/**
+ * Rest states returned as the same objects every frame, so Reanimated sees nothing
+ * changed and stops sending them to the native views. A fresh transform array would
+ * count as a change on every frame of the card's entrance.
+ */
+const HIDDEN = { opacity: 0 };
+const SHOWN = { opacity: 1, transform: [{ translateY: 0 }] };
+const SLOT_DOWN = { transform: [{ translateY: '105%' as const }] };
+const SLOT_UP = { transform: [{ translateY: '0%' as const }] };
+const RULE_EMPTY = { transform: [{ scaleX: 0 }] };
+const RULE_FULL = { transform: [{ scaleX: 1 }] };
+
 /** Slides up out of its own line like type pushed through a slot. */
 export function SlotReveal({ t, start, duration = 460, style, children }: { t: SharedValue<number>; start: number; duration?: number; style?: StyleProp<ViewStyle>; children: React.ReactNode }) {
   const animated = useAnimatedStyle(() => {
     const p = seg(t.value, start, duration, ease.out);
-    return { transform: [{ translateY: `${mix(105, 0, p)}%` }] };
+    if (p <= 0) return SLOT_DOWN;
+    if (p >= 1) return SLOT_UP;
+    return { transform: [{ translateY: `${mix(105, 0, p)}%` as const }] };
   });
   return (
     <View style={[{ overflow: 'hidden' }, style]}>
@@ -124,7 +140,8 @@ export function Kicker({ t, surface, children }: { t: SharedValue<number>; surfa
   const caret = useAnimatedStyle(() => {
     const typed = Math.round(chars * seg(t.value, TYPE_AT, typing, ease.linear));
     const on = t.value > TYPE_AT && t.value < TYPE_AT + typing + 180;
-    return { opacity: on ? 1 : 0, transform: [{ translateX: (width * typed) / chars }] };
+    if (!on) return HIDDEN;
+    return { opacity: 1, transform: [{ translateX: (width * typed) / chars }] };
   });
   return (
     <View>
@@ -183,7 +200,7 @@ function SpeckView({ t, s, color, gravity, stretch }: { t: SharedValue<number>; 
   const animated = useAnimatedStyle(() => {
     const age = (t.value - s.at) / 1000;
     const k = age / (s.life / 1000);
-    if (k <= 0 || k >= 1) return { opacity: 0, transform: [{ translateX: s.x }, { translateY: s.y }, { rotate: '0rad' }, { scaleX: 0 }, { scaleY: 0 }] };
+    if (k <= 0 || k >= 1) return HIDDEN;
     const shrink = 1 - 0.45 * k;
     return {
       opacity: 1 - k * k,
@@ -215,7 +232,12 @@ export function Specks({ t, specks, color, gravity = 1400, stretch = 1 }: { t: S
 
 /** A printed rule that draws from the left. */
 export function Rule({ t, start, color, height = 3, duration = 360 }: { t: SharedValue<number>; start: number; color: string; height?: number; duration?: number }) {
-  const animated = useAnimatedStyle(() => ({ transform: [{ scaleX: seg(t.value, start, duration, ease.inOut) }] }));
+  const animated = useAnimatedStyle(() => {
+    const p = seg(t.value, start, duration, ease.inOut);
+    if (p <= 0) return RULE_EMPTY;
+    if (p >= 1) return RULE_FULL;
+    return { transform: [{ scaleX: p }] };
+  });
   return <Animated.View style={[{ height, backgroundColor: color, transformOrigin: 'left' }, animated]} />;
 }
 
