@@ -17,8 +17,9 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from pubs.api.wrapped import wrapped_type
-from pubs.models import Account, BeerBrand, BeerProduct, DrinkLog, PubDirectory
+from pubs.api import wrapped_ranks
+from pubs.api.wrapped import refresh_wrapped_ranks, wrapped_type
+from pubs.models import Account, BeerBrand, BeerProduct, DrinkLog, PubDirectory, WrappedRank
 
 PRAGUE = ZoneInfo("Europe/Prague")
 URL = "/v1/me/wrapped/2026"
@@ -160,6 +161,7 @@ def test_anonymous_account_without_beers_gets_zeroes_and_null_cards(client):
         "beer": None,
         "crew": None,
         "night": None,
+        "compare": None,
         "type": "pohodar",
     }
 
@@ -491,3 +493,69 @@ _BASE = {
 )
 def test_type_rules_first_match_wins(overrides, expected):
     assert wrapped_type(**{**_BASE, **overrides}) == expected
+
+
+@pytest.fixture
+def _small_crowd(monkeypatch):
+    monkeypatch.setattr(wrapped_ranks, "RANK_MIN_PEOPLE", 4)
+    monkeypatch.setattr(wrapped_ranks, "PUB_RANK_MIN_PEOPLE", 4)
+
+
+def _year_of(client: APIClient, beers_per_evening: list[int], pub: dict = TYGR) -> str:
+    token, _ = _register(client)
+    for evening, count in enumerate(beers_per_evening):
+        for i in range(count):
+            _beer(client, token, _at(f"2026-03-{evening + 1:02d}", 20, i), pub)
+    return token
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("_small_crowd")
+def test_compare_praises_only_the_top_quarter_and_shares_nothing_but_the_share(client):
+    heavy = _year_of(client, [6, 5, 4, 3])
+    middle = _year_of(client, [2, 2, 2])
+    for _ in range(2):
+        _year_of(client, [1, 1, 1])
+    assert set(_wrapped(client, heavy)["compare"].values()) == {None}
+
+    assert refresh_wrapped_ranks() == 4
+    assert refresh_wrapped_ranks() is None
+    compare = _wrapped(client, heavy)["compare"]
+    assert compare["beers"] == {"top_percent": 25.0, "people": 4}
+    assert compare["evenings"] == {"top_percent": 25.0, "people": 4}
+    assert compare["night"] == {"top_percent": 25.0, "people": 4}
+    assert compare["pub_regulars"] == {"top_percent": 25.0, "people": 4}
+    assert _wrapped(client, middle)["compare"]["beers"] is None
+
+
+@pytest.mark.django_db
+def test_compare_needs_enough_people(client):
+    heavy = _year_of(client, [6, 5, 4, 3])
+    _year_of(client, [1, 1, 1])
+    refresh_wrapped_ranks()
+
+    compare = _wrapped(client, heavy)["compare"]
+    assert compare == {"beers": None, "evenings": None, "night": None, "pub_regulars": None}
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("_small_crowd")
+def test_compare_counts_everyone_who_reached_the_same_number(client):
+    first = _year_of(client, [3, 3, 3])
+    _year_of(client, [3, 3, 3])
+    for _ in range(2):
+        _year_of(client, [1])
+    refresh_wrapped_ranks()
+
+    assert _wrapped(client, first)["compare"]["beers"] is None
+
+
+@pytest.mark.django_db
+def test_ranks_count_evenings_by_the_recap_drinking_day_across_dst(client):
+    token, _ = _register(client)
+    _beer(client, token, _at("2026-03-28", 22), TYGR)
+    _beer(client, token, _at("2026-03-29", 4, 30), TYGR)
+    refresh_wrapped_ranks()
+
+    assert _wrapped(client, token)["evening_count"] == 2
+    assert WrappedRank.objects.get(year=2026, measure="evenings", subject="").spread == [[2, 1]]

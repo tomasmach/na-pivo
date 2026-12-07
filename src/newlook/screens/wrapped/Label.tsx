@@ -4,6 +4,7 @@ import type { SharedValue } from 'react-native-reanimated';
 
 import { t as tr } from '@/i18n';
 
+import { topShare } from './cards/shared';
 import type { WrappedData, WrappedTypeId } from './model';
 import { archivo, fitSize, Halftone, mono, W, WText } from './parts';
 
@@ -66,6 +67,7 @@ export function Label({ data, t, index, count, pub, beer }: { data: WrappedData;
           <TableRow label={tr.nv.wrapped.type.evenings} value={String(data.eveningCount)} />
           {pub ? <TableRow label={tr.nv.wrapped.type.pub} value={pub} /> : null}
           {beer ? <TableRow label={tr.nv.wrapped.type.beer} value={beer} /> : null}
+          {data.compare?.beers ? <TableRow label={tr.nv.wrapped.compare.rank} value={tr.nv.wrapped.compare.top(topShare(data.compare.beers.topPercent))} /> : null}
         </View>
         <View style={{ height: 3, backgroundColor: W.ink, marginTop: 12 }} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>

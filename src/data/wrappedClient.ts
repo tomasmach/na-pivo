@@ -3,7 +3,7 @@
  * aggregates from every synced drink and from the friends the person shares with.
  */
 
-import type { WrappedData, WrappedTypeId } from '@/newlook/screens/wrapped/model';
+import type { WrappedData, WrappedRank, WrappedTypeId } from '@/newlook/screens/wrapped/model';
 
 import { clearCachedAnonymousAccount, ensureAccount } from './account';
 import { chainAbortSignal } from './apiFetch';
@@ -29,6 +29,13 @@ function counted(v: unknown): { name: string; count: number } | null {
   const name = text(v.name);
   const count = int(v.count);
   return name && count !== null ? { name, count } : null;
+}
+
+function rank(v: unknown): WrappedRank | null {
+  if (!isObject(v)) return null;
+  const topPercent = num(v.top_percent);
+  const people = int(v.people);
+  return topPercent !== null && topPercent > 0 && topPercent <= 100 && people ? { topPercent, people } : null;
 }
 
 /** Each card's part is dropped on its own when malformed, so one odd field never hides the whole recap. */
@@ -82,6 +89,15 @@ export function parseWrapped(body: unknown): WrappedData | null {
   const nightDay = nightRaw ? day(nightRaw.day) : null;
   const nightBeers = nightRaw ? int(nightRaw.beers) : null;
   const night = nightRaw && nightDay && nightBeers ? { pub: text(nightRaw.pub), day: nightDay, beers: nightBeers } : null;
+  const compareRaw = isObject(body.compare) ? body.compare : null;
+  const compare = compareRaw
+    ? {
+        beers: rank(compareRaw.beers),
+        evenings: rank(compareRaw.evenings),
+        night: rank(compareRaw.night),
+        pubRegulars: rank(compareRaw.pub_regulars),
+      }
+    : null;
 
   return {
     beers,
@@ -94,17 +110,9 @@ export function parseWrapped(body: unknown): WrappedData | null {
     beer,
     crew,
     night,
+    compare,
     type,
   };
-}
-
-function deviceTimezone(): string | null {
-  try {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    return typeof zone === 'string' && zone.length > 0 ? zone : null;
-  } catch {
-    return null;
-  }
 }
 
 /** Never throws. */
@@ -112,11 +120,10 @@ export async function fetchWrapped(signal?: AbortSignal, excludeClientIds: reado
   const base = getBackendEndpoint('/v1/me/wrapped/2026');
   if (!base || signal?.aborted) return { status: 'failed' };
   if (excludeClientIds.length > MAX_EXCLUDED_DRINKS) return { status: 'failed' };
-  const params: string[] = [];
-  const zone = deviceTimezone();
-  if (zone) params.push(`timezone=${encodeURIComponent(zone)}`);
-  if (excludeClientIds.length > 0) params.push(`exclude_client_ids=${excludeClientIds.map(encodeURIComponent).join(',')}`);
-  const endpoint = params.length > 0 ? `${base}${base.includes('?') ? '&' : '?'}${params.join('&')}` : base;
+  const endpoint =
+    excludeClientIds.length > 0
+      ? `${base}${base.includes('?') ? '&' : '?'}exclude_client_ids=${excludeClientIds.map(encodeURIComponent).join(',')}`
+      : base;
 
   const session = await ensureAccount(signal);
   if (!session || signal?.aborted) return { status: 'failed' };

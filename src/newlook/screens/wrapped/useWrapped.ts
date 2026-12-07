@@ -11,9 +11,24 @@ export type WrappedState = { status: 'loading' } | { status: 'ok'; data: Wrapped
 
 const cacheKey = (accountId: string | null) => `wrapped:2026:${accountId ?? 'none'}`;
 
-/** The last recap this account loaded, for the share sheet that renders it again. */
-export function cachedWrapped(accountId: string | null): WrappedData | null {
+let shown: { accountId: string | null; data: WrappedData } | null = null;
+
+function cachedWrapped(accountId: string | null): WrappedData | null {
   return readScreenCache<WrappedData>(cacheKey(accountId)) ?? null;
+}
+
+/** Marks the recap the stories show until the returned cleanup runs, so a shared card matches the screen. */
+export function showWrapped(accountId: string | null, data: WrappedData): () => void {
+  const entry = { accountId, data };
+  shown = entry;
+  return () => {
+    if (shown === entry) shown = null;
+  };
+}
+
+/** The recap the stories show for this account, else the last one it loaded. */
+export function shownWrapped(accountId: string | null): WrappedData | null {
+  return shown?.accountId === accountId ? shown.data : cachedWrapped(accountId);
 }
 
 /**

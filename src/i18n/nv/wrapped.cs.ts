@@ -75,6 +75,16 @@ export const wrappedCs = {
     evenings: (n: number) => `${n} ${czechPlural(n, VECER)}`,
     samePub: 've stejné hospodě.',
   },
+  compare: {
+    kicker: 'TY A OSTATNÍ',
+    title: 'Natočeno nad cejch.',
+    beers: (beers: number, top: string, people: number, peopleText: string) =>
+      `${beers} ${czechPlural(beers, PIVO)} TĚ ŘADÍ MEZI ${top}\u00A0% NEJPILNĚJŠÍCH ${z(people).toUpperCase()}\u00A0${peopleText} PIVAŘŮ.`,
+    top: (top: string) => `TOP ${top}\u00A0%`,
+    evenings: (top: string) => `TOLIK VEČERŮ MÁ JEN ${top}\u00A0% PIVAŘŮ.`,
+    pub: (top: string) => `TAK ČASTO SEM CHODÍ JEN ${top}\u00A0% HOSTŮ.`,
+    rank: 'POŘADÍ',
+  },
   night: {
     kicker: 'TVŮJ NEJSILNĚJŠÍ VEČER',
     noPub: 'NA PIVU',

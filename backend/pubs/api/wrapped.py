@@ -11,17 +11,20 @@ evenings, never to pubs.
 from __future__ import annotations
 
 import uuid
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from itertools import chain
 from zoneinfo import ZoneInfo
 
-from django.db.models import QuerySet
+from django.db.models import Count, QuerySet
+from django.db.models.functions import ExtractHour, TruncDate
+from django.utils import timezone
 
 from pubs.models import Account, CanonicalPub, DrinkLog, PubDirectory, PubVisit
 
+from . import wrapped_ranks
 from .stats import drinking_day
 
 WRAPPED_YEAR = 2026
@@ -295,7 +298,8 @@ def compute_wrapped(
             "top_month": max(month_beers, key=lambda month: (month_beers[month], -month)),
         }
 
-    top_pub = max(pubs.values(), key=lambda p: (len(p.days), p.beers, p.last_seq), default=None)
+    top_pub_key = max(pubs, key=lambda k: (len(pubs[k].days), pubs[k].beers, pubs[k].last_seq), default=None)
+    top_pub = pubs[top_pub_key] if top_pub_key is not None else None
     cities = _city_count(pubs) if pubs else 0
     pub_card = None
     if top_pub is not None and len(top_pub.days) >= PUB_CARD_MIN_EVENINGS:
@@ -346,6 +350,17 @@ def compute_wrapped(
             night_pub = pubs[key].name
         night = {"pub": night_pub, "day": night_day.isoformat(), "beers": day_beers[night_day]}
 
+    compare = None
+    if beers:
+        compare = wrapped_ranks.compare_year(
+            year=year,
+            beers=beers,
+            evenings=evenings if evenings_card else 0,
+            night_beers=night["beers"] if night else 0,
+            pub_key=top_pub_key if pub_card else None,
+            pub_evenings=pub_card["evenings"] if pub_card else 0,
+        )
+
     return {
         "year": year,
         "beers": beers,
@@ -358,6 +373,7 @@ def compute_wrapped(
         "beer": beer_card,
         "crew": crew,
         "night": night,
+        "compare": compare,
         "type": wrapped_type(
             beers=beers,
             evenings=evenings,
@@ -369,3 +385,54 @@ def compute_wrapped(
             cities=cities,
         ),
     }
+
+
+def refresh_wrapped_ranks(now: datetime | None = None, *, force: bool = False) -> int | None:
+    """Store everyone's spreads behind the recap shares, counted the way the recap counts.
+
+    The worker runs it every tick; it works at most once an hour. Returns how many
+    spreads it stored, or None when they were fresh.
+    """
+
+    now = now or timezone.now()
+    year = WRAPPED_YEAR
+    if not force and wrapped_ranks.ranks_fresh(year, now):
+        return None
+    counted = _counted_beers(DrinkLog.objects.filter(account__status=Account.Status.ACTIVE), *_year_bounds(year))
+
+    day_beers: Counter[tuple[int, date]] = Counter()
+    pub_days: defaultdict[str, defaultdict[int, set[date]]] = defaultdict(lambda: defaultdict(set))
+    per_hour = (
+        counted.annotate(
+            local_date=TruncDate("drank_at", tzinfo=_PRAGUE),
+            local_hour=ExtractHour("drank_at", tzinfo=_PRAGUE),
+        )
+        .values("account_id", "cache_key", "local_date", "local_hour")
+        .annotate(n=Count("id"))
+        .values_list("account_id", "cache_key", "local_date", "local_hour", "n")
+    )
+    for account_id, cache_key, local_date, local_hour, n in per_hour.iterator(chunk_size=5000):
+        day = local_date - timedelta(days=1) if local_hour < 4 else local_date
+        day_beers[account_id, day] += n
+        if cache_key is not None:
+            pub_days[cache_key][account_id].add(day)
+
+    beers: Counter[int] = Counter()
+    evenings: Counter[int] = Counter()
+    best_night: Counter[int] = Counter()
+    for (account_id, _), n in day_beers.items():
+        beers[account_id] += n
+        evenings[account_id] += 1
+        best_night[account_id] = max(best_night[account_id], n)
+    pub_regulars = {pub: [len(days) for days in people.values()] for pub, people in pub_days.items()}
+
+    return wrapped_ranks.store_ranks(
+        year,
+        people={
+            wrapped_ranks.BEERS: beers.values(),
+            wrapped_ranks.EVENINGS: evenings.values(),
+            wrapped_ranks.NIGHT: best_night.values(),
+        },
+        pub_regulars=pub_regulars,
+        now=now,
+    )

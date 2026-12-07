@@ -4144,6 +4144,29 @@ class PubRanking(models.Model):
         return f"PubRanking({self.cache_key}: {self.rank})"
 
 
+class WrappedRank(models.Model):
+    """Everyone's spread of one Pivní rok measure, behind shares like "top 5 % of 4 524".
+
+    Rebuilt hourly by ``refresh_wrapped_ranks``. ``spread`` is ``[[value, people], ...]``,
+    only how many people reached each value, so nothing here points back to a person.
+    ``subject`` is the beer kind or pub cell of a per-beer or per-pub measure, "" otherwise.
+    """
+
+    year = models.PositiveSmallIntegerField()
+    measure = models.CharField(max_length=16)
+    subject = models.TextField(blank=True, default="")
+    spread = models.JSONField(default=list)
+    computed_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["year", "measure", "subject"], name="unique_wrapped_rank"),
+        ]
+
+    def __str__(self) -> str:
+        return f"WrappedRank({self.year} {self.measure} {self.subject})"
+
+
 class BeerStyleVote(models.Model):
     """One account's answer to "Jaké je to pivo?" for a catalogue beer: its kind and degrees.
 

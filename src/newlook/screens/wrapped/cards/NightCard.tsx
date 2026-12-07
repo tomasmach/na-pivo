@@ -8,7 +8,7 @@ import { t as tr } from '@/i18n';
 import { ARCHIVO_ACCENTED_LINE, archivo, DashLine, Halftone, Kicker, mono, W, WText } from '../parts';
 import { ease, mix, seg, squash, useHapticMarks, useSoundMarks } from '../timeline';
 import { keepShortWords } from '../czech';
-import { dayFull, type CardProps } from './shared';
+import { dayFull, topShare, type CardProps } from './shared';
 
 const FEED_AT = 80;
 const FEED_MS = 900;
@@ -75,6 +75,7 @@ function PrintedNumber({ t, beers, size }: { t: SharedValue<number>; beers: numb
 
 export function NightCard({ data, t, secret, story }: CardProps) {
   const night = data.night!;
+  const rank = data.compare?.night ?? null;
   const [width, setWidth] = useState(0);
   const [receiptH, setReceiptH] = useState(0);
   useHapticMarks(t, Array.from({ length: FEED_BURSTS }, (_, i) => FEED_AT + (FEED_MS * i) / FEED_BURSTS), 'tick');
@@ -118,6 +119,12 @@ export function NightCard({ data, t, secret, story }: CardProps) {
                   <WText style={mono(16, W.receiptInk, 1.5)}>{tr.nv.wrapped.night.row}</WText>
                   <WText style={mono(16, W.receiptInk, 1)}>{tr.nv.wrapped.beer.times(night.beers)}</WText>
                 </View>
+                {rank ? (
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
+                    <WText style={mono(16, W.receiptInk, 1.5)}>{tr.nv.wrapped.compare.rank}</WText>
+                    <WText style={mono(16, W.receiptInk, 1)}>{tr.nv.wrapped.compare.top(topShare(rank.topPercent))}</WText>
+                  </View>
+                ) : null}
                 <Dashes />
                 <PrintedNumber t={t} beers={night.beers} size={numberSize} />
               </View>

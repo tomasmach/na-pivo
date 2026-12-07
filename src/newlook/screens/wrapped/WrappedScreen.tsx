@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t as tr } from '@/i18n';
 import { useHidePubNames } from '@/newlook/hiddenPubNames';
 import { nvBack } from '@/newlook/navigation';
+import { useAccountStore } from '@/stores/accountStore';
 
 import { Button, IconButton } from '../../components/ui';
 import { fadeInTiming, fadeOutTiming } from '../../motion';
@@ -16,7 +17,7 @@ import { wrappedCards, type WrappedCardKind, type WrappedData } from './model';
 import { mono, type Surface, useWrappedFonts, W, WText } from './parts';
 import { type Entry, PourLayer } from './Pour';
 import { ease, ENTRANCE_MS, mix, seg, useTimeline } from './timeline';
-import { useWrapped } from './useWrapped';
+import { showWrapped, useWrapped } from './useWrapped';
 import { useWrappedSound } from './useWrappedSound';
 
 /** How long a card stays before the next one comes on its own. */
@@ -144,7 +145,8 @@ function Stories({ initial, openedAt }: { initial: WrappedData; openedAt: number
   const focused = useIsFocused();
   const secret = useHidePubNames();
   const reduced = useReducedMotion();
-  const [data] = useState(initial);
+  const accountId = useAccountStore((st) => st.session?.accountId ?? null);
+  const [{ owner, data }] = useState(() => ({ owner: accountId, data: initial }));
   const cards = useMemo(() => wrappedCards(data), [data]);
   const [stack, setStack] = useState<Layer[]>(() => [{ key: 0, index: 0, entry: reduced ? 'none' : 'pour' }]);
   const [settled, setSettled] = useState(-1);
@@ -168,6 +170,8 @@ function Stories({ initial, openedAt }: { initial: WrappedData; openedAt: number
   useEffect(() => {
     navigation.setOptions({ statusBarStyle: surface === 'yellow' ? 'dark' : 'light' });
   }, [navigation, surface]);
+
+  useEffect(() => showWrapped(owner, data), [owner, data]);
 
   const go = useCallback(
     (to: number, entry: Entry) => {

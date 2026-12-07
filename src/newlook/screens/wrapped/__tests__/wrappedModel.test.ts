@@ -39,6 +39,16 @@ describe('parseWrapped', () => {
     expect(parseWrapped(null)).toBeNull();
   });
 
+  it('reads the comparison and plays its card after the beer card', () => {
+    const data = parseWrapped({
+      ...FULL,
+      compare: { beers: { top_percent: 4.82, people: 4524 }, evenings: { top_percent: 140, people: 10 }, night: null, pub_regulars: { top_percent: 3, people: 0 } },
+    })!;
+    expect(data.compare).toEqual({ beers: { topPercent: 4.82, people: 4524 }, evenings: null, night: null, pubRegulars: null });
+    expect(wrappedCards(data)).toEqual(['total', 'evenings', 'pub', 'beer', 'compare', 'crew', 'night', 'type']);
+    expect(parseWrapped(FULL)!.compare).toBeNull();
+  });
+
   it('keeps a small year to the two cards that always play', () => {
     const data = parseWrapped({ ...FULL, beers: 3, evenings: null, pub: null, beer: null, crew: null, night: null, one_night: { day: '2026-09-12', pub: 'Lokál' }, type: 'na-jedno' })!;
     expect(wrappedCards(data)).toEqual(['total', 'type']);

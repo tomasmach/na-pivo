@@ -14,7 +14,7 @@ import { STORY_H, STORY_W } from './Label';
 import { wrappedCards, type WrappedCardKind } from './model';
 import { useWrappedFonts } from './parts';
 import { useTimeline } from './timeline';
-import { cachedWrapped } from './useWrapped';
+import { shownWrapped } from './useWrapped';
 
 const PREVIEW = 0.5;
 
@@ -26,7 +26,7 @@ export function WrappedShareSheet() {
   const fonts = useWrappedFonts();
   const t = useTimeline(true);
   const { ref: shareRef, onLayout: onShareLayout, busy, toInstagram, shareImage, saveToPhotos } = useStickerShare(tr.nv.wrapped.shareSheet);
-  const data = cachedWrapped(accountId);
+  const data = shownWrapped(accountId);
   const cards = data ? wrappedCards(data) : [];
   const kind = cards.find((c) => c === card) as WrappedCardKind | undefined;
 
