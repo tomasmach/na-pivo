@@ -394,7 +394,8 @@ function CounterView() {
   const earlier = useMemo(() => night.filter((sitting) => sitting !== session).reverse(), [night, session]);
   const count = night.reduce((sum, sitting) => sum + sessionCount(sitting), 0);
   const spent = night.reduce((sum, sitting) => sum + sessionTotalCzk(sitting), 0);
-  const closedSitting = current && current.drinks.length > 0 ? null : (night.at(-1) ?? null);
+  const nightClosed = night.length > 0 && !(current && current.drinks.length > 0);
+  const closedAtMs = nightClosed ? Math.max(0, ...night.map((sitting) => Date.parse(sitting.closedAt ?? '') || 0)) : 0;
   const hereCount = sessionCount(session);
   const groups = useMemo(() => groupDrinks(session?.drinks ?? []), [session]);
   const lastBeer = lastBeerOf(session);
@@ -518,7 +519,7 @@ function CounterView() {
         </View>
         <View style={{ alignItems: 'center', gap: 4 }}>
           <Animated.View key={count} entering={fadeIn} exiting={fadeOut}>
-            <D s={120} lh={1} c={closedSitting ? C.muted : C.yellow} style={{ letterSpacing: -2 }} accessibilityLabel={copy.tonightA11y(count)}>
+            <D s={120} lh={1} c={nightClosed ? C.muted : C.yellow} style={{ letterSpacing: -2 }} accessibilityLabel={copy.tonightA11y(count)}>
               {String(count)}
             </D>
           </Animated.View>
@@ -527,8 +528,8 @@ function CounterView() {
           </T>
           <View style={[s.row, { gap: 28, paddingTop: 8 }]}>
             {atFriend ? null : <Stat value={formatPrice(spent, priceCurrency)} label={copy.statSpent} />}
-            {closedSitting?.closedAt ? (
-              <Stat value={formatClock(new Date(closedSitting.closedAt))} label={copy.statClosed} />
+            {closedAtMs ? (
+              <Stat value={formatClock(new Date(closedAtMs))} label={copy.statClosed} />
             ) : (
               <Stat value={durationLabel(sittingMinutes)} label={copy.statTable} />
             )}
@@ -547,7 +548,7 @@ function CounterView() {
           <QuickAction icon="plus" label={copy.quickOther} onPress={openAddDrink} />
           <QuickAction icon="bell-ring" label={copy.quickPing} onPress={() => router.push('/nv/cinknout')} />
           <QuickAction icon="camera" label={copy.quickPhoto} onPress={() => router.push('/nv/do-denicku')} />
-          {closedSitting ? (
+          {nightClosed ? (
             <QuickAction icon="receipt-text" label={copy.quickReceipt} onPress={finish} />
           ) : (
             <QuickAction icon="circle-check" label={copy.quickDone} onPress={finish} />
