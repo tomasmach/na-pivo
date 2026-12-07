@@ -11292,7 +11292,7 @@ def _pub_directory_item(row: PubDirectory) -> dict:
     if row.discovery_kind != PubDirectory.DiscoveryKind.PUB:
         item["label"] = "Bar"
         item["discoveryKind"] = row.discovery_kind
-    elif place_kind_for(name=row.name, venue_kind=row.venue_kind) == PLACE_RESTAURANT:
+    elif place_kind_for(name=row.name) == PLACE_RESTAURANT:
         item["placeKind"] = PLACE_RESTAURANT
     return item
 
