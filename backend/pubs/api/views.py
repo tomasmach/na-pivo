@@ -360,6 +360,7 @@ from .serializers import (
 )
 from .stats import ALL_TOP_PUBS_LIMIT, compute_my_stats, drinking_day, drinking_day_bounds
 from .ugc_consent import ugc_consent_precondition, ugc_consent_snapshot, ugc_may_publish
+from .wrapped import WRAPPED_YEAR, compute_wrapped
 
 logger = logging.getLogger(__name__)
 
@@ -4680,6 +4681,17 @@ class PubVisitView(APIView):
 _MY_STATS_MAX_EXCLUDED_DRINKS = 100
 
 
+def _excluded_drink_client_ids(request: Request) -> set[uuid.UUID]:
+    client_ids = set()
+    raw_ids = request.query_params.get("exclude_client_ids", "")
+    for raw_id in raw_ids.split(",")[:_MY_STATS_MAX_EXCLUDED_DRINKS]:
+        try:
+            client_ids.add(uuid.UUID(raw_id.strip()))
+        except ValueError:
+            continue
+    return client_ids
+
+
 class MyStatsView(APIView):
     """
     GET /v1/me/stats
@@ -4714,13 +4726,7 @@ class MyStatsView(APIView):
                 # Additive hint for 3.0 recap clients. Older or malformed
                 # callers still receive the released lifetime payload.
                 exclude_drinking_day = None
-        exclude_client_ids = set()
-        raw_exclude_ids = request.query_params.get("exclude_client_ids", "")
-        for raw_id in raw_exclude_ids.split(",")[:_MY_STATS_MAX_EXCLUDED_DRINKS]:
-            try:
-                exclude_client_ids.add(uuid.UUID(raw_id.strip()))
-            except ValueError:
-                continue
+        exclude_client_ids = _excluded_drink_client_ids(request)
         try:
             payload = compute_my_stats(
                 request.user,
@@ -4734,6 +4740,59 @@ class MyStatsView(APIView):
             logger.error("me-stats: unexpected error computing stats: %s", exc, exc_info=True)
             return _internal_error()
         payload["excluded_drink_count"] = len(exclude_client_ids)
+        return Response(payload, status=status.HTTP_200_OK)
+
+
+def _wrapped_crew_names(account: Account) -> dict[int, str]:
+    blocked_ids = _blocked_account_ids(account)
+    friend_ids = [fid for fid in _accepted_friend_ids(account) if fid not in blocked_ids]
+    if not friend_ids:
+        return {}
+    friends = Account.objects.filter(
+        id__in=friend_ids,
+        status=Account.Status.ACTIVE,
+        ghost_mode=False,
+        share_drinks_with_parta=True,
+    ).values_list("id", "display_name", "nickname")
+    return {
+        fid: (display_name or "").strip() or (nickname or "").strip() or gettext("Kamarád")
+        for fid, display_name, nickname in friends
+    }
+
+
+class MyWrappedView(APIView):
+    """
+    GET /v1/me/wrapped/<year>
+
+    The yearly beer recap (Pivní rok) for the signed-in account, anonymous
+    included. Only ``WRAPPED_YEAR`` exists; any other year is a 404. An account
+    without a counted beer gets a 200 with zeroes and null cards. Accepts the
+    same ``exclude_client_ids`` as ``/v1/me/stats`` so drinks the device already
+    removed do not count. The crew card only considers accepted, active,
+    unblocked friends who are not in ghost mode and share drinks with the party.
+    """
+
+    authentication_classes = [AccountTokenAuthentication]
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "wrapped"
+
+    def get(self, request: Request, year: int) -> Response:
+        if year != WRAPPED_YEAR:
+            return Response(
+                {"detail": "Wrapped not found.", "code": "wrapped_not_found"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        try:
+            payload = compute_wrapped(
+                request.user,
+                year=year,
+                exclude_client_ids=_excluded_drink_client_ids(request),
+                friend_names=_wrapped_crew_names(request.user),
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.error("me-wrapped: unexpected error computing wrapped (%s)", type(exc).__name__, exc_info=True)
+            return _internal_error()
         return Response(payload, status=status.HTTP_200_OK)
 
 

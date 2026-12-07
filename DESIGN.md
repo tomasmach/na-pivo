@@ -85,6 +85,15 @@ stavem.
   haptika zůstává. Sheet a tlačítko dál jedou s klávesnicí, aby je nezakryla.
 - Nativní chování platformy (gumový okraj, přechody stacku) zůstává.
 
+**Výjimka: Pivní rok** (`src/newlook/screens/wrapped/`). Každá karta je jedna věc
+z hospody (tácek s čárkami, týden z tácků, štít, tabule, rezervace, účtenka,
+etiketa) na plné žluté nebo černé ploše, s kresbou v tiskovém stylu a písmem
+Archivo Black, Space Mono Bold a Caveat. Karta má jeden nástup při příchodu, nejvýš
+2 s, a pak stojí. Další karta se přes předchozí načepuje zespodu s pěnou (0,56 s),
+zpět jen prolne. Při omezeném pohybu je karta hned hotová, načepování nahradí
+prolnutí a haptika ťukne jednou. Návrh, data a texty jsou v
+`docs/wrapped-2026/README.md`.
+
 ## Kresba a ikony
 
 - Kresba musí nést data. Nejdřív skutečná věc (mapa, velké číslo), kreslí se jen
