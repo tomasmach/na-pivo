@@ -116,25 +116,15 @@ export function parseWrapped(body: unknown): WrappedData | null {
   };
 }
 
-function deviceTimezone(): string | null {
-  try {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    return typeof zone === 'string' && zone.length > 0 ? zone : null;
-  } catch {
-    return null;
-  }
-}
-
 /** Never throws. */
 export async function fetchWrapped(signal?: AbortSignal, excludeClientIds: readonly string[] = []): Promise<WrappedResult> {
   const base = getBackendEndpoint('/v1/me/wrapped/2026');
   if (!base || signal?.aborted) return { status: 'failed' };
   if (excludeClientIds.length > MAX_EXCLUDED_DRINKS) return { status: 'failed' };
-  const params: string[] = [];
-  const zone = deviceTimezone();
-  if (zone) params.push(`timezone=${encodeURIComponent(zone)}`);
-  if (excludeClientIds.length > 0) params.push(`exclude_client_ids=${excludeClientIds.map(encodeURIComponent).join(',')}`);
-  const endpoint = params.length > 0 ? `${base}${base.includes('?') ? '&' : '?'}${params.join('&')}` : base;
+  const endpoint =
+    excludeClientIds.length > 0
+      ? `${base}${base.includes('?') ? '&' : '?'}exclude_client_ids=${excludeClientIds.map(encodeURIComponent).join(',')}`
+      : base;
 
   const session = await ensureAccount(signal);
   if (!session || signal?.aborted) return { status: 'failed' };
