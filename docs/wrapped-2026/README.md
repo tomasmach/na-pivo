@@ -21,7 +21,7 @@ Krajní případy jsou v `screens/krajni-*.jpg`, rok se 3 pivy v `screens/3-piva
 
 ## Kde se otevře
 
-Žluté tlačítko `Pivní rok 2026` je v deníku v pohledu Rok 2026 a v profilu pod počtem piv. V deníku zůstane natrvalo, v profilu je do 31. 12. 2026 včetně podle hodin telefonu. Obě tlačítka se ukážou, jen když má člověk aspoň jedno pivo.
+V deníku je v pohledu Rok 2026 žluté tlačítko `Pivní rok 2026` a zůstane tam natrvalo. V profilu je nad odznaky žlutá karta přes celou šířku jako zmenšená první karta: `PIVNÍ ROK 2026` v Archivo Black, vedle čárky z tácku podle počtu piv a šipka. Karta v profilu je do 31. 12. 2026 včetně podle hodin telefonu. Tlačítko i karta se ukážou, jen když má člověk aspoň jedno pivo.
 
 Jednou se Pivní rok otevře sám. Při spuštění appky ho telefon na pozadí načte a otevře ho přes tab, až nebude otevřené jiné okno při spuštění (dopis, připomínky, přezdívka) a až budou mít data aspoň jedno pivo. Bez internetu nebo s prázdným rokem se sám neotevře a zkusí to při dalším spuštění. V první relaci po instalaci počká na další spuštění. Po 31. 12. 2026 se už sám neotevře. Za viděný se počítá, jakmile se ukážou karty, ať už ho člověk otevřel sám z deníku nebo profilu, nebo se otevřel sám. Pak už se sám neotevře.
 

@@ -89,7 +89,7 @@ import { setKompasView } from '../kompas/state';
 import { loadMyRatedBeers } from '../piva/model';
 import { usePartaStore } from '../parta/partaStore';
 import { inWrappedSeason } from '../wrapped/model';
-import { WrappedEntry } from '../wrapped/WrappedEntry';
+import { WrappedProfileCard } from '../wrapped/WrappedProfileCard';
 import { ProfilAvatar } from './ProfilAvatar';
 import {
   groupBadges,
@@ -321,7 +321,6 @@ export function ProfilScreen() {
           {since ? <T s={13} c={C.muted}>{P().profile.since(since)}</T> : null}
         </View>
       </View>
-      {summary.beers > 0 && inWrappedSeason(new Date()) ? <WrappedEntry style={{ alignSelf: 'flex-start', marginTop: -6 }} /> : null}
       {xp ? (
         <Press onPress={() => router.push('/nv/novy-level')} style={{ gap: 10 }}>
           <View style={[s.row, { justifyContent: 'space-between' }]}>
@@ -363,6 +362,7 @@ export function ProfilScreen() {
           </View>
         ))}
       </View>
+      {summary.beers > 0 && inWrappedSeason(new Date()) ? <WrappedProfileCard beers={summary.beers} /> : null}
       {shelf ? (
         <View style={{ backgroundColor: C.card, borderRadius: 24, padding: 16, gap: 14 }}>
           <Press
