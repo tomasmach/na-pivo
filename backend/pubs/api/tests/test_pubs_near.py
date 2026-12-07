@@ -600,7 +600,7 @@ def test_directory_marks_restaurants_additively_without_dropping_them(client):
         ("Restaurace Na Náměstí", PubHours.VenueKind.PUB),
         ("Pizzeria Bella", PubHours.VenueKind.PUB),
         ("U Nováků", PubHours.VenueKind.MAYBE),
-        ("Restaurace a pivnice U Kapra", PubHours.VenueKind.MAYBE),
+        ("Pivnice a pizzerie U Vody", PubHours.VenueKind.MAYBE),
         ("Pivovarská restaurace Kotva", PubHours.VenueKind.PUB),
         ("U Zeleného sudu", PubHours.VenueKind.PUB),
         ("U Lípy", PubHours.VenueKind.UNKNOWN),
