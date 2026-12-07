@@ -145,7 +145,7 @@ Nadpis každé karty se vypíše jako na psacím stroji za blokovým kurzorem. O
 
 ## Ty a ostatní
 
-Pivní rok porovnává člověka se všemi, kdo letos zapsali aspoň jedno započítané pivo. Ukáže jen podíl lidí („top 5 %“) a jejich počet, nikdy čísla, jména ani účty ostatních. Porovnání se ukáže, jen když chválí: člověk je v top 25 % a skupina má aspoň 100 lidí (hospoda aspoň 30). Podíl se zaokrouhluje vždy nahoru, pod 1 % na desetiny („top 0,4 %“).
+Pivní rok porovnává člověka se všemi, kdo letos zapsali aspoň jedno započítané pivo. Ukáže jen podíl lidí („top 5 %“) a jejich počet, nikdy čísla, jména ani účty ostatních. Podíl počítá všechny, kdo dosáhli aspoň stejného čísla, takže věta "tolik večerů má jen 5 % pivařů" platí i při shodě. Porovnání se ukáže, jen když chválí: člověk je v top 25 % a skupina má aspoň 100 lidí (hospoda aspoň 30). Podíl se zaokrouhluje vždy nahoru, pod 1 % na desetiny („top 0,4 %“).
 
 | Kde | Co se porovnává | Podoba |
 |---|---|---|

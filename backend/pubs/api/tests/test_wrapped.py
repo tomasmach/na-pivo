@@ -537,3 +537,15 @@ def test_compare_needs_enough_people(client):
 
     compare = _wrapped(client, heavy)["compare"]
     assert compare == {"beers": None, "evenings": None, "night": None, "beer_fans": None, "pub_regulars": None}
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("_small_crowd")
+def test_compare_counts_everyone_who_reached_the_same_number(client):
+    first = _year_of(client, [3, 3, 3])
+    _year_of(client, [3, 3, 3])
+    for _ in range(2):
+        _year_of(client, [1])
+    refresh_wrapped_ranks()
+
+    assert _wrapped(client, first)["compare"]["beers"] is None
