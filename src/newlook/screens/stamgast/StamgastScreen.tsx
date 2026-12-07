@@ -459,7 +459,7 @@ function CounterView() {
     trackUiInteraction('counter_finish_open');
     const { current: live, history: past } = useTallyStore.getState();
     if (!live || live.drinks.length === 0) {
-      const closed = tonightSittings(live, past).at(-1);
+      const closed = tonightSittings(live, past, now).at(-1);
       if (closed) router.push({ pathname: '/nv/uctenka', params: { day: sessionDayKey(closed) } });
       else toast({ kind: 'info', title: copy.nothingYet, icon: 'beer' });
       return;
