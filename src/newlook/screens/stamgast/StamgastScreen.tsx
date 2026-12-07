@@ -24,6 +24,7 @@ import {
   resumableSession,
   sessionCount,
   sessionDayKey,
+  sessionLastActivityMs,
   sessionTotalCzk,
   tonightSittings,
   useTallyStore,
@@ -395,7 +396,7 @@ function CounterView() {
   const count = night.reduce((sum, sitting) => sum + sessionCount(sitting), 0);
   const spent = night.reduce((sum, sitting) => sum + sessionTotalCzk(sitting), 0);
   const nightClosed = night.length > 0 && !(current && current.drinks.length > 0);
-  const closedAtMs = nightClosed ? Math.max(0, ...night.map((sitting) => Date.parse(sitting.closedAt ?? '') || 0)) : 0;
+  const closedAtMs = nightClosed ? Math.max(...night.map((sitting) => Date.parse(sitting.closedAt ?? '') || sessionLastActivityMs(sitting))) : 0;
   const hereCount = sessionCount(session);
   const groups = useMemo(() => groupDrinks(session?.drinks ?? []), [session]);
   const lastBeer = lastBeerOf(session);
@@ -528,7 +529,7 @@ function CounterView() {
           </T>
           <View style={[s.row, { gap: 28, paddingTop: 8 }]}>
             {atFriend ? null : <Stat value={formatPrice(spent, priceCurrency)} label={copy.statSpent} />}
-            {closedAtMs ? (
+            {nightClosed ? (
               <Stat value={formatClock(new Date(closedAtMs))} label={copy.statClosed} />
             ) : (
               <Stat value={durationLabel(sittingMinutes)} label={copy.statTable} />
