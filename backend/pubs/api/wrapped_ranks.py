@@ -34,16 +34,16 @@ PUB_REGULARS = "pub_regulars"
 
 
 def _top(value: int, spread: list[list[int]] | None, min_people: int) -> dict | None:
-    """The share of everyone counted who reached at least ``value``, or None when it would not praise."""
+    """The share of everyone counted who reached at least ``value``, rounded up, or None when it would not praise."""
     spread = spread or []
     people = sum(count for _, count in spread)
     if value <= 0 or people < min_people:
         return None
     reached = max(1, sum(count for at, count in spread if at >= value))
-    top = reached / people * 100
+    top = -(-reached * 10_000 // people) / 100
     if top > RANK_MAX_TOP_PERCENT:
         return None
-    return {"top_percent": round(top, 2), "people": people}
+    return {"top_percent": top, "people": people}
 
 
 def compare_year(
