@@ -1,7 +1,7 @@
 appId: ${MAESTRO_APP_ID}
 name: Completed onboarding persists and offers native providers
 # Not rewritten for the new look yet: still drives the removed screens.
-# critical and full skip it; see ../../COVERAGE.md.
+# critical and full skip it.
 tags: [full, identity, legacy-ui]
 ---
 - runFlow:

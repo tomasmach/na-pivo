@@ -332,7 +332,7 @@ class OpenRouterVisionSource:
             "reasoning": {"enabled": False},
             # Privacy: only route to providers that do NOT log/train on the
             # request — a menu photo can incidentally contain faces, handwriting,
-            # or other PII (see AGENTS.md on conservative image/PII handling).
+            # or other PII.
             "provider": {"data_collection": "deny"},
         }
 

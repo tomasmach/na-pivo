@@ -1,4 +1,4 @@
-# Regression NP-E2E-007 (../../BUGS.md): same process, active UI and actual delivered publication.
+# Regression: an evening published offline is delivered after returning to the same process.
 appId: ${MAESTRO_APP_ID}
 name: Offline night publication flushes on foreground and stays published
 tags: [critical, full, diary]

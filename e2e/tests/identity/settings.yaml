@@ -1,7 +1,7 @@
 appId: ${MAESTRO_APP_ID}
 name: Settings persist across restart and language reload
 # Not rewritten for the new look yet: still drives the removed screens.
-# critical and full skip it; see ../../COVERAGE.md.
+# critical and full skip it.
 tags: [full, identity, legacy-ui]
 ---
 - runFlow:
@@ -88,7 +88,6 @@ tags: [full, identity, legacy-ui]
     direction: DOWN
     centerElement: true
     timeout: 15000
-# Functional persistence does not close the visual text truncation in [NP-E2E-012](../../BUGS.md).
 - evalScript: ${output.local.screenshot('identity-settings-before-czech')}
 - tapOn: { id: settings-language-cs }
 - runFlow:
