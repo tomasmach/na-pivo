@@ -394,6 +394,7 @@ function CounterView() {
   const earlier = useMemo(() => night.filter((sitting) => sitting !== session).reverse(), [night, session]);
   const count = night.reduce((sum, sitting) => sum + sessionCount(sitting), 0);
   const spent = night.reduce((sum, sitting) => sum + sessionTotalCzk(sitting), 0);
+  const closedSitting = current && current.drinks.length > 0 ? null : (night.at(-1) ?? null);
   const hereCount = sessionCount(session);
   const groups = useMemo(() => groupDrinks(session?.drinks ?? []), [session]);
   const lastBeer = lastBeerOf(session);
@@ -456,7 +457,8 @@ function CounterView() {
     trackUiInteraction('counter_finish_open');
     const live = useTallyStore.getState().current;
     if (!live || live.drinks.length === 0) {
-      toast({ kind: 'info', title: copy.nothingYet, icon: 'beer' });
+      if (closedSitting) router.push({ pathname: '/nv/uctenka', params: { day: sessionDayKey(closedSitting) } });
+      else toast({ kind: 'info', title: copy.nothingYet, icon: 'beer' });
       return;
     }
     const day = drinkingDayKey(new Date(live.startedAt));
@@ -515,7 +517,7 @@ function CounterView() {
         </View>
         <View style={{ alignItems: 'center', gap: 4 }}>
           <Animated.View key={count} entering={fadeIn} exiting={fadeOut}>
-            <D s={120} lh={1} c={C.yellow} style={{ letterSpacing: -2 }} accessibilityLabel={copy.tonightA11y(count)}>
+            <D s={120} lh={1} c={closedSitting ? C.muted : C.yellow} style={{ letterSpacing: -2 }} accessibilityLabel={copy.tonightA11y(count)}>
               {String(count)}
             </D>
           </Animated.View>
@@ -524,7 +526,11 @@ function CounterView() {
           </T>
           <View style={[s.row, { gap: 28, paddingTop: 8 }]}>
             {atFriend ? null : <Stat value={formatPrice(spent, priceCurrency)} label={copy.statSpent} />}
-            <Stat value={durationLabel(sittingMinutes)} label={copy.statTable} />
+            {closedSitting?.closedAt ? (
+              <Stat value={formatClock(new Date(closedSitting.closedAt))} label={copy.statClosed} />
+            ) : (
+              <Stat value={durationLabel(sittingMinutes)} label={copy.statTable} />
+            )}
             <Stat value={promile} label={profile ? copy.statEstimate : copy.statEstimateSetup} color={profile ? C.white : C.yellow} onPress={() => router.push('/nv/odhad')} />
           </View>
           {company.length ? (
@@ -540,7 +546,11 @@ function CounterView() {
           <QuickAction icon="plus" label={copy.quickOther} onPress={openAddDrink} />
           <QuickAction icon="bell-ring" label={copy.quickPing} onPress={() => router.push('/nv/cinknout')} />
           <QuickAction icon="camera" label={copy.quickPhoto} onPress={() => router.push('/nv/do-denicku')} />
-          <QuickAction icon="circle-check" label={copy.quickDone} onPress={finish} />
+          {closedSitting ? (
+            <QuickAction icon="receipt-text" label={copy.quickReceipt} onPress={finish} />
+          ) : (
+            <QuickAction icon="circle-check" label={copy.quickDone} onPress={finish} />
+          )}
         </View>
         {atFriend ? <FriendEveningCard /> : null}
         {session && hereCount > 0 && !atFriend ? <TransitCard session={session} /> : null}

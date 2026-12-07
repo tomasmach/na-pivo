@@ -22,8 +22,9 @@ jest.mock('react-native-reanimated', () => {
   };
   return new Proxy({ ...lean, ...extra }, { get: (target, key) => (key in target ? target[key as keyof typeof target] : chain) });
 });
+const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn(), canGoBack: () => true }),
   useFocusEffect: () => {},
 }));
 jest.mock('expo-linking', () => ({ openURL: jest.fn() }));
@@ -96,7 +97,34 @@ const droppedToast = expect.objectContaining({ title: t.nv.parta.pingDropped, su
 
 beforeEach(async () => {
   mockToast.mockClear();
+  mockPush.mockClear();
   await AsyncStorage.clear();
+});
+
+it('turns Dopito into the night receipt once the tab is closed', async () => {
+  jest.useFakeTimers({ now: new Date(2026, 11, 7, 21, 0), doNotFake: ['setTimeout', 'setInterval', 'setImmediate', 'nextTick', 'queueMicrotask'] });
+  const at = new Date(2026, 11, 7, 20, 0).toISOString();
+  const evening: TallySession = { ...session, startedAt: at, drinks: [{ ...session.drinks[0], at }] };
+  useTallyStore.setState({ current: evening, history: [] });
+  let renderer: any;
+  await act(async () => {
+    renderer = TestRenderer.create(<StamgastScreen />);
+  });
+  const press = async (label: string) => {
+    const action = renderer.root.find((n: any) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function');
+    await act(async () => {
+      action.props.onPress();
+    });
+  };
+
+  await press(t.nv.stamgast.quickDone);
+  await press(t.nv.stamgast.quickReceipt);
+
+  const receipt = { pathname: '/nv/uctenka', params: { day: '2026-12-07' } };
+  expect(mockPush.mock.calls).toEqual([[receipt], [receipt]]);
+  expect(mockToast).not.toHaveBeenCalledWith(expect.objectContaining({ title: t.nv.stamgast.nothingYet }));
+  await act(async () => renderer.unmount());
+  jest.useRealTimers();
 });
 
 it('says at Dopito that the ping still waiting for signal will not be sent', async () => {

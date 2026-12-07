@@ -7,6 +7,7 @@ import HopIcon from 'lucide-react-native/icons/hop';
 import CircleUserIcon from 'lucide-react-native/icons/circle-user';
 import PointerIcon from 'lucide-react-native/icons/pointer';
 import TicketIcon from 'lucide-react-native/icons/ticket';
+import ReceiptTextIcon from 'lucide-react-native/icons/receipt-text';
 import Volume2Icon from 'lucide-react-native/icons/volume-2';
 import VolumeXIcon from 'lucide-react-native/icons/volume-x';
 import EyeIcon from 'lucide-react-native/icons/eye';
@@ -155,6 +156,7 @@ const ICONS = {
   'circle-user': CircleUserIcon,
   'pointer': PointerIcon,
   'ticket': TicketIcon,
+  'receipt-text': ReceiptTextIcon,
   'volume-2': Volume2Icon,
   'volume-x': VolumeXIcon,
   'eye': EyeIcon,
