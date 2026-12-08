@@ -8,7 +8,7 @@ import { Icon } from '../../components/Icon';
 import { Press } from '../../components/ui';
 import { useNvRouter } from '../../duo/details';
 import { C, s } from '../../theme';
-import { ARCHIVO_ACCENTED_LINE, archivo, useWrappedFonts, WText } from './parts';
+import { ARCHIVO_ACCENTED_LINE, archivo, useWrappedFonts, WText } from './fonts';
 import { tallyLayout } from './tally';
 
 const TALLY_W = 80;
