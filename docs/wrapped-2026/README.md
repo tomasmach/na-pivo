@@ -137,7 +137,7 @@ Nadpis každé karty se vypíše jako na psacím stroji za blokovým kurzorem. O
 | 3 | Štít spadne na řetězech, řetězy ho chytí a obrazovka sebou trhne, jednou se zhoupne a usadí. Pak vystoupí vchod a slovo po slově se zespoda vysune počet večerů. |
 | 4 | Název piva se napíše křídou, z křídy se práší, a podtrhne se. Pak se dopíše počet a zbytek lístku. |
 | 5 | Cedulka se postaví a zvýrazňovač podtrhne počet večerů. Na stůl přijedou z boků dva půllitry, nakloní se k sobě, ťuknou si a vystříkne pivo s pěnou. |
-| 4b | Cejch se přetáhne zleva doprava přes celou kartu, v pivu vystoupají bublinky a podíl dopadne nad cejch s úderem. |
+| 4b | Cejch se přetáhne zleva doprava přes celou kartu, pod ním vystoupají bublinky a podíl vypadne zpod pěny a dopadne na cejch s úderem. |
 | 6 | Účtenka vyjede z pokladny shora po krátkých posunech jako z tiskárny a chvěje se s ní, utrhne se s cuknutím a velké číslo se dotiskne naposled. |
 | 7 | Etiketa se plácne na obrazovku jako nálepka, obrazovka sebou trhne, od krajů odletí prach a etiketou jednou přejede odlesk. |
 

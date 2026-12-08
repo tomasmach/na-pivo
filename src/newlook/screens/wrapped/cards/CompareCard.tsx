@@ -20,8 +20,9 @@ const DROP_MS = 280;
 const LANDED = DROP_AT + DROP_MS;
 const SQUASH_MS = 320;
 
-/** The card runs edge to edge past its 20-point margins, and the foam up past the stories bar. */
+/** The card runs edge to edge past its 20-point margins, and the foam up past the stories bar. The story image clips the wider bleed at its own edges. */
 const BLEED = 20;
+const STORY_BLEED = 120;
 const FOAM = 72;
 const FOAM_ABOVE = 600;
 const LINE = 7;
@@ -40,45 +41,46 @@ function heroSize(width: number, top: string): number {
   return Math.min(MAX_SIZE, Math.floor(width / em));
 }
 
-/** The head of foam: paper from the top of the screen down to a bubbly edge under the heading. */
-function Foam({ width }: { width: number }) {
-  const w = width + 2 * BLEED;
-  const { edge, bubbles } = useMemo(() => {
+/** The head of foam: paper from the top of the screen down to a bubbly edge under the heading, over the share as it drops. */
+function Foam({ width, bleed }: { width: number; bleed: number }) {
+  const w = width + 2 * bleed + 2;
+  const edge = useMemo(() => {
     const random = seeded(4);
-    const edge: [number, number, number][] = [];
+    const circles: [number, number, number][] = [];
     for (let x = -10; x < w + 20; ) {
       const r = 13 + random() * 11;
-      edge.push([x, FOAM_ABOVE + FOAM - r * 0.35, r]);
+      circles.push([x, FOAM_ABOVE + FOAM - r * 0.35, r]);
       x += r * 1.45;
     }
-    const bubbles = Array.from({ length: 9 }, () => [w * (0.55 + random() * 0.4), FOAM_ABOVE + 6 + random() * (FOAM - 34), 2 + random() * 3] as const);
-    return { edge, bubbles };
+    return circles;
   }, [w]);
   return (
-    <Svg pointerEvents="none" width={w} height={FOAM_ABOVE + FOAM + 20} style={{ position: 'absolute', left: -BLEED, top: -FOAM_ABOVE }}>
+    <Svg pointerEvents="none" width={w} height={FOAM_ABOVE + FOAM + 20} style={{ position: 'absolute', left: -bleed - 1, top: -FOAM_ABOVE, zIndex: 1 }}>
       <Rect x={0} y={0} width={w} height={FOAM_ABOVE + FOAM - 8} fill={W.paper} />
       {edge.map(([cx, cy, r], i) => (
         <Circle key={i} cx={cx} cy={cy} r={r} fill={W.paper} />
-      ))}
-      {bubbles.map(([cx, cy, r], i) => (
-        <Circle key={`b${i}`} cx={cx} cy={cy} r={r} fill="none" stroke={W.ink} strokeOpacity={0.2} strokeWidth={1.5} />
       ))}
     </Svg>
   );
 }
 
-const RISING = Array.from({ length: 7 }, (_, i) => {
-  const random = seeded(7 + i);
-  const y = random();
-  return { right: 6 + random() * 70, bottom: 14 + (1 - y) * 96, r: 2 + y * 5 * (0.4 + 0.6 * random()) };
-}).sort((a, b) => a.bottom - b.bottom);
+/** One column of bubbles under the line, growing and spreading out as they rise, as bubbles in a glass do. */
+const RISING = [
+  { right: 36, top: 10, r: 6 },
+  { right: 42, top: 42, r: 5 },
+  { right: 37, top: 68, r: 4 },
+  { right: 41, top: 89, r: 3.2 },
+  { right: 38, top: 106, r: 2.6 },
+  { right: 40, top: 120, r: 2 },
+].reverse();
 
-/** A few bubbles rising in the beer towards the line, printed from the bottom up. */
+/** Printed from the bottom up, as if each had just risen. Only the bubbles that fit whole under the line are drawn. */
 function Bubbles({ t }: { t: SharedValue<number> }) {
+  const [height, setHeight] = useState(0);
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 90, overflow: 'hidden' }}>
-      {RISING.map((b, i) => (
-        <Appear key={i} t={t} start={BUBBLES_AT + i * 55} duration={260} dy={14} style={{ position: 'absolute', right: b.right, bottom: b.bottom }}>
+    <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 90 }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+      {RISING.filter((b) => b.top + b.r + 2 <= height).map((b, i) => (
+        <Appear key={i} t={t} start={BUBBLES_AT + i * 55} duration={260} dy={14} style={{ position: 'absolute', right: b.right - b.r, top: b.top - b.r }}>
           <View style={{ width: 2 * b.r, height: 2 * b.r, borderRadius: b.r, borderWidth: 2, borderColor: W.ink }} />
         </Appear>
       ))}
@@ -107,12 +109,15 @@ export function CompareCard({ data, t, story }: CardProps) {
     const s = squash(t.value, LANDED, SQUASH_MS, 0.06);
     return { opacity: 1, transform: [{ translateY: mix(-56, 0, seg(t.value, DROP_AT, DROP_MS, ease.in)) }, { scaleX: 1 + s }, { scaleY: 1 - s }] };
   });
+  const bleed = story ? STORY_BLEED : BLEED;
   return (
-    <View style={{ flex: 1, overflow: story ? 'hidden' : 'visible' }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      {width > 0 && !story ? <Foam width={width} /> : null}
-      <Kicker t={t} surface="yellow">
-        {tr.nv.wrapped.compare.kicker}
-      </Kicker>
+    <View style={{ flex: 1 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {width > 0 ? <Foam width={width} bleed={bleed} /> : null}
+      <View style={{ zIndex: 2 }}>
+        <Kicker t={t} surface="yellow">
+          {tr.nv.wrapped.compare.kicker}
+        </Kicker>
+      </View>
       <Animated.View accessible accessibilityLabel={tr.nv.wrapped.compare.top(top)} style={[{ marginTop: FOAM + 6, alignSelf: 'flex-start', transformOrigin: 'left bottom' }, drop]}>
         <WText style={archivo(44, W.ink)}>{tr.nv.wrapped.compare.topWord}</WText>
         <View style={{ flexDirection: 'row', marginTop: 4 }}>
@@ -120,19 +125,21 @@ export function CompareCard({ data, t, story }: CardProps) {
           <WText style={[archivo(size, W.ink, 0.98), { marginLeft: size * GAP }]}>%</WText>
         </View>
       </Animated.View>
-      <View style={{ flex: 1 }}>
-        <Bubbles t={t} />
-      </View>
-      <Appear t={t} start={LABELS_AT} duration={240} dy={6}>
+      <Appear t={t} start={LABELS_AT} duration={240} dy={6} style={{ marginTop: 20 }}>
         <WText style={LABEL}>{tr.nv.wrapped.compare.you}</WText>
       </Appear>
-      <View style={{ marginHorizontal: -BLEED, marginTop: 10 }}>
+      <View style={{ marginHorizontal: -bleed, marginTop: 10 }}>
         <Rule t={t} start={LINE_AT} duration={LINE_MS} color={W.ink} height={LINE} />
+        <Appear t={t} start={LINE_AT + LINE_MS - 40} duration={160} dy={4} style={{ position: 'absolute', right: bleed + 34, bottom: LINE - 1 }}>
+          <View style={{ width: 4, height: 16, backgroundColor: W.ink }} />
+        </Appear>
       </View>
       <Appear t={t} start={LABELS_AT + 60} duration={240} dy={-6} style={{ marginTop: 10 }}>
         <WText style={LABEL}>{keepShortWords(tr.nv.wrapped.compare.below(belowShare(rank.topPercent)))}</WText>
       </Appear>
-      <View style={{ flex: 1 }} />
+      <View style={{ flex: 1 }}>
+        <Bubbles t={t} />
+      </View>
       <Appear t={t} start={LANDED + 120} duration={300} dy={10}>
         <WText style={archivo(34, W.ink, 1.12)}>{tr.nv.wrapped.compare.title}</WText>
       </Appear>
