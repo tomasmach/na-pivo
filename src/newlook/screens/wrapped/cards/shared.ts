@@ -53,12 +53,12 @@ function roundedTop(topPercent: number): number {
 
 /** "5" for top 4.82 %, "0,4" under one percent: always rounded up, never flattering past the truth. */
 export function topShare(topPercent: number): string {
-  return roundedTop(topPercent).toLocaleString(intlLocale, { maximumFractionDigits: 1 });
+  return decimal(roundedTop(topPercent));
 }
 
 /** "95" for top 4.82 %, "99,6" for top 0.4 %: everyone under the person's line, from the same rounded share. */
 export function belowShare(topPercent: number): string {
-  return (100 - roundedTop(topPercent)).toLocaleString(intlLocale, { maximumFractionDigits: 1 });
+  return decimal(100 - roundedTop(topPercent));
 }
 
 export function whole(value: number): string {
