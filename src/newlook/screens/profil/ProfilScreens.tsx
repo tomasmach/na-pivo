@@ -88,6 +88,8 @@ import { Dial } from '../kompas/Dial';
 import { setKompasView } from '../kompas/state';
 import { loadMyRatedBeers } from '../piva/model';
 import { usePartaStore } from '../parta/partaStore';
+import { inWrappedSeason } from '../wrapped/model';
+import { WrappedProfileCard } from '../wrapped/WrappedProfileCard';
 import { ProfilAvatar } from './ProfilAvatar';
 import {
   groupBadges,
@@ -360,6 +362,7 @@ export function ProfilScreen() {
           </View>
         ))}
       </View>
+      {summary.beers > 0 && inWrappedSeason(new Date()) ? <WrappedProfileCard beers={summary.beers} /> : null}
       {shelf ? (
         <View style={{ backgroundColor: C.card, borderRadius: 24, padding: 16, gap: 14 }}>
           <Press

@@ -1,22 +1,13 @@
 import React, { useState } from 'react';
-import { Platform, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedProps, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, G, Line } from 'react-native-svg';
-import { useFonts } from 'expo-font';
 
+import { mono, WText } from './fonts';
 import { seeded } from './tally';
 import { ease, mix, seg } from './timeline';
 
-export const WRAPPED_FONTS = {
-  'ArchivoBlack-Regular': require('../../../../assets/fonts/ArchivoBlack-Regular.ttf'),
-  'SpaceMono-Bold': require('../../../../assets/fonts/SpaceMono-Bold.ttf'),
-} as const;
-
-/** Wrapped faces load with the recap, not with the app. */
-export function useWrappedFonts(): boolean {
-  const [loaded, error] = useFonts(WRAPPED_FONTS);
-  return loaded || Boolean(error);
-}
+export { ARCHIVO_ACCENTED_LINE, ARCHIVO_DIGIT, ARCHIVO_UPPER, archivo, mono, useWrappedFonts, WText } from './fonts';
 
 export const W = {
   yellow: '#FFC400',
@@ -33,32 +24,6 @@ export type Surface = 'yellow' | 'ink' | 'board';
 
 export const onSurface = (surface: Surface) => (surface === 'yellow' ? W.ink : W.paper);
 export const accentOn = (surface: Surface) => (surface === 'yellow' ? W.ink : W.yellow);
-
-const ARCHIVO = 'ArchivoBlack-Regular';
-const MONO = 'SpaceMono-Bold';
-
-/** Archivo Black digits are all 0.667 em wide, capitals about 0.77 em. */
-export const ARCHIVO_DIGIT = 0.667;
-/** Capitals with a ring or accent (Ů, Á) rise above the cap height, so their lines need this much height to keep it. */
-export const ARCHIVO_ACCENTED_LINE = 1.3;
-export const ARCHIVO_UPPER = 0.78;
-
-const noPad = Platform.OS === 'android' ? ({ includeFontPadding: false } as const) : null;
-
-export function archivo(size: number, color: string, lineHeight = 1): TextStyle {
-  return { fontFamily: ARCHIVO, fontSize: size, color, lineHeight: Math.round(size * lineHeight), ...noPad };
-}
-
-export function mono(size: number, color: string, letterSpacing = 1): TextStyle {
-  return { fontFamily: MONO, fontSize: size, color, letterSpacing, lineHeight: Math.round(size * 1.45), ...noPad };
-}
-
-type WTextProps = TextProps & { style?: StyleProp<TextStyle> };
-
-/** Wrapped text never grows with Dynamic Type past the point where the card breaks. */
-export function WText(props: WTextProps) {
-  return <Text maxFontSizeMultiplier={1} allowFontScaling={false} {...props} />;
-}
 
 /** Fades in and rises `dy` points inside `[start, start + duration]`. */
 export function Appear({
