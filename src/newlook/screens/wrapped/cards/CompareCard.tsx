@@ -33,6 +33,8 @@ const COMMA = 0.333;
 const PERCENT = 1;
 const GAP = 0.1;
 const HERO_LINE = 0.98;
+/** Space under the digits in their line: Archivo Black descends 0.21 em, and the 0.108 em the tighter line drops is taken half from each side. */
+const UNDER_DIGITS = 0.21 - (1.088 - HERO_LINE) / 2;
 const ON_LINE = 8;
 /** Heights around the share that do not change with it: heading, foam, "TOP", and the line with its label. */
 const ABOVE_SHARE = 20 + FOAM + 6 + 44 + 4;
@@ -44,7 +46,7 @@ function heroSize(width: number, height: number, bottom: number, top: string): n
   if (width <= 0) return MAX_SIZE;
   let em = GAP + PERCENT;
   for (const ch of top) em += /\d/.test(ch) ? ARCHIVO_DIGIT : COMMA;
-  const byHeight = height > 0 && bottom > 0 ? (height - ABOVE_SHARE - LINE_ROWS - bottom - MIN_BEER) / HERO_LINE : MAX_SIZE;
+  const byHeight = height > 0 && bottom > 0 ? (height - ABOVE_SHARE - LINE_ROWS - bottom - MIN_BEER) / (HERO_LINE - UNDER_DIGITS) : MAX_SIZE;
   return Math.max(48, Math.floor(Math.min(MAX_SIZE, width / em, byHeight)));
 }
 
@@ -73,19 +75,19 @@ function Foam({ width, bleed }: { width: number; bleed: number }) {
 
 /** One column of bubbles under the line, growing and spreading out as they rise, as bubbles in a glass do. */
 const RISING = [
-  { right: 36, top: 10, r: 6 },
-  { right: 42, top: 42, r: 5 },
-  { right: 37, top: 68, r: 4 },
-  { right: 41, top: 89, r: 3.2 },
-  { right: 38, top: 106, r: 2.6 },
-  { right: 40, top: 120, r: 2 },
+  { right: 60, top: 10, r: 6 },
+  { right: 66, top: 42, r: 5 },
+  { right: 61, top: 68, r: 4 },
+  { right: 65, top: 89, r: 3.2 },
+  { right: 62, top: 106, r: 2.6 },
+  { right: 64, top: 120, r: 2 },
 ].reverse();
 
 /** Printed from the bottom up, as if each had just risen. Only the bubbles that fit whole under the line are drawn. */
 function Bubbles({ t }: { t: SharedValue<number> }) {
   const [height, setHeight] = useState(0);
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 90 }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+    <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 110 }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
       {RISING.filter((b) => b.top + b.r + 2 <= height).map((b, i) => (
         <Appear key={i} t={t} start={BUBBLES_AT + i * 55} duration={260} dy={14} style={{ position: 'absolute', right: b.right - b.r, top: b.top - b.r }}>
           <View style={{ width: 2 * b.r, height: 2 * b.r, borderRadius: b.r, borderWidth: 2, borderColor: W.ink }} />
@@ -128,14 +130,14 @@ export function CompareCard({ data, t, story }: CardProps) {
       </View>
       <Animated.View accessible accessibilityLabel={tr.nv.wrapped.compare.top(top)} style={[{ marginTop: FOAM + 6, alignSelf: 'flex-start', transformOrigin: 'left bottom' }, drop]}>
         <WText style={archivo(44, W.ink)}>{tr.nv.wrapped.compare.topWord}</WText>
-        <View style={{ flexDirection: 'row', marginTop: 4 }}>
+        <View style={{ flexDirection: 'row', marginTop: 4, marginBottom: -Math.round(size * UNDER_DIGITS) }}>
           <WText style={archivo(size, W.ink, HERO_LINE)}>{top}</WText>
           <WText style={[archivo(size, W.ink, HERO_LINE), { marginLeft: size * GAP }]}>%</WText>
         </View>
       </Animated.View>
       <View style={{ marginHorizontal: -bleed, marginTop: ON_LINE }}>
         <Rule t={t} start={LINE_AT} duration={LINE_MS} color={W.ink} height={LINE} />
-        <Appear t={t} start={LINE_AT + LINE_MS - 40} duration={160} dy={4} style={{ position: 'absolute', right: bleed + 34, bottom: LINE - 1 }}>
+        <Appear t={t} start={LINE_AT + LINE_MS - 40} duration={160} dy={-4} style={{ position: 'absolute', right: bleed + 34, top: LINE - 1 }}>
           <View style={{ width: 4, height: 16, backgroundColor: W.ink }} />
         </Appear>
       </View>
