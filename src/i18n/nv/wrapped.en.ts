@@ -62,7 +62,6 @@ export const wrappedEn: typeof wrappedCs = {
       `${beers} ${englishPlural(beers, { one: 'BEER', other: 'BEERS' })} PUT YOU IN THE TOP ${top}% OF ${peopleText} BEER LOVERS.`,
     top: (top: string) => `TOP ${top}%`,
     topWord: 'TOP',
-    you: 'YOU',
     below: (share: string) => `${share}% OF BEER LOVERS BELOW THE LINE`,
     evenings: (top: string) => `ONLY ${top}% OF BEER LOVERS HAD THIS MANY NIGHTS OUT.`,
     pub: (top: string) => `ONLY ${top}% OF ITS GUESTS CAME THIS OFTEN.`,

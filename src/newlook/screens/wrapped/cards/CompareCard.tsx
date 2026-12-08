@@ -13,7 +13,7 @@ import { belowShare, topShare, whole, type CardProps } from './shared';
 
 const LINE_AT = 120;
 const LINE_MS = 420;
-const LABELS_AT = LINE_AT + LINE_MS - 80;
+const LABEL_AT = LINE_AT + LINE_MS - 20;
 const BUBBLES_AT = 200;
 const DROP_AT = 560;
 const DROP_MS = 280;
@@ -32,13 +32,20 @@ const MAX_SIZE = 200;
 const COMMA = 0.333;
 const PERCENT = 1;
 const GAP = 0.1;
+const HERO_LINE = 0.98;
+const ON_LINE = 8;
+/** Heights around the share that do not change with it: heading, foam, "TOP", and the line with its label. */
+const ABOVE_SHARE = 20 + FOAM + 6 + 44 + 4;
+const LINE_ROWS = ON_LINE + LINE + 10 + LABEL.lineHeight!;
+const MIN_BEER = 16;
 
-/** The biggest Archivo Black size at which "0,4 %" still fits on one line. */
-function heroSize(width: number, top: string): number {
+/** The biggest Archivo Black size at which "0,4 %" stays on one line and the card still fits a short phone. */
+function heroSize(width: number, height: number, bottom: number, top: string): number {
   if (width <= 0) return MAX_SIZE;
   let em = GAP + PERCENT;
   for (const ch of top) em += /\d/.test(ch) ? ARCHIVO_DIGIT : COMMA;
-  return Math.min(MAX_SIZE, Math.floor(width / em));
+  const byHeight = height > 0 && bottom > 0 ? (height - ABOVE_SHARE - LINE_ROWS - bottom - MIN_BEER) / HERO_LINE : MAX_SIZE;
+  return Math.max(48, Math.floor(Math.min(MAX_SIZE, width / em, byHeight)));
 }
 
 /** The head of foam: paper from the top of the screen down to a bubbly edge under the heading, over the share as it drops. */
@@ -93,14 +100,15 @@ const REST = { opacity: 1, transform: [{ translateY: 0 }, { scaleX: 1 }, { scale
 
 /**
  * Ty a ostatní: the whole card is a glass seen up close. Foam on top, beer below,
- * the cejch drawn across it. The person's share sits above the line, everyone else
- * under it.
+ * the cejch drawn across it. The person's share lands on the line, everyone else
+ * is under it.
  */
 export function CompareCard({ data, t, story }: CardProps) {
   const rank = data.compare!.beers!;
   const top = topShare(rank.topPercent);
-  const [width, setWidth] = useState(0);
-  const size = heroSize(width, top);
+  const [box, setBox] = useState({ width: 0, height: 0 });
+  const [bottom, setBottom] = useState(0);
+  const size = heroSize(box.width, box.height, bottom, top);
   useHapticMarks(t, [LANDED], 'hit');
   useSoundMarks(t, [LANDED - 20], 'thud');
   const drop = useAnimatedStyle(() => {
@@ -111,8 +119,8 @@ export function CompareCard({ data, t, story }: CardProps) {
   });
   const bleed = story ? STORY_BLEED : BLEED;
   return (
-    <View style={{ flex: 1 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      {width > 0 ? <Foam width={width} bleed={bleed} /> : null}
+    <View style={{ flex: 1 }} onLayout={(e) => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
+      {box.width > 0 ? <Foam width={box.width} bleed={bleed} /> : null}
       <View style={{ zIndex: 2 }}>
         <Kicker t={t} surface="yellow">
           {tr.nv.wrapped.compare.kicker}
@@ -121,31 +129,30 @@ export function CompareCard({ data, t, story }: CardProps) {
       <Animated.View accessible accessibilityLabel={tr.nv.wrapped.compare.top(top)} style={[{ marginTop: FOAM + 6, alignSelf: 'flex-start', transformOrigin: 'left bottom' }, drop]}>
         <WText style={archivo(44, W.ink)}>{tr.nv.wrapped.compare.topWord}</WText>
         <View style={{ flexDirection: 'row', marginTop: 4 }}>
-          <WText style={archivo(size, W.ink, 0.98)}>{top}</WText>
-          <WText style={[archivo(size, W.ink, 0.98), { marginLeft: size * GAP }]}>%</WText>
+          <WText style={archivo(size, W.ink, HERO_LINE)}>{top}</WText>
+          <WText style={[archivo(size, W.ink, HERO_LINE), { marginLeft: size * GAP }]}>%</WText>
         </View>
       </Animated.View>
-      <Appear t={t} start={LABELS_AT} duration={240} dy={6} style={{ marginTop: 20 }}>
-        <WText style={LABEL}>{tr.nv.wrapped.compare.you}</WText>
-      </Appear>
-      <View style={{ marginHorizontal: -bleed, marginTop: 10 }}>
+      <View style={{ marginHorizontal: -bleed, marginTop: ON_LINE }}>
         <Rule t={t} start={LINE_AT} duration={LINE_MS} color={W.ink} height={LINE} />
         <Appear t={t} start={LINE_AT + LINE_MS - 40} duration={160} dy={4} style={{ position: 'absolute', right: bleed + 34, bottom: LINE - 1 }}>
           <View style={{ width: 4, height: 16, backgroundColor: W.ink }} />
         </Appear>
       </View>
-      <Appear t={t} start={LABELS_AT + 60} duration={240} dy={-6} style={{ marginTop: 10 }}>
+      <Appear t={t} start={LABEL_AT} duration={240} dy={-6} style={{ marginTop: 10 }}>
         <WText style={LABEL}>{keepShortWords(tr.nv.wrapped.compare.below(belowShare(rank.topPercent)))}</WText>
       </Appear>
       <View style={{ flex: 1 }}>
         <Bubbles t={t} />
       </View>
-      <Appear t={t} start={LANDED + 120} duration={300} dy={10}>
-        <WText style={archivo(34, W.ink, 1.12)}>{tr.nv.wrapped.compare.title}</WText>
-      </Appear>
-      <Appear t={t} start={LANDED + 280} duration={300} dy={8} style={{ marginTop: 12 }}>
-        <WText style={mono(15, W.ink, 1.2)}>{keepShortWords(tr.nv.wrapped.compare.beers(data.beers, top, rank.people, whole(rank.people)))}</WText>
-      </Appear>
+      <View onLayout={(e) => setBottom(e.nativeEvent.layout.height)}>
+        <Appear t={t} start={LANDED + 120} duration={300} dy={10}>
+          <WText style={archivo(34, W.ink, 1.12)}>{tr.nv.wrapped.compare.title}</WText>
+        </Appear>
+        <Appear t={t} start={LANDED + 280} duration={300} dy={8} style={{ marginTop: 12 }}>
+          <WText style={mono(15, W.ink, 1.2)}>{keepShortWords(tr.nv.wrapped.compare.beers(data.beers, top, rank.people, whole(rank.people)))}</WText>
+        </Appear>
+      </View>
     </View>
   );
 }

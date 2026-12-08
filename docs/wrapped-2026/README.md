@@ -210,7 +210,6 @@ Texty jsou bez rodu („máš 15 piv“, ne „vypil jsi“). Čeština skloňuj
 | compare.beers | {n} PIV TĚ ŘADÍ MEZI {top} NEJPILNĚJŠÍCH ZE {people} PIVAŘŮ. | {n} BEERS PUT YOU IN THE TOP {top} OF {people} BEER LOVERS. |
 | compare.evenings | TOLIK VEČERŮ MÁ JEN {top} PIVAŘŮ. | ONLY {top} OF BEER LOVERS HAD THIS MANY NIGHTS OUT. |
 | compare.pub | TAK ČASTO SEM CHODÍ JEN {top} HOSTŮ. | ONLY {top} OF ITS GUESTS CAME THIS OFTEN. |
-| compare.you | TY | YOU |
 | compare.below | POD ČÁROU {podíl} % PIVAŘŮ | {share}% OF BEER LOVERS BELOW THE LINE |
 | compare.rank | POŘADÍ | RANK |
 | compare.top | TOP {top} | TOP {top} |
