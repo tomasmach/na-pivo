@@ -85,7 +85,7 @@ export function StoryFrame({ kind, ...props }: Omit<CardProps, 'story'> & { kind
   return (
     <View style={{ width: STORY_W, height: STORY_H, overflow: 'hidden' }}>
       <SurfaceFill surface={surface} />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 84 }}>
+      <View style={{ zIndex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 84 }}>
         <WText style={mono(12, fg, 2)}>{tr.nv.wrapped.type.year}</WText>
         <WText style={archivo(15, fg, 1.2)}>{tr.nv.wrapped.type.brand}</WText>
       </View>

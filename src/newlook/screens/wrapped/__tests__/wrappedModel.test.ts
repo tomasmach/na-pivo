@@ -1,6 +1,7 @@
 import { parseWrapped } from '@/data/wrappedClient';
 import { wrappedCs } from '@/i18n/nv/wrapped.cs';
 
+import { belowShare, topShare } from '../cards/shared';
 import { czechInstrumental } from '../czech';
 import { wrappedCards } from '../model';
 import { tallyLayout } from '../tally';
@@ -79,6 +80,13 @@ describe('tallyLayout', () => {
       for (const y of [s.y1, s.y2]) expect(y).toBeLessThan(400 + a.strokeWidth * 2);
     }
     expect(a.strokeWidth).toBeLessThan(tallyLayout(15, 350, 400).strokeWidth);
+  });
+});
+
+describe('compare shares', () => {
+  it('never puts more people under the line than the rounded top leaves', () => {
+    expect([topShare(5.22), belowShare(5.22)]).toEqual(['6', '94']);
+    expect([topShare(0.37), belowShare(0.37)]).toEqual(['0,4', '99,6']);
   });
 });
 

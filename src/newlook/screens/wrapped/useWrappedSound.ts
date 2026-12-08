@@ -28,8 +28,8 @@ function ramp(player: AudioPlayer, timer: { current: ReturnType<typeof setInterv
 /**
  * The stories' sound: a slow polka like a jukebox in the corner of the pub,
  * plus the effects the cards play. The music fades in once `start` is true and
- * loops; everything keeps quiet when the phone is on silent or the person mutes
- * it, and stops when the stories close.
+ * loops, even with the phone on silent, over whatever else is playing; it keeps
+ * quiet only when the person mutes it, and stops when the stories close.
  */
 export function useWrappedSound(start: boolean): { muted: boolean; toggle: () => void } {
   const [muted, setMuted] = useState(mutedThisSession);
@@ -37,7 +37,7 @@ export function useWrappedSound(start: boolean): { muted: boolean; toggle: () =>
   const fade = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    void setAudioModeAsync({ playsInSilentMode: false });
+    void setAudioModeAsync({ playsInSilentMode: true });
     const music = createAudioPlayer(MUSIC);
     music.loop = true;
     music.volume = 0;
@@ -49,7 +49,6 @@ export function useWrappedSound(start: boolean): { muted: boolean; toggle: () =>
       fade.current = null;
       player.current = null;
       music.remove();
-      void setAudioModeAsync({ playsInSilentMode: true });
     };
   }, []);
 
