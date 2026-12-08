@@ -168,8 +168,6 @@ function Stories({ initial, openedAt }: { initial: WrappedData; openedAt: number
   const surface: Surface = shown ? SURFACE[cards[shown.index]] : 'ink';
   const last = index === cards.length - 1;
 
-  useEffect(markWrappedSeen, []);
-
   useEffect(() => {
     navigation.setOptions({ statusBarStyle: surface === 'yellow' ? 'dark' : 'light' });
   }, [navigation, surface]);
@@ -217,6 +215,10 @@ function Stories({ initial, openedAt }: { initial: WrappedData; openedAt: number
     const timer = setTimeout(() => setEntered(true), Math.max(0, openedAt + SCREEN_FADE_MS - Date.now()));
     return () => clearTimeout(timer);
   }, [openedAt]);
+
+  useEffect(() => {
+    if (entered && focused) markWrappedSeen();
+  }, [entered, focused]);
 
   const music = useWrappedSound(entered);
   const paused = holding || !focused || !entered || !poured;

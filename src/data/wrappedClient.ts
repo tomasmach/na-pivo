@@ -14,7 +14,7 @@ const MAX_EXCLUDED_DRINKS = 100;
 const TYPES: readonly WrappedTypeId[] = ['na-jedno', 'partak', 'objevitel', 'ochutnavac', 'stamgast', 'klasik', 'pohodar'];
 
 /** `missing`: this server has no recap (older backend); the app hides the entry. */
-export type WrappedResult = { status: 'ok'; data: WrappedData } | { status: 'missing' } | { status: 'failed' };
+export type WrappedResult = { status: 'ok'; data: WrappedData; accountId: string } | { status: 'missing' } | { status: 'failed' };
 
 type Raw = Record<string, unknown>;
 
@@ -138,7 +138,7 @@ export async function fetchWrapped(signal?: AbortSignal, excludeClientIds: reado
     if (resp.status === 404) return { status: 'missing' };
     if (!resp.ok) return { status: 'failed' };
     const data = parseWrapped(await resp.json());
-    return data ? { status: 'ok', data } : { status: 'failed' };
+    return data ? { status: 'ok', data, accountId: session.accountId } : { status: 'failed' };
   } catch {
     return { status: 'failed' };
   } finally {

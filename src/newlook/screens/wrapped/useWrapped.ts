@@ -41,11 +41,11 @@ async function pendingDeletes(removedDrinkIds: ReadonlySet<string>): Promise<str
   return [...pending];
 }
 
-/** Loads `accountId`'s recap into the cache the screen opens with. True when it has beers to show. */
+/** Loads `accountId`'s recap into the cache the screen opens with. True only when it was fetched for that account, is still cached, and has beers to show. */
 export async function prefetchWrapped(accountId: string): Promise<boolean> {
   const since = screenCacheGeneration();
   const fetched = await fetchWrapped(undefined, await pendingDeletes(useAccountStore.getState().removedDrinkIds));
-  if (fetched.status !== 'ok' || useAccountStore.getState().session?.accountId !== accountId) return false;
+  if (fetched.status !== 'ok' || fetched.accountId !== accountId || useAccountStore.getState().session?.accountId !== accountId || screenCacheGeneration() !== since) return false;
   writeScreenCache(cacheKey(accountId), fetched.data, since);
   return fetched.data.beers > 0;
 }
