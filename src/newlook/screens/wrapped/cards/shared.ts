@@ -47,10 +47,18 @@ export function decimal(value: number): string {
   return value.toLocaleString(intlLocale, { maximumFractionDigits: 1 });
 }
 
+function roundedTop(topPercent: number): number {
+  return topPercent >= 1 ? Math.ceil(topPercent) : Math.ceil(topPercent * 10) / 10;
+}
+
 /** "5" for top 4.82 %, "0,4" under one percent: always rounded up, never flattering past the truth. */
 export function topShare(topPercent: number): string {
-  const value = topPercent >= 1 ? Math.ceil(topPercent) : Math.ceil(topPercent * 10) / 10;
-  return value.toLocaleString(intlLocale, { maximumFractionDigits: 1 });
+  return roundedTop(topPercent).toLocaleString(intlLocale, { maximumFractionDigits: 1 });
+}
+
+/** "95" for top 4.82 %, "99,6" for top 0.4 %: everyone under the person's line, from the same rounded share. */
+export function belowShare(topPercent: number): string {
+  return (100 - roundedTop(topPercent)).toLocaleString(intlLocale, { maximumFractionDigits: 1 });
 }
 
 export function whole(value: number): string {

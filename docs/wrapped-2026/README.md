@@ -12,7 +12,7 @@ Každá karta je jedna věc z hospody a jednou se pohne tak, jak se ta věc hýb
 | 2 | Večery | týden z tácků | černá | [02](screens/02-vecery.jpg) |
 | 3 | Hospoda | vývěsní štít a vchod | žlutá | [03](screens/03-hospoda.jpg) |
 | 4 | Pivo | křídová tabule | tabule | [04](screens/04-pivo.jpg) |
-| 4b | Ty a ostatní | sklenice s cejchem | žlutá | |
+| 4b | Ty a ostatní | sklenice zblízka s cejchem | žlutá | |
 | 5 | Parta | cedulka Rezervováno | černá | [05](screens/05-parta.jpg) |
 | 6 | Nejsilnější večer | účtenka z té noci | žlutá | [06](screens/06-nejsilnejsi-vecer.jpg) |
 | 7 | Typ a sdílení | sběratelská etiketa | černá | [07](screens/07-typ-a-sdileni.jpg) |
@@ -137,7 +137,7 @@ Nadpis každé karty se vypíše jako na psacím stroji za blokovým kurzorem. O
 | 3 | Štít spadne na řetězech, řetězy ho chytí a obrazovka sebou trhne, jednou se zhoupne a usadí. Pak vystoupí vchod a slovo po slově se zespoda vysune počet večerů. |
 | 4 | Název piva se napíše křídou, z křídy se práší, a podtrhne se. Pak se dopíše počet a zbytek lístku. |
 | 5 | Cedulka se postaví a zvýrazňovač podtrhne počet večerů. Na stůl přijedou z boků dva půllitry, nakloní se k sobě, ťuknou si a vystříkne pivo s pěnou. |
-| 4b | Cejch se nakreslí přes sklenici, pivo se do ní načepuje až k cejchu, pěna přeteče kousek nad něj a dosedne s úderem. |
+| 4b | Cejch se přetáhne zleva doprava přes celou kartu, v pivu vystoupají bublinky a podíl dopadne nad cejch s úderem. |
 | 6 | Účtenka vyjede z pokladny shora po krátkých posunech jako z tiskárny a chvěje se s ní, utrhne se s cuknutím a velké číslo se dotiskne naposled. |
 | 7 | Etiketa se plácne na obrazovku jako nálepka, obrazovka sebou trhne, od krajů odletí prach a etiketou jednou přejede odlesk. |
 
@@ -149,7 +149,7 @@ Pivní rok porovnává člověka se všemi, kdo letos zapsali aspoň jedno zapo�
 
 | Kde | Co se porovnává | Podoba |
 |---|---|---|
-| karta 4b | počet piv | sklenice s cejchem ve výšce umístění, „Natočeno nad cejch.“ |
+| karta 4b | počet piv | velké „TOP 6 %“ nad cejchem, pod ním „POD ČÁROU 94 % PIVAŘŮ“, „Natočeno nad cejch.“ |
 | karta 2 | počet večerů | žlutý řádek strojopisem pod měsícem |
 | karta 3 | večery v nejčastější hospodě mezi jejími hosty | řádek strojopisem pod počtem hospod |
 | karta 6 | nejvíc piv za večer | řádek „POŘADÍ“ na účtence |
@@ -159,9 +159,9 @@ Worker na serveru nejvýš jednou za hodinu přepočítá, kolik lidí dosáhlo 
 
 ## Zvuk
 
-Pod stories hraje pomalá polka s harmonikou a dechy jako z jukeboxu v rohu hospody. Rozezní se za 1,5 s s první kartou, hraje dokola a při zavření stories utichne. Když je telefon v tichém režimu, hudba nehraje. Tlačítko s reproduktorem v liště ji ztlumí a ztlumení platí do restartu appky. Hudbu, kterou člověk zrovna poslouchá v jiné appce, nezastaví a hraje přes ni. Nezávisí na nastavení zvuků v appce, které je ve výchozím stavu vypnuté a řídí jen cinknutí při příchodu do hospody.
+Pod stories hraje pomalá polka s harmonikou a dechy jako z jukeboxu v rohu hospody. Rozezní se za 1,5 s s první kartou, hraje dokola a při zavření stories utichne. Hraje i v tichém režimu telefonu. Tlačítko s reproduktorem v liště ji ztlumí a ztlumení platí do restartu appky. Hudbu, kterou člověk zrovna poslouchá v jiné appce, nezastaví a hraje přes ni. Nezávisí na nastavení zvuků v appce, které je ve výchozím stavu vypnuté a řídí jen cinknutí při příchodu do hospody.
 
-Pohyby mají zvukové efekty, které padnou na stejný okamžik jako pohyb a haptika. Ztlumení v liště ztlumí hudbu i efekty, tichý režim telefonu taky. Při omezeném pohybu karta stojí hned hotová a efekty nehrají.
+Pohyby mají zvukové efekty, které padnou na stejný okamžik jako pohyb a haptika. Ztlumení v liště ztlumí hudbu i efekty. Při omezeném pohybu karta stojí hned hotová a efekty nehrají.
 
 | Pohyb | Efekt | Zdroj (Freesound, CC0) |
 |---|---|---|
@@ -210,6 +210,8 @@ Texty jsou bez rodu („máš 15 piv“, ne „vypil jsi“). Čeština skloňuj
 | compare.beers | {n} PIV TĚ ŘADÍ MEZI {top} NEJPILNĚJŠÍCH ZE {people} PIVAŘŮ. | {n} BEERS PUT YOU IN THE TOP {top} OF {people} BEER LOVERS. |
 | compare.evenings | TOLIK VEČERŮ MÁ JEN {top} PIVAŘŮ. | ONLY {top} OF BEER LOVERS HAD THIS MANY NIGHTS OUT. |
 | compare.pub | TAK ČASTO SEM CHODÍ JEN {top} HOSTŮ. | ONLY {top} OF ITS GUESTS CAME THIS OFTEN. |
+| compare.you | TY | YOU |
+| compare.below | POD ČÁROU {podíl} % PIVAŘŮ | {share}% OF BEER LOVERS BELOW THE LINE |
 | compare.rank | POŘADÍ | RANK |
 | compare.top | TOP {top} | TOP {top} |
 | share.story | Sdílet do story | Share to story |
