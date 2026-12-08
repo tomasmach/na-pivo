@@ -121,7 +121,7 @@ export function useProfilWatchers() {
     }
 
     if (onTab && wrappedReady != null) {
-      if (wrappedReady !== sessionAccount || wrappedSeenNow()) {
+      if (wrappedReady !== sessionAccount || wrappedSeenNow() || !inWrappedSeason(new Date())) {
         wrappedReady = null;
       } else if (useLaunchModalMutex.getState().claim('wrapped')) {
         wrappedReady = null;

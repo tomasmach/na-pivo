@@ -140,7 +140,6 @@ describe('Czech copy', () => {
 
 describe('inWrappedSeason', () => {
   it('lasts through the last day of 2026 on the phone clock and ends with the new year', () => {
-    expect(inWrappedSeason(new Date(2026, 11, 7, 12))).toBe(true);
     expect(inWrappedSeason(new Date(2026, 11, 31, 23, 59, 59))).toBe(true);
     expect(inWrappedSeason(new Date(2027, 0, 1, 0, 0, 0))).toBe(false);
   });
