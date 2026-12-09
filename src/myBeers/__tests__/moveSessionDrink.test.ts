@@ -55,13 +55,25 @@ it('a delivered drink moves locally, the left pub loses its visit and the server
   expect(enqueueDrinkUpdate).toHaveBeenCalledWith({ client_id: 'a', drank_at: at(18, 30), name: 'Lokál', lat: 50.09, lng: 14.43, city: 'Praha', external_id: 'mapy:1' });
 });
 
-it('a drink still waiting for its first POST is rewritten in the queue instead', async () => {
+it('a drink still queued for its first POST is rewritten there and still gets the PATCH, in case the POST already landed', async () => {
   updateQueuedDrinkPlaceTime.mockResolvedValueOnce('queued');
   moveSessionDrink(tygr.startedAt, 'a', { at: at(18, 30), pub: LOKAL });
   await flush();
 
   expect(updateQueuedDrinkPlaceTime).toHaveBeenCalledWith('a', { drankAt: at(18, 30), pub: { name: 'Lokál', lat: 50.09, lng: 14.43, city: 'Praha', externalId: 'mapy:1' } });
-  expect(enqueueDrinkUpdate).not.toHaveBeenCalled();
+  expect(enqueueDrinkUpdate).toHaveBeenCalledWith(expect.objectContaining({ client_id: 'a', drank_at: at(18, 30), name: 'Lokál' }));
+});
+
+it('picks the evening that holds the beer when two evenings start at the same time', async () => {
+  const lokal: TallySession = { ...tygr, clientId: 'lokal', pubKey: geohash8(50.09, 14.43), pubName: 'Lokál', drinks: [{ id: 'b', beerName: 'Kozel', at: at(19), syncStatus: 'sent' }] };
+  useTallyStore.setState({ history: [lokal, tygr] });
+
+  moveSessionDrink(tygr.startedAt, 'a', { at: at(20) });
+  await flush();
+
+  expect(useTallyStore.getState().history.find((s) => s.clientId === 'tygr')?.drinks.map((d) => d.at)).toEqual([at(20)]);
+  expect(useTallyStore.getState().history.find((s) => s.clientId === 'lokal')?.drinks.map((d) => d.id)).toEqual(['b']);
+  expect(enqueueDrinkUpdate).toHaveBeenCalledWith({ client_id: 'a', drank_at: at(20) });
 });
 
 it('a new time alone keeps the pub and sends only the time', async () => {

@@ -116,7 +116,8 @@ export function countDrink(
     tourMarks.set(id, { stopId: tourStop.stop.id, cell });
     void useToursStore.getState().markStop(tourStop.stop.id, 'visited');
   }
-  if (pub) syncVisit(session);
+  if (pub && options.at) syncVisit(session, new Date().toISOString());
+  else if (pub) syncVisit(session);
   if (!options.at && startsSession) void trackClientEvent({ event: 'counter_session_started' });
   void trackClientEvent({
     event: 'drink_added',

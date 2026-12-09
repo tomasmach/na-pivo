@@ -98,8 +98,7 @@ describe('Dopsat piva', () => {
     expect(searchPubNames).toHaveBeenCalledWith('Lokál', expect.anything());
     await press(pressable(renderer, (p) => p.title === 'Lokál Dlouhá'));
     expect(pickerRow(renderer, 'backfill-where').props.value).toBe('Lokál Dlouhá');
-
-    await press(pickerRow(renderer, 'backfill-when'));
+    expect(pickerRow(renderer, 'backfill-when').props.open).toBe(true);
     expect(pickerRow(renderer, 'backfill-when').props.value).toBe(copy.whenValue(copy.yesterday, '19:00'));
     await press(byTestId(renderer, 'backfill-time-later'));
     await press(byTestId(renderer, 'backfill-time-later'));
@@ -113,7 +112,6 @@ describe('Dopsat piva', () => {
     mockParams.current = {};
     const renderer = await render(DopsatSheet);
     await press(pressable(renderer, (p) => p.title === copy.noPub));
-    await press(pickerRow(renderer, 'backfill-when'));
     expect(pickerRow(renderer, 'backfill-when').props.value).toBe(copy.whenValue(copy.today, '20:00'));
     for (let i = 0; i < 8; i++) await press(byTestId(renderer, 'backfill-time-later'));
     expect(pickerRow(renderer, 'backfill-when').props.value).toBe(copy.whenValue(copy.today, '21:00'));

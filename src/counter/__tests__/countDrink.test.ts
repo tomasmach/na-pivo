@@ -105,7 +105,7 @@ describe('a backfill on the same night', () => {
     expect(state.current?.drinks.map((d) => d.beerName)).toEqual(['Pilsner Urquell', 'Pilsner Urquell']);
     expect(state.current?.archivedReason).toBeUndefined();
     expect(state.history.map((s) => [s.pubName, s.drinks.length])).toEqual([['Lokál', 1]]);
-    expect(syncVisit).toHaveBeenCalledWith(expect.objectContaining({ pubName: 'Lokál' }));
+    expect(syncVisit).toHaveBeenCalledWith(expect.objectContaining({ pubName: 'Lokál' }), expect.any(String));
   });
 
   it('at the pub where I sit joins the live evening', () => {

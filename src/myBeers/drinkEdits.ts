@@ -7,7 +7,7 @@ import { enqueueDrinkUpdate, removeQueuedDrinkUpdate } from '@/data/updateDrinks
 import { deleteVisitByClientId, syncVisit } from '@/data/visitsSync';
 import { isContextPubKey } from '@/drinks/drinkTypes';
 import { useAccountStore } from '@/stores/accountStore';
-import { findSessionByStart, rejectedFieldOf, useTallyStore, type DrinkFix, type TallyDrink, type TallyPub } from '@/stores/tallyStore';
+import { findSessionByStart, rejectedFieldOf, useTallyStore, type DrinkFix, type TallyDrink, type TallyPub, type TallySession } from '@/stores/tallyStore';
 
 function syncSession(startedAt: string): void {
   const { current, history } = useTallyStore.getState();
@@ -32,8 +32,10 @@ export function renameSessionDrinks(startedAt: string, drinks: TallyDrink[], bee
 export function deleteSessionDrink(startedAt: string, drinkId: string): boolean {
   const removed = useTallyStore.getState().removeDrinkFromSession(startedAt, drinkId);
   if (!removed) return false;
-  if (removed.remainingDrinks > 0) syncSession(startedAt);
-  else deleteVisitByClientId(removed.sessionClientId);
+  const { current, history } = useTallyStore.getState();
+  const left = [current, ...history].find((session) => session?.clientId === removed.sessionClientId);
+  if (removed.remainingDrinks > 0 && left) syncVisit(left, new Date().toISOString());
+  else if (removed.remainingDrinks === 0) deleteVisitByClientId(removed.sessionClientId);
   void removeQueuedDrinkUpdate(removed.drinkId);
   void removeQueuedDrink(removed.drinkId).then((pulledFromQueue) => {
     // Persist a DELETE before waiting for an in-flight POST. The
@@ -72,7 +74,9 @@ export function fixSessionDrink(startedAt: string, drink: TallyDrink, fix: Drink
 /** Moves one logged drink to another pub and/or time; offline the change waits in the queue. */
 export function moveSessionDrink(startedAt: string, drinkId: string, change: { at: string; pub?: Pub }): boolean {
   const { current, history } = useTallyStore.getState();
-  const session = findSessionByStart(current, history, startedAt);
+  const session = [current, ...history].find(
+    (candidate): candidate is TallySession => !!candidate && candidate.startedAt === startedAt && candidate.drinks.some((drink) => drink.id === drinkId),
+  );
   if (!session) return false;
   const { pub, at } = change;
   const externalId = pub && pub.id && !pub.id.startsWith('tally:') ? pub.id : null;
@@ -90,14 +94,13 @@ export function moveSessionDrink(startedAt: string, drinkId: string, change: { a
   syncVisit(moved.to, now);
 
   const wirePub = pub ? { name: pub.name, lat: pub.lat, lng: pub.lng, city: pub.city, externalId } : undefined;
-  void updateQueuedDrinkPlaceTime(drinkId, { drankAt: at, pub: wirePub }).then((state) => {
-    if (state === 'queued') return;
-    const city = wirePub?.city?.trim();
-    void enqueueDrinkUpdate({
+  const city = wirePub?.city?.trim();
+  void updateQueuedDrinkPlaceTime(drinkId, { drankAt: at, pub: wirePub }).then(() =>
+    enqueueDrinkUpdate({
       client_id: drinkId,
       drank_at: at,
       ...(wirePub ? { name: wirePub.name, lat: wirePub.lat, lng: wirePub.lng, external_id: wirePub.externalId, ...(city ? { city } : {}) } : {}),
-    });
-  });
+    }),
+  );
   return true;
 }

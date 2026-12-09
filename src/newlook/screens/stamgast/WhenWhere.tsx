@@ -15,6 +15,7 @@ import { Icon } from '../../components/Icon';
 import { Chip, D, IconButton, Row, Spinner, T } from '../../components/ui';
 import { C, s } from '../../theme';
 import { toast } from '../../ui/store';
+import { distanceLabel } from '../kompas/format';
 import { useNvPlaceStore } from './placeStore';
 import { dateOfDay, dayString } from './eveningData';
 import { nightDayLabel } from './stamgastFormat';
@@ -105,14 +106,39 @@ export function DayChips({ day, today, onChange }: { day: string; today: string;
   );
 }
 
-/** A clock in quarter hours: − and + buttons, adjustable for VoiceOver and TalkBack. */
+const REPEAT_MS = 110;
+
+/** A clock in quarter hours: − and + step once on a tap and keep stepping while held; adjustable for VoiceOver and TalkBack. */
 export function TimeStepper({ value, min, max, onStep, testID }: { value: number; min: number; max: number; onStep: (dir: 1 | -1) => void; testID?: string }) {
   const canEarlier = value - STEP_MS >= min;
   const canLater = value + STEP_MS <= max;
   const label = clockLabel(value);
+  const repeat = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stop = () => {
+    if (repeat.current) clearInterval(repeat.current);
+    repeat.current = null;
+  };
+  const hold = (dir: 1 | -1) => {
+    stop();
+    repeat.current = setInterval(() => onStep(dir), REPEAT_MS);
+  };
+  useEffect(() => stop, []);
+  const button = (dir: 1 | -1) => (
+    <IconButton
+      icon={dir < 0 ? 'minus' : 'plus'}
+      size={44}
+      iconSize={20}
+      color={(dir < 0 ? canEarlier : canLater) ? C.white : C.dim}
+      label={dir < 0 ? t.nv.stamgast.earlier : t.nv.stamgast.later}
+      testID={testID ? `${testID}-${dir < 0 ? 'earlier' : 'later'}` : undefined}
+      onPress={() => onStep(dir)}
+      onLongPress={() => hold(dir)}
+      onPressOut={stop}
+    />
+  );
   return (
     <View style={[s.row, { gap: 20, justifyContent: 'center' }]}>
-      <IconButton icon="minus" size={44} iconSize={20} color={canEarlier ? C.white : C.dim} label={t.nv.stamgast.earlier} testID={testID ? `${testID}-earlier` : undefined} onPress={() => onStep(-1)} />
+      {button(-1)}
       <View
         accessible
         accessibilityRole="adjustable"
@@ -125,7 +151,7 @@ export function TimeStepper({ value, min, max, onStep, testID }: { value: number
           {label}
         </D>
       </View>
-      <IconButton icon="plus" size={44} iconSize={20} color={canLater ? C.white : C.dim} label={t.nv.stamgast.later} testID={testID ? `${testID}-later` : undefined} onPress={() => onStep(1)} />
+      {button(1)}
     </View>
   );
 }
@@ -158,7 +184,7 @@ export function usePlaceSuggestions(first: readonly PlaceSuggestion[], sessions:
       if (isContextPubKey(session.pubKey) || session.drinks.length === 0) continue;
       add({ key: session.pubKey, place: { kind: 'pub', pub: pubFromSession(session) }, sub: dayChipLabel(sessionDayKey(session), today) });
     }
-    for (const c of nearby) add({ key: c.pubKey, place: { kind: 'pub', pub: c.pub }, sub: `${Math.round(c.distanceMeters)} m` });
+    for (const c of nearby) add({ key: c.pubKey, place: { kind: 'pub', pub: c.pub }, sub: distanceLabel(c.distanceMeters) });
     return out;
   }, [first, sessions, nearby, today, limit]);
 }
@@ -181,7 +207,7 @@ export function PubSearch({
   const [resolving, setResolving] = useState<string | null>(null);
   const searching = query.trim().length >= 2;
   const settled = searching && search?.query === query;
-  const results = settled ? search.pubs : [];
+  const results = searching ? (search?.pubs ?? []) : [];
 
   useEffect(() => {
     if (!searching) return;
@@ -218,7 +244,7 @@ export function PubSearch({
       <Input testID="backfill-pub-search" value={query} onChangeText={setQuery} placeholder={copy.pubSearch} icon="search" autoCorrect={false} returnKeyType="search" />
       {searching ? (
         <>
-          {!settled ? (
+          {!settled && results.length === 0 ? (
             <View style={[s.center, { height: 52 }]}>
               <Spinner />
             </View>
@@ -226,7 +252,7 @@ export function PubSearch({
           {results.map((r, i) => (
             <Row
               key={r.id}
-              last={i === results.length - 1 && !search?.failed}
+              last={i === results.length - 1 && !(settled && search?.failed)}
               height={52}
               title={r.name}
               sub={r.city || r.address || undefined}
@@ -242,9 +268,12 @@ export function PubSearch({
               </T>
             </View>
           ) : settled && results.length === 0 ? (
-            <T s={13} c={C.muted} style={{ paddingVertical: 12 }}>
-              {copy.pubSearchEmpty}
-            </T>
+            <View>
+              <T s={13} c={C.muted} style={{ paddingTop: 12, paddingBottom: noPub ? 0 : 12 }}>
+                {copy.pubSearchEmpty}
+              </T>
+              {noPub ? <Row last height={52} title={copy.noPub} onPress={() => onPick({ kind: 'outside', context: 'other' })} /> : null}
+            </View>
           ) : null}
         </>
       ) : (

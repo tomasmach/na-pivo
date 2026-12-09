@@ -25,7 +25,7 @@ import { C, font, s } from '../../theme';
 import { dialog, toast } from '../../ui/store';
 import { PubVerdictSection } from './PubVerdict';
 import { NightHangsNote, useNightHangs } from './NightHangsNote';
-import { beerTally, canFixRejectedField, dateOfDay, dayKeyOf, hourlyTempo, minutesBetween, nightsOf, type Night } from './eveningData';
+import { beerTally, canFixRejectedField, dateOfDay, dayKeyOf, hourlyTempo, isBeer, minutesBetween, nightsOf, type Night } from './eveningData';
 import { durationLabel, nightDayLabel, priceInputOf, servingLine } from './stamgastFormat';
 import { NO_VALUE } from '../../format';
 import { useCountPlace } from './placeStore';
@@ -65,11 +65,18 @@ type BeerRow = { key: string; name: string; n: number; price: string };
 const HOUR_MS = 3600000;
 const SPACING_MS = 30 * 60000;
 
-/** Today: an hour before the evening or now. An earlier day: after its last drink, else 19:00. */
-function defaultFrom(day: string, today: string, now: number, night: Night | undefined): number {
+/** Today: now where I sit, else an hour before the evening. An earlier day: after its last drink, else 19:00. */
+function defaultFrom(day: string, today: string, now: number, night: Night | undefined, whereISit: boolean): number {
   const { start, end } = dayBounds(day);
   const d = dateOfDay(day);
-  const guess = day === today ? (night ? night.startMs : now) - HOUR_MS : night ? night.endMs + SPACING_MS : new Date(d.getFullYear(), d.getMonth(), d.getDate(), 19).getTime();
+  const guess =
+    day === today
+      ? whereISit
+        ? now
+        : (night ? night.startMs : now) - HOUR_MS
+      : night
+        ? night.endMs + SPACING_MS
+        : new Date(d.getFullYear(), d.getMonth(), d.getDate(), 19).getTime();
   return clamp(floorToStep(guess), start, Math.min(end, floorToStep(now)));
 }
 
@@ -100,17 +107,24 @@ export function DopsatSheet() {
   const currency = useSettingsStore((st) => st.priceCurrency);
   const [day, setDay] = useState(() => (dayParam && /^\d{4}-\d{2}-\d{2}$/.test(dayParam) && dayParam <= today ? dayParam : today));
   const night = nights.find((n) => n.day === day);
-  const [fromMs, setFromMs] = useState(() => defaultFrom(day, today, now, night));
+  const running = useTallyStore((st) => (st.current && st.current.drinks.length > 0 ? st.current.pubKey : null));
+  const sitsAt = (candidate: CountPlace | null, onDay: string) =>
+    onDay === today && candidate?.kind === 'pub' && (placeKey(candidate) === running || (live?.kind === 'pub' && placeKey(candidate) === placeKey(live)));
+  const [place, setPlace] = useState<CountPlace | null>(() => initialPlace(night, live, day === today));
+  const [fromMs, setFromMs] = useState(() => defaultFrom(day, today, now, night, sitsAt(place, day)));
   const [toMs, setToMs] = useState<number | null>(null);
   const [editing, setEditing] = useState<'from' | 'to'>('from');
   const [timeTouched, setTimeTouched] = useState(false);
-  const [place, setPlace] = useState<CountPlace | null>(() => initialPlace(night, live, day === today));
   const [placeTouched, setPlaceTouched] = useState(false);
   const [open, setOpen] = useState<Open>(() => (place ? 'when' : 'where'));
   const [scope, setScope] = useState<'me' | 'parta'>('me');
+  const [typing, setTyping] = useState<number | null>(null);
   const [rows, setRows] = useState<BeerRow[]>(() => {
+    const lastOfNight = night?.drinks.filter(isBeer).at(-1);
     const top = beerTally(sessions)[0];
-    return [{ key: 'r0', name: top?.name ?? '', n: 1, price: typeof top?.last.priceCzk === 'number' ? priceInputOf(top.last.priceCzk, currency) : '' }];
+    const name = lastOfNight?.beerName ?? top?.name ?? '';
+    const priceCzk = lastOfNight ? lastOfNight.priceCzk : top?.last.priceCzk;
+    return [{ key: 'r0', name, n: 1, price: typeof priceCzk === 'number' ? priceInputOf(priceCzk, currency) : '' }];
   });
 
   const total = rows.reduce((a, r) => a + (r.name.trim() ? r.n : 0), 0);
@@ -132,16 +146,18 @@ export function DopsatSheet() {
 
   const pickDay = (next: string) => {
     const nextNight = nights.find((n) => n.day === next);
+    const nextPlace = placeTouched ? place : initialPlace(nextNight, live, next === today);
     setDay(next);
-    setFromMs(timeTouched ? sameClockOn(next, from) : defaultFrom(next, today, now, nextNight));
+    setPlace(nextPlace);
+    setFromMs(timeTouched ? sameClockOn(next, from) : defaultFrom(next, today, now, nextNight, sitsAt(nextPlace, next)));
     setToMs(null);
     setEditing('from');
-    if (!placeTouched) setPlace(initialPlace(nextNight, live, next === today));
   };
   const pickPlace = (next: CountPlace) => {
     setPlace(next);
     setPlaceTouched(true);
-    setOpen(null);
+    if (!timeTouched) setFromMs(defaultFrom(day, today, now, night, sitsAt(next, day)));
+    setOpen('when');
   };
   const pickEditing = (k: 'from' | 'to') => {
     if (k === 'to' && toMs === null) setToMs(clamp(from + (total - 1) * SPACING_MS, from, latest));
@@ -189,9 +205,15 @@ export function DopsatSheet() {
       footer={<Button testID="backfill-save" label={copy.backfillSave(total)} sub={place ? undefined : copy.needPlace} disabled={!place || !total} onPress={save} />}
     >
       <Card pad={0} style={{ paddingHorizontal: 16 }}>
-        <PickerRow testID="backfill-when" icon="calendar" label={copy.when} value={copy.whenValue(dayChipLabel(day, today), clock)} open={open === 'when'} onPress={() => setOpen(open === 'when' ? null : 'when')} />
+        <PickerRow testID="backfill-where" icon="map-pin" label={copy.where} value={place ? placeName(place) : copy.pickPub} muted={!place} open={open === 'where'} onPress={() => setOpen(open === 'where' ? null : 'where')} />
+        {open === 'where' ? (
+          <View style={{ borderBottomWidth: 1, borderBottomColor: C.hairline }}>
+            <PubSearch selected={place ? placeKey(place) : null} suggestions={suggestions} noPub onPick={pickPlace} />
+          </View>
+        ) : null}
+        <PickerRow last testID="backfill-when" icon="calendar" label={copy.when} value={copy.whenValue(dayChipLabel(day, today), clock)} open={open === 'when'} onPress={() => setOpen(open === 'when' ? null : 'when')} />
         {open === 'when' ? (
-          <View style={{ gap: 14, paddingTop: 4, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: C.hairline }}>
+          <View style={{ gap: 14, paddingTop: 4, paddingBottom: 16 }}>
             <DayChips day={day} today={today} onChange={pickDay} />
             {total > 1 ? (
               <Segmented
@@ -207,8 +229,6 @@ export function DopsatSheet() {
             <TimeStepper testID="backfill-time" value={editingTo && to !== null ? to : from} min={editingTo ? from : start} max={latest} onStep={stepTime} />
           </View>
         ) : null}
-        <PickerRow last testID="backfill-where" icon="map-pin" label={copy.where} value={place ? placeName(place) : copy.pickPub} muted={!place} open={open === 'where'} onPress={() => setOpen(open === 'where' ? null : 'where')} />
-        {open === 'where' ? <PubSearch selected={place ? placeKey(place) : null} suggestions={suggestions} noPub onPick={pickPlace} /> : null}
       </Card>
       <View style={{ gap: 12 }}>
         <T s={15} w={700} c={C.muted}>
@@ -232,6 +252,9 @@ export function DopsatSheet() {
                 <TextInput
                   testID={`backfill-name-${i}`}
                   value={r.name}
+                  selection={typing === i ? undefined : { start: 0, end: 0 }}
+                  onFocus={() => setTyping(i)}
+                  onBlur={() => setTyping(null)}
                   onChangeText={(name) => setRows(rows.map((x, j) => (j === i ? { ...x, name } : x)))}
                   placeholder={copy.beerName}
                   placeholderTextColor={C.muted}
@@ -265,8 +288,8 @@ export function DopsatSheet() {
             </View>
           ))}
           <Press accessibilityRole="button" accessibilityLabel={copy.addBeer} onPress={() => setRows([...rows, { key: `r${Date.now()}`, name: '', n: 1, price: '' }])} style={[s.row, { height: 56, gap: 12 }]}>
-            <View style={[{ width: 32, height: 32, borderRadius: 16, backgroundColor: C.yellow }, s.center]}>
-              <Icon name="plus" size={18} color={C.black} />
+            <View style={[{ width: 32, height: 32, borderRadius: 16, backgroundColor: C.control }, s.center]}>
+              <Icon name="plus" size={18} color={C.yellow} />
             </View>
             <T s={16} w={700} c={C.yellow}>
               {copy.addBeer}
@@ -274,10 +297,7 @@ export function DopsatSheet() {
           </Press>
         </View>
       </View>
-      <View style={{ gap: 10 }}>
-        <T s={14} c={C.muted}>
-          {copy.olderPrivate}
-        </T>
+      <View>
         <View style={[s.row, { height: 42, borderRadius: 21, padding: 3, backgroundColor: C.tintSoft }]}>
           {(
             [
@@ -425,7 +445,7 @@ function EditDrinkSheet({ session, drink }: { session: TallySession; drink: Tall
 
   const next = name.trim();
   const pubKey = geohash8(pub.lat, pub.lng);
-  const moved = pubKey !== session.pubKey;
+  const moved = inPub && pubKey !== session.pubKey;
   const changed = next !== drink.beerName || moved || at !== originalAt;
   const save = () => {
     if (!next || !changed) return;
@@ -437,7 +457,9 @@ function EditDrinkSheet({ session, drink }: { session: TallySession; drink: Tall
 
   return (
     <Sheet title={copy.editDrinkTitle} footer={<Button testID="drink-edit-save" label={copy.editDrinkSave} sub={next ? undefined : t.myBeers.editDrinkEmpty} disabled={!next || !changed} onPress={save} />}>
-      <Input testID="drink-rename-input" value={name} onChangeText={setName} placeholder={t.myBeers.editDrinkPlaceholder} maxLength={160} returnKeyType="done" />
+      <Field label={copy.fixName}>
+        <Input testID="drink-rename-input" value={name} onChangeText={setName} placeholder={t.myBeers.editDrinkPlaceholder} maxLength={160} returnKeyType="done" />
+      </Field>
       <Card pad={0} style={{ paddingHorizontal: 16 }}>
         {inPub ? (
           <>
