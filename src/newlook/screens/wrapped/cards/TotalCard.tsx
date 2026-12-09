@@ -6,7 +6,7 @@ import type { SharedValue } from 'react-native-reanimated';
 
 import { t as tr } from '@/i18n';
 
-import { Appear, ARCHIVO_DIGIT, archivo, fitSize, Kicker, mono, Rule, W, WText } from '../parts';
+import { Appear, DISPLAY_DIGIT, DISPLAY_UPPER, display, fitSize, Kicker, body, Rule, W, WText } from '../parts';
 import { strokeLength, tallyLayout, type TallyStroke } from '../tally';
 import { ease, seg, shake, squash, useCountUp, useHapticMarks, useSoundMarks } from '../timeline';
 import { keepShortWords } from '../czech';
@@ -121,8 +121,8 @@ export function TotalCard({ data, t, secret }: CardProps) {
   const digits = String(data.beers).length;
   const unit = tr.nv.wrapped.total.unit(shown);
   const widestUnit = Math.max(...[1, 2, 5].map((n) => tr.nv.wrapped.total.unit(n).length));
-  const max = digits <= 2 ? 200 : 150;
-  const size = fitSize(width - widestUnit * 44 * 0.66 - 10, digits, ARCHIVO_DIGIT, max, 64);
+  const max = digits <= 2 ? 260 : 200;
+  const size = fitSize(width - widestUnit * 44 * DISPLAY_UPPER - 10, digits, DISPLAY_DIGIT, max, 64);
   const done = START + span;
   useHapticMarks(t, [done], 'hit');
   useSoundMarks(t, [START], 'pen');
@@ -153,9 +153,9 @@ export function TotalCard({ data, t, secret }: CardProps) {
       <Tally t={t} count={data.beers} done={done} />
       <Appear t={t} start={START} duration={220} dy={14}>
         <Animated.View style={[{ alignSelf: 'flex-start', transformOrigin: 'left bottom' }, slam]}>
-          <WText numberOfLines={1} style={archivo(size, W.ink, 0.96)}>
+          <WText numberOfLines={1} style={display(size, W.ink, 0.96)}>
             {shown}
-            <WText style={archivo(44, W.ink)}>{` ${unit}`}</WText>
+            <WText style={display(44, W.ink)}>{` ${unit}`}</WText>
           </WText>
         </Animated.View>
       </Appear>
@@ -165,7 +165,7 @@ export function TotalCard({ data, t, secret }: CardProps) {
       <View style={{ marginTop: 14, gap: 4 }}>
         {facts.map((line, i) => (
           <Appear key={line} t={t} start={done + 100 + i * 110} duration={300} dy={8}>
-            <WText style={mono(15, W.ink, 1.2)}>{keepShortWords(line)}</WText>
+            <WText style={body(15, W.ink, 1.2)}>{keepShortWords(line)}</WText>
           </Appear>
         ))}
       </View>

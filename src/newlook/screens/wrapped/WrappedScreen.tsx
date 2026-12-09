@@ -14,7 +14,7 @@ import { fadeInTiming, fadeOutTiming } from '../../motion';
 import { SURFACE } from './cards/shared';
 import { CardView, SurfaceFill } from './Frame';
 import { wrappedCards, type WrappedCardKind, type WrappedData } from './model';
-import { mono, type Surface, useWrappedFonts, W, WText } from './parts';
+import { body, type Surface, W, WText } from './parts';
 import { type Entry, PourLayer } from './Pour';
 import { ease, ENTRANCE_MS, mix, seg, useTimeline } from './timeline';
 import { showWrapped, useWrapped } from './useWrapped';
@@ -323,7 +323,7 @@ function Message({ text, onRetry }: { text: string; onRetry?: () => void }) {
         <IconButton icon="x" label={tr.nv.wrapped.close} color={W.paper} bg="transparent" size={40} onPress={() => nvBack(router)} />
       </View>
       <View style={{ flex: 1, justifyContent: 'center', gap: 24 }}>
-        <WText style={mono(15, W.paper, 1.2)}>{text}</WText>
+        <WText style={body(15, W.paper, 1.2)}>{text}</WText>
         {onRetry ? <Button label={tr.nv.wrapped.retry} onPress={onRetry} /> : null}
       </View>
     </View>
@@ -332,9 +332,8 @@ function Message({ text, onRetry }: { text: string; onRetry?: () => void }) {
 
 export function WrappedScreen() {
   const [openedAt] = useState(() => Date.now());
-  const fonts = useWrappedFonts();
   const { state, retry } = useWrapped();
-  if (!fonts || state.status === 'loading') return <Message text={tr.nv.wrapped.loading} />;
+  if (state.status === 'loading') return <Message text={tr.nv.wrapped.loading} />;
   if (state.status !== 'ok') return <Message text={tr.nv.wrapped.offline} onRetry={retry} />;
   if (state.data.beers === 0) return <Message text={tr.nv.wrapped.empty} />;
   return <Stories initial={state.data} openedAt={openedAt} />;

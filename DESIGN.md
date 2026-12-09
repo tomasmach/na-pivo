@@ -88,7 +88,7 @@ stavem.
 **Výjimka: Pivní rok** (`src/newlook/screens/wrapped/`). Každá karta je jedna věc
 z hospody (tácek s čárkami, týden z tácků, štít, tabule, sklenice s cejchem, rezervace,
 účtenka, etiketa) na plné žluté nebo černé ploše, s kresbou v tiskovém stylu a písmem
-Archivo Black, Space Mono Bold a Caveat. Karta má jeden nástup při příchodu, nejvýš
+Sofia Sans Extra Condensed, Sofia Sans Bold a Caveat jako zbytek appky. Karta má jeden nástup při příchodu, nejvýš
 2 s, a pak stojí. Další karta se přes předchozí načepuje zespodu s pěnou (0,56 s),
 zpět jen prolne. Při omezeném pohybu je karta hned hotová, načepování nahradí
 prolnutí a haptika ťukne jednou. Návrh, data a texty jsou v

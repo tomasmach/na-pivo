@@ -6,7 +6,7 @@ import type { SharedValue } from 'react-native-reanimated';
 
 import { t as tr } from '@/i18n';
 
-import { Appear, ARCHIVO_ACCENTED_LINE, ARCHIVO_DIGIT, ARCHIVO_UPPER, archivo, fitSize, Kicker, mono, W, WText } from '../parts';
+import { Appear, DISPLAY_ACCENTED_LINE, DISPLAY_DIGIT, DISPLAY_UPPER, display, fitSize, Kicker, body, W, WText } from '../parts';
 import { ease, mix, seg, squash, useCountUp, useHapticMarks, useSoundMarks } from '../timeline';
 import { keepShortWords } from '../czech';
 import { topShare, type CardProps } from './shared';
@@ -65,7 +65,7 @@ function DayLabel({ t, label, top, at }: { t: SharedValue<number>; label: string
   const animated = useAnimatedStyle(() => ({
     color: top ? interpolateColor(seg(t.value, at, 160, ease.out), [0, 1], [W.paperSoft, W.yellow]) : W.paperSoft,
   }));
-  return <Animated.Text allowFontScaling={false} style={[mono(14, W.paperSoft, 0.5), { width: '100%', textAlign: 'center' }, animated]}>{label}</Animated.Text>;
+  return <Animated.Text allowFontScaling={false} style={[body(14, W.paperSoft, 0.5), { width: '100%', textAlign: 'center' }, animated]}>{label}</Animated.Text>;
 }
 
 function Week({ t, byWeekday, topWeekday }: { t: SharedValue<number>; byWeekday: number[]; topWeekday: number }) {
@@ -132,10 +132,10 @@ export function EveningsCard({ data, t }: CardProps) {
   const firstLanding = FIRST_DROP + FALL_MS;
   const shown = Math.max(1, useCountUp(t, evenings.count, firstLanding - 1, Math.max(1, lastLanding - firstLanding + 1), ease.linear));
   const digits = String(evenings.count).length;
-  const numberSize = fitSize(width, digits, ARCHIVO_DIGIT, digits === 1 ? 250 : digits === 2 ? 200 : 150, 80);
+  const numberSize = fitSize(width, digits, DISPLAY_DIGIT, digits === 1 ? 250 : digits === 2 ? 200 : 150, 80);
   const title = tr.nv.wrapped.evenings.title(shown);
   const longest = Math.max(...[1, 2, 5].map((n) => tr.nv.wrapped.evenings.title(n).length));
-  const titleSize = fitSize(width, longest, ARCHIVO_UPPER, 36, 22);
+  const titleSize = fitSize(width, longest, DISPLAY_UPPER, 36, 22);
   const slam = useAnimatedStyle(() => {
     const s = squash(t.value, lastLanding, 320, 0.07);
     return { transform: [{ scaleX: 1 + s }, { scaleY: 1 - s }] };
@@ -148,11 +148,11 @@ export function EveningsCard({ data, t }: CardProps) {
       </Kicker>
       <Appear t={t} start={firstLanding - 100} duration={260} dy={16} style={{ marginTop: 12 }}>
         <Animated.View style={[{ alignSelf: 'flex-start', transformOrigin: 'left bottom' }, slam]}>
-          <WText numberOfLines={1} style={archivo(numberSize, W.yellow, 1)}>
+          <WText numberOfLines={1} style={display(numberSize, W.yellow, 1)}>
             {shown}
           </WText>
         </Animated.View>
-        <WText numberOfLines={1} style={archivo(titleSize, W.paper, ARCHIVO_ACCENTED_LINE)}>
+        <WText numberOfLines={1} style={display(titleSize, W.paper, DISPLAY_ACCENTED_LINE)}>
           {title}
         </WText>
       </Appear>
@@ -160,14 +160,14 @@ export function EveningsCard({ data, t }: CardProps) {
         <Week t={t} byWeekday={evenings.byWeekday} topWeekday={evenings.topWeekday} />
       </View>
       <Appear t={t} start={lastLanding + 70} duration={300} dy={10} style={{ marginTop: 22 }}>
-        <WText style={archivo(28, W.paper, 1.15)}>{tr.nv.wrapped.evenings.day(evenings.topWeekday)}</WText>
+        <WText style={display(28, W.paper, 1.15)}>{tr.nv.wrapped.evenings.day(evenings.topWeekday)}</WText>
       </Appear>
       <Appear t={t} start={lastLanding + 180} duration={300} dy={8} style={{ marginTop: 14 }}>
-        <WText style={mono(15, W.paperSoft, 1.2)}>{keepShortWords(tr.nv.wrapped.evenings.month(evenings.topMonth))}</WText>
+        <WText style={body(15, W.paperSoft, 1.2)}>{keepShortWords(tr.nv.wrapped.evenings.month(evenings.topMonth))}</WText>
       </Appear>
       {rank ? (
         <Appear t={t} start={lastLanding + 250} duration={300} dy={8} style={{ marginTop: 6 }}>
-          <WText style={mono(15, W.yellow, 1.2)}>{keepShortWords(tr.nv.wrapped.compare.evenings(topShare(rank.topPercent)))}</WText>
+          <WText style={body(15, W.yellow, 1.2)}>{keepShortWords(tr.nv.wrapped.compare.evenings(topShare(rank.topPercent)))}</WText>
         </Appear>
       ) : null}
     </View>

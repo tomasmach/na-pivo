@@ -1,35 +1,22 @@
 import React from 'react';
 import { Platform, Text, type StyleProp, type TextProps, type TextStyle } from 'react-native';
-import { useFonts } from 'expo-font';
 
-const WRAPPED_FONTS = {
-  'ArchivoBlack-Regular': require('../../../../assets/fonts/ArchivoBlack-Regular.ttf'),
-  'SpaceMono-Bold': require('../../../../assets/fonts/SpaceMono-Bold.ttf'),
-} as const;
+import { display as appDisplay, font } from '../../theme';
 
-/** Wrapped faces load with the recap, not with the app. */
-export function useWrappedFonts(): boolean {
-  const [loaded, error] = useFonts(WRAPPED_FONTS);
-  return loaded || Boolean(error);
-}
-
-const ARCHIVO = 'ArchivoBlack-Regular';
-const MONO = 'SpaceMono-Bold';
-
-/** Archivo Black digits are all 0.667 em wide, capitals about 0.77 em. */
-export const ARCHIVO_DIGIT = 0.667;
-/** Capitals with a ring or accent (Ů, Á) rise above the cap height, so their lines need this much height to keep it. */
-export const ARCHIVO_ACCENTED_LINE = 1.3;
-export const ARCHIVO_UPPER = 0.78;
+/** Sofia Sans Extra Condensed tabular digits are 0.46 em wide, capitals about 0.42 em. */
+export const DISPLAY_DIGIT = 0.46;
+export const DISPLAY_UPPER = 0.42;
+/** A ring over a capital (Ů) rises above the trimmed line box on iOS, so lines that can carry one need this much height to keep it. */
+export const DISPLAY_ACCENTED_LINE = 1.2;
 
 const noPad = Platform.OS === 'android' ? ({ includeFontPadding: false } as const) : null;
 
-export function archivo(size: number, color: string, lineHeight = 1): TextStyle {
-  return { fontFamily: ARCHIVO, fontSize: size, color, lineHeight: Math.round(size * lineHeight), ...noPad };
+export function display(size: number, color: string, lineHeight = 1): TextStyle {
+  return { ...appDisplay(size, color, lineHeight), ...noPad };
 }
 
-export function mono(size: number, color: string, letterSpacing = 1): TextStyle {
-  return { fontFamily: MONO, fontSize: size, color, letterSpacing, lineHeight: Math.round(size * 1.45), ...noPad };
+export function body(size: number, color: string, letterSpacing = 1): TextStyle {
+  return { ...font(size, 700, color), letterSpacing, lineHeight: Math.round(size * 1.3), ...noPad };
 }
 
 type WTextProps = TextProps & { style?: StyleProp<TextStyle> };

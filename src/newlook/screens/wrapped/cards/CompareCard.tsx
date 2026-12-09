@@ -6,7 +6,7 @@ import Svg, { Circle, Rect } from 'react-native-svg';
 import { t as tr } from '@/i18n';
 
 import { keepShortWords } from '../czech';
-import { Appear, ARCHIVO_DIGIT, archivo, Kicker, mono, Rule, W, WText } from '../parts';
+import { Appear, DISPLAY_DIGIT, display, Kicker, body, Rule, W, WText } from '../parts';
 import { seeded } from '../tally';
 import { ease, mix, seg, squash, useHapticMarks, useSoundMarks } from '../timeline';
 import { belowShare, topShare, whole, type CardProps } from './shared';
@@ -26,26 +26,26 @@ const STORY_BLEED = 120;
 const FOAM = 72;
 const FOAM_ABOVE = 600;
 const LINE = 7;
-const LABEL = mono(13, W.ink, 2);
+const LABEL = body(13, W.ink, 2);
 
 const MAX_SIZE = 200;
-const COMMA = 0.333;
-const PERCENT = 1;
+const COMMA = 0.238;
+const PERCENT = 0.651;
 const GAP = 0.1;
 const HERO_LINE = 0.98;
-/** Space under the digits in their line: Archivo Black descends 0.21 em, and the 0.108 em the tighter line drops is taken half from each side. */
-const UNDER_DIGITS = 0.21 - (1.088 - HERO_LINE) / 2;
+/** Space under the digits in their line: the display face descends 0.3 em, and the 0.22 em the tighter line drops is taken half from each side. */
+const UNDER_DIGITS = 0.3 - (1.2 - HERO_LINE) / 2;
 const ON_LINE = 8;
 /** Heights around the share that do not change with it: heading, foam, "TOP", and the line with its label. */
 const ABOVE_SHARE = 20 + FOAM + 6 + 44 + 4;
 const LINE_ROWS = ON_LINE + LINE + 10 + LABEL.lineHeight!;
 const MIN_BEER = 16;
 
-/** The biggest Archivo Black size at which "0,4 %" stays on one line and the card still fits a short phone. */
+/** The biggest display size at which "0,4 %" stays on one line and the card still fits a short phone. */
 function heroSize(width: number, height: number, bottom: number, top: string): number {
   if (width <= 0) return MAX_SIZE;
   let em = GAP + PERCENT;
-  for (const ch of top) em += /\d/.test(ch) ? ARCHIVO_DIGIT : COMMA;
+  for (const ch of top) em += /\d/.test(ch) ? DISPLAY_DIGIT : COMMA;
   const byHeight = height > 0 && bottom > 0 ? (height - ABOVE_SHARE - LINE_ROWS - bottom - MIN_BEER) / (HERO_LINE - UNDER_DIGITS) : MAX_SIZE;
   return Math.max(48, Math.floor(Math.min(MAX_SIZE, width / em, byHeight)));
 }
@@ -129,10 +129,10 @@ export function CompareCard({ data, t, story }: CardProps) {
         </Kicker>
       </View>
       <Animated.View accessible accessibilityLabel={tr.nv.wrapped.compare.top(top)} style={[{ marginTop: FOAM + 6, alignSelf: 'flex-start', transformOrigin: 'left bottom' }, drop]}>
-        <WText style={archivo(44, W.ink)}>{tr.nv.wrapped.compare.topWord}</WText>
+        <WText style={display(44, W.ink)}>{tr.nv.wrapped.compare.topWord}</WText>
         <View style={{ flexDirection: 'row', marginTop: 4, marginBottom: -Math.round(size * UNDER_DIGITS) }}>
-          <WText style={archivo(size, W.ink, HERO_LINE)}>{top}</WText>
-          <WText style={[archivo(size, W.ink, HERO_LINE), { marginLeft: size * GAP }]}>%</WText>
+          <WText style={display(size, W.ink, HERO_LINE)}>{top}</WText>
+          <WText style={[display(size, W.ink, HERO_LINE), { marginLeft: size * GAP }]}>%</WText>
         </View>
       </Animated.View>
       <View style={{ marginHorizontal: -bleed, marginTop: ON_LINE }}>
@@ -149,10 +149,10 @@ export function CompareCard({ data, t, story }: CardProps) {
       </View>
       <View onLayout={(e) => setBottom(e.nativeEvent.layout.height)}>
         <Appear t={t} start={LANDED + 120} duration={300} dy={10}>
-          <WText style={archivo(34, W.ink, 1.12)}>{tr.nv.wrapped.compare.title}</WText>
+          <WText style={display(34, W.ink, 1.12)}>{tr.nv.wrapped.compare.title}</WText>
         </Appear>
         <Appear t={t} start={LANDED + 280} duration={300} dy={8} style={{ marginTop: 12 }}>
-          <WText style={mono(15, W.ink, 1.2)}>{keepShortWords(tr.nv.wrapped.compare.beers(data.beers, top, rank.people, whole(rank.people)))}</WText>
+          <WText style={body(15, W.ink, 1.2)}>{keepShortWords(tr.nv.wrapped.compare.beers(data.beers, top, rank.people, whole(rank.people)))}</WText>
         </Appear>
       </View>
     </View>

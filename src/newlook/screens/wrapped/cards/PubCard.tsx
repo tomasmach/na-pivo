@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { t as tr } from '@/i18n';
 
-import { Appear, ARCHIVO_ACCENTED_LINE, ARCHIVO_UPPER, archivo, Kicker, mono, W, WordsUp, WText } from '../parts';
+import { Appear, DISPLAY_ACCENTED_LINE, DISPLAY_UPPER, display, Kicker, body, W, WordsUp, WText } from '../parts';
 import { catchSwing, ease, mix, seg, shake, useHapticMarks, useSoundMarks } from '../timeline';
 import { keepShortWords } from '../czech';
 import { topShare, type CardProps } from './shared';
@@ -21,7 +21,7 @@ const SIGN_PAD_X = 22;
 export function signSize(name: string, innerWidth: number): number {
   const longestWord = Math.max(...name.split(/\s+/).map((w) => w.length));
   for (const size of [46, 38, 30, 22]) {
-    const perLine = innerWidth / (size * ARCHIVO_UPPER);
+    const perLine = innerWidth / (size * DISPLAY_UPPER);
     if (longestWord <= perLine && Math.ceil(name.length / perLine) <= 3) return size;
   }
   return 22;
@@ -49,7 +49,7 @@ function Sign({ t, name, width }: { t: Parameters<typeof Appear>[0]['t']; name: 
         animated,
       ]}
     >
-      <WText style={[archivo(size, W.yellow, ARCHIVO_ACCENTED_LINE), { textAlign: 'center' }]}>{name}</WText>
+      <WText style={[display(size, W.yellow, DISPLAY_ACCENTED_LINE), { textAlign: 'center' }]}>{name}</WText>
     </Animated.View>
   );
 }
@@ -73,13 +73,13 @@ export function PubCard({ data, t, secret, story }: CardProps) {
       <Appear t={t} start={LAND + 60} duration={460} dy={26} style={{ flex: 1, minHeight: 90, marginVertical: 18, alignItems: 'center', justifyContent: 'center' }}>
         <Image source={DOOR} resizeMode="contain" style={{ width: '100%', height: '100%', maxWidth: 300 }} />
       </Appear>
-      <WordsUp t={t} start={COUNT_AT} text={tr.nv.wrapped.pub.share(pub.evenings, pub.totalEvenings)} style={archivo(countSize, W.ink, 1.02)} gap={countSize * 0.26} />
+      <WordsUp t={t} start={COUNT_AT} text={tr.nv.wrapped.pub.share(pub.evenings, pub.totalEvenings)} style={display(countSize, W.ink, 1.02)} gap={countSize * 0.14} />
       <Appear t={t} start={COUNT_AT + 420} duration={300} dy={8} style={{ marginTop: 14 }}>
-        <WText style={mono(15, W.ink, 1.2)}>{keepShortWords(tr.nv.wrapped.pub.all(pub.pubs, pub.cities))}</WText>
+        <WText style={body(15, W.ink, 1.2)}>{keepShortWords(tr.nv.wrapped.pub.all(pub.pubs, pub.cities))}</WText>
       </Appear>
       {rank ? (
         <Appear t={t} start={COUNT_AT + 560} duration={300} dy={8} style={{ marginTop: 4 }}>
-          <WText style={mono(15, W.ink, 1.2)}>{keepShortWords(tr.nv.wrapped.compare.pub(topShare(rank.topPercent)))}</WText>
+          <WText style={body(15, W.ink, 1.2)}>{keepShortWords(tr.nv.wrapped.compare.pub(topShare(rank.topPercent)))}</WText>
         </Appear>
       ) : null}
     </Animated.View>
