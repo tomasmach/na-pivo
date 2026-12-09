@@ -87,3 +87,16 @@ it('ignores a drink it cannot find', () => {
   useTallyStore.setState({ history: [sitting('e1', 'tygr0000', 'U Tygra', [drink('a', at(8, 19))])] });
   expect(useTallyStore.getState().moveDrinkInSession(at(8, 19), 'missing', LOKAL, at(8, 20))).toBeNull();
 });
+
+it('deletes and renames a moved first beer even when its new evening starts with the live one', () => {
+  const live = sitting('live', 'tygr0000', 'U Tygra', [drink('a', at(9, 19)), drink('b', at(9, 20))]);
+  useTallyStore.setState({ current: live });
+  useTallyStore.getState().moveDrinkInSession(live.startedAt, 'a', LOKAL, at(9, 19));
+  expect(useTallyStore.getState().history[0].startedAt).toBe(useTallyStore.getState().current?.startedAt);
+
+  expect(useTallyStore.getState().updateDrinkNameInSession(at(9, 19), 'a', 'Kozel 11°')).toBe(true);
+  expect(useTallyStore.getState().history[0].drinks[0].beerName).toBe('Kozel 11°');
+  expect(useTallyStore.getState().removeDrinkFromSession(at(9, 19), 'a')).toMatchObject({ sessionClientId: 'uuid-1', remainingDrinks: 0 });
+  expect(useTallyStore.getState().history).toEqual([]);
+  expect(useTallyStore.getState().current?.drinks.map((d) => d.id)).toEqual(['b']);
+});

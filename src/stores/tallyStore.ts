@@ -608,7 +608,7 @@ export const useTallyStore = create<TallyState>()(
       removeDrinkFromSession: (startedAt, drinkId) => {
         let result: RemovedDrinkResult | null = null;
         set((state) => {
-          if (state.current?.startedAt === startedAt) {
+          if (state.current?.startedAt === startedAt && state.current.drinks.some((drink) => drink.id === drinkId)) {
             let removed = false;
             const drinks = state.current.drinks.filter((drink) => {
               if (!removed && drink.id === drinkId) {
@@ -657,7 +657,7 @@ export const useTallyStore = create<TallyState>()(
         if (!trimmed) return false;
         let changed = false;
         set((state) => {
-          if (state.current?.startedAt === startedAt) {
+          if (state.current?.startedAt === startedAt && state.current.drinks.some((drink) => drink.id === drinkId)) {
             const drinks = state.current.drinks.map((drink) => {
               if (drink.id !== drinkId) return drink;
               if (drink.beerName === trimmed) return drink;
@@ -794,7 +794,7 @@ export const useTallyStore = create<TallyState>()(
           return changed ? { ...session, drinks } : session;
         };
         set((state) => {
-          if (state.current?.startedAt === startedAt) {
+          if (state.current?.startedAt === startedAt && state.current.drinks.some((drink) => drink.id === drinkId)) {
             const current = apply(state.current);
             return changed ? { current } : state;
           }

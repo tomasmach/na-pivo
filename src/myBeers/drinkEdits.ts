@@ -7,12 +7,11 @@ import { enqueueDrinkUpdate, removeQueuedDrinkUpdate } from '@/data/updateDrinks
 import { deleteVisitByClientId, syncVisit } from '@/data/visitsSync';
 import { isContextPubKey } from '@/drinks/drinkTypes';
 import { useAccountStore } from '@/stores/accountStore';
-import { findSessionByStart, rejectedFieldOf, useTallyStore, type DrinkFix, type TallyDrink, type TallyPub, type TallySession } from '@/stores/tallyStore';
+import { rejectedFieldOf, useTallyStore, type DrinkFix, type TallyDrink, type TallyPub, type TallySession } from '@/stores/tallyStore';
 
-function syncSession(startedAt: string): void {
+function sessionHolding(startedAt: string, drinkId: string): TallySession | null {
   const { current, history } = useTallyStore.getState();
-  const session = findSessionByStart(current, history, startedAt);
-  if (session) syncVisit(session, new Date().toISOString());
+  return [current, ...history].find((session): session is TallySession => !!session && session.startedAt === startedAt && session.drinks.some((drink) => drink.id === drinkId)) ?? null;
 }
 
 /** Renames already logged drinks of one evening; offline the change waits in the queue. */
@@ -20,7 +19,8 @@ export function renameSessionDrinks(startedAt: string, drinks: TallyDrink[], bee
   const changed = drinks.filter((drink) => drink.beerName !== beerName);
   if (changed.length === 0) return;
   for (const drink of changed) useTallyStore.getState().updateDrinkNameInSession(startedAt, drink.id, beerName);
-  syncSession(startedAt);
+  const session = sessionHolding(startedAt, changed[0].id);
+  if (session) syncVisit(session, new Date().toISOString());
   for (const drink of changed) {
     void updateQueuedDrinkBeerName(drink.id, beerName).then((state) => {
       if (state !== 'queued') void enqueueDrinkUpdate({ client_id: drink.id, beer_name: beerName });
@@ -55,8 +55,7 @@ export function deleteSessionDrink(startedAt: string, drinkId: string): boolean 
 export function fixSessionDrink(startedAt: string, drink: TallyDrink, fix: DrinkFix): boolean {
   const store = useTallyStore.getState();
   if (!store.fixDrinkInSession(startedAt, drink.id, fix)) return false;
-  const { current, history } = useTallyStore.getState();
-  const session = findSessionByStart(current, history, startedAt);
+  const session = sessionHolding(startedAt, drink.id);
   if (!session) return false;
   syncVisit(session, new Date().toISOString());
   const fixed = session.drinks.find((candidate) => candidate.id === drink.id);
@@ -73,10 +72,7 @@ export function fixSessionDrink(startedAt: string, drink: TallyDrink, fix: Drink
 
 /** Moves one logged drink to another pub and/or time; offline the change waits in the queue. */
 export function moveSessionDrink(startedAt: string, drinkId: string, change: { at: string; pub?: Pub }): boolean {
-  const { current, history } = useTallyStore.getState();
-  const session = [current, ...history].find(
-    (candidate): candidate is TallySession => !!candidate && candidate.startedAt === startedAt && candidate.drinks.some((drink) => drink.id === drinkId),
-  );
+  const session = sessionHolding(startedAt, drinkId);
   if (!session) return false;
   const { pub, at } = change;
   const externalId = pub && pub.id && !pub.id.startsWith('tally:') ? pub.id : null;
