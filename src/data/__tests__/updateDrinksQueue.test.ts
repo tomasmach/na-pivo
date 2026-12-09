@@ -8,6 +8,7 @@ import {
 } from '../updateDrinksQueue';
 import { updateDrink } from '../drinksClient';
 import type { SubmitDrinkResult } from '../drinksClient';
+import { flushDrinksQueue } from '../drinksQueue';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -23,6 +24,8 @@ jest.mock('../drinksClient', () => ({
   ...jest.requireActual('../drinksClient'),
   updateDrink: jest.fn(async () => 'ok'),
 }));
+
+jest.mock('../drinksQueue', () => ({ flushDrinksQueue: jest.fn(async () => undefined) }));
 
 // Account-bound cooldown behavior is exercised by drinkRateLimitRetry.test.ts.
 jest.mock('../drinksRateLimit', () => ({
@@ -224,5 +227,45 @@ describe('flushUpdateDrinksQueue', () => {
     // mid-flush enqueue is retried) and not more than one (no busy loop).
     expect(updateDrink).toHaveBeenCalledTimes(2);
     expect(await readQueue()).toEqual([{ client_id: 'a', beer_name: 'Kozel' }]);
+  });
+});
+
+describe('moving a drink to another pub and time', () => {
+  const move = { client_id: 'a', drank_at: '2026-12-08T18:30:00.000Z', name: 'Lokál', lat: 50.09, lng: 14.43, city: 'Praha', external_id: 'mapy:1' };
+
+  it('keeps the move queued across retries', async () => {
+    (updateDrink as jest.Mock).mockResolvedValue('retry');
+    await enqueueDrinkUpdate(move);
+    expect(updateDrink).toHaveBeenCalledWith('a', { drank_at: move.drank_at, name: 'Lokál', lat: 50.09, lng: 14.43, city: 'Praha', external_id: 'mapy:1' }, expect.anything());
+    expect(await readQueue()).toEqual([move]);
+  });
+
+  it('a later move replaces the whole pub and keeps an unsent rename', async () => {
+    (updateDrink as jest.Mock).mockResolvedValue('retry');
+    await enqueueDrinkUpdate({ client_id: 'a', beer_name: 'Kozel' });
+    await enqueueDrinkUpdate(move);
+    await enqueueDrinkUpdate({ client_id: 'a', drank_at: '2026-12-08T19:00:00.000Z', name: 'U Tygra', lat: 50.08, lng: 14.42, external_id: null });
+    expect(await readQueue()).toEqual([
+      { client_id: 'a', beer_name: 'Kozel', drank_at: '2026-12-08T19:00:00.000Z', name: 'U Tygra', lat: 50.08, lng: 14.42, external_id: null },
+    ]);
+  });
+
+  it('drops a stored move without coordinates as unreadable', async () => {
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify([{ client_id: 'a', drank_at: move.drank_at, name: 'Lokál' }, { client_id: 'b', drank_at: 'never' }]));
+    await flushUpdateDrinksQueue();
+    expect(updateDrink).not.toHaveBeenCalled();
+  });
+
+  it('lets a drink still being posted land before its edit', async () => {
+    const order: string[] = [];
+    (flushDrinksQueue as jest.Mock).mockImplementationOnce(async () => {
+      order.push('post');
+    });
+    (updateDrink as jest.Mock).mockImplementationOnce(async () => {
+      order.push('patch');
+      return 'ok';
+    });
+    await enqueueDrinkUpdate(move);
+    expect(order).toEqual(['post', 'patch']);
   });
 });

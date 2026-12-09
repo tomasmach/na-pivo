@@ -277,6 +277,7 @@ from .profile_helpers import (
     derive_account_public_stats,
 )
 from .serializers import (
+    DRINK_PUB_MOVE_FIELDS,
     AccountDeletionOperationSerializer,
     AccountMeSerializer,
     AccountRegisterSerializer,
@@ -2802,7 +2803,21 @@ def _party_evening_for_entry(
     )
     if membership is None:
         return None
+    return _party_evening_for_membership(
+        account,
+        membership,
+        occurred_at=occurred_at,
+        occurred_until=occurred_until,
+    )
 
+
+def _party_evening_for_membership(
+    account: Account,
+    membership: PartyEveningMember,
+    *,
+    occurred_at: datetime,
+    occurred_until: datetime | None = None,
+) -> PartyEvening | None:
     evening = membership.evening
     host = evening.host
     if (
@@ -2913,6 +2928,61 @@ def _party_evening_for_drink(
 # The row is still persisted as the account's private diary entry; only public
 # side effects (XP, community menu, shared evening) are withheld.
 _DAILY_HARD_CAP_REASON = "daily_hard_cap"
+_MANUAL_SUSPECT_REASON = "manual"
+
+
+def _retime_drink(account: Account, drink: DrinkLog, requested_at: datetime) -> None:
+    if requested_at == drink.drank_at:
+        return
+    flags = evaluate_drink_flags(
+        account,
+        requested_at,
+        dj_timezone.now(),
+        drink.drink_type,
+        exclude_pk=drink.pk,
+        logged_at=drink.created_at,
+    )
+    if flags.drank_at == drink.drank_at:
+        return
+    drink.drank_at = flags.drank_at
+    if flags.hard_limited:
+        drink.is_suspect = True
+        if drink.suspect_reason != _MANUAL_SUSPECT_REASON:
+            drink.suspect_reason = _DAILY_HARD_CAP_REASON
+        drink.party_evening = None
+        return
+    if flags.is_suspect and not drink.is_suspect:
+        drink.is_suspect = True
+        drink.suspect_reason = flags.suspect_reason
+    if drink.party_evening_id is not None and not _party_link_holds(account, drink):
+        drink.party_evening = None
+
+
+def _party_link_holds(account: Account, drink: DrinkLog) -> bool:
+    if not account.share_drinks_with_parta or account.ghost_mode:
+        return False
+    membership = (
+        PartyEveningMember.objects.select_related("evening__host")
+        .filter(account=account, evening_id=drink.party_evening_id)
+        .first()
+    )
+    if membership is None:
+        return False
+    evening = _party_evening_for_membership(account, membership, occurred_at=drink.drank_at)
+    return evening is not None
+
+
+def _drink_index_inputs(drink: DrinkLog) -> tuple:
+    return (
+        drink.cache_key,
+        drink.beer_brand_key,
+        drink.beer_product_key,
+        drink.drink_type,
+        drink.beer_name,
+        drink.price_czk,
+        drink.volume_ml,
+        drink.is_suspect,
+    )
 
 
 def _drink_item(drink: DrinkLog) -> dict:
@@ -2977,9 +3047,17 @@ class DrinksView(APIView):
     client's offline delete queue can retry safely) and NEVER touches
     PubCommunityData: the contributed price was real community data and stays.
 
-    PATCH fixes the private beer name on a single DrinkLog row. It is scoped to
-    the account, idempotent for repeated retries, and deliberately does NOT edit
-    PubCommunityData, price, volume, pub or timestamps.
+    PATCH edits one private DrinkLog row of the account: its beer name, type,
+    price, volume and serving, its time (``drank_at``) and, for a pub drink, its pub
+    (``name``/``lat``/``lng``, resolved to the canonical ``cache_key`` like
+    POST). It answers ``updated: false`` for an unknown client_id and is safe to
+    resend. It NEVER writes PubCommunityData or PubPriceIndex, so a moved drink
+    never adds a second price to a menu, and never awards or takes back XP. A
+    new time re-runs the abuse flags, which PATCH only ever adds, and keeps the
+    party link only while POST would still link the drink to that evening;
+    PATCH never links a new one. The brand/product indexes of the old and new
+    pub follow the row under the same gates as POST, and only when a value they
+    read changed.
 
     UGC consent: the private log (and the 201/duplicate responses) is offline
     core and never gated. A request carrying the current policy header from an
@@ -3282,21 +3360,41 @@ class DrinksView(APIView):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         update = serializer.validated_data
-        # Private DrinkLog fields may always change; the public brand/product
-        # index refresh below is a UGC side effect and stays consent-gated and
-        # suspect-gated (a hard-limited row never publishes anything).
+        identity = _resolve_pub_input(update) if "name" in update else None
         may_publish = ugc_may_publish(request)
         try:
             with transaction.atomic():
+                account = (
+                    Account.objects.select_for_update()
+                    .filter(pk=request.user.pk, status=Account.Status.ACTIVE)
+                    .first()
+                )
+                if account is None:
+                    return Response(
+                        {"detail": gettext("Účet se mezitím změnil."), "code": "auth"},
+                        status=status.HTTP_409_CONFLICT,
+                    )
                 drink = (
                     DrinkLog.objects.select_for_update()
-                    .filter(account=request.user, client_id=client_id)
+                    .filter(account=account, client_id=client_id)
                     .first()
                 )
                 if drink is None:
                     return Response({"updated": False}, status=status.HTTP_200_OK)
+                if identity is not None and drink.place_context != DrinkLog.PlaceContext.PUB:
+                    return Response(
+                        {
+                            field: ["This field must not be provided outside a pub."]
+                            for field in DRINK_PUB_MOVE_FIELDS
+                            if field in update
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
 
+                old_cache_key = drink.cache_key
                 old_drink_type = drink.drink_type
+                was_suspect = drink.is_suspect
+                old_index_inputs = _drink_index_inputs(drink)
                 beer_name = update.get("beer_name", drink.beer_name)
                 drink_type = update.get("drink_type", drink.drink_type)
                 volume_ml = shot_volume(drink_type, update.get("volume_ml", drink.volume_ml))
@@ -3325,6 +3423,15 @@ class DrinksView(APIView):
                 drink.beer_product_name = (
                     brand_match.product.name if brand_match and brand_match.product else ""
                 )
+                if identity is not None:
+                    drink.cache_key = identity.cache_key
+                    drink.name = update["name"]
+                    drink.lat = update["lat"]
+                    drink.lng = update["lng"]
+                    drink.city = update.get("city") or ""
+                    drink.external_id = update.get("external_id") or ""
+                if "drank_at" in update:
+                    _retime_drink(account, drink, update["drank_at"])
                 drink.save(
                     update_fields=[
                         "beer_name",
@@ -3338,26 +3445,43 @@ class DrinksView(APIView):
                         "beer_product",
                         "beer_product_key",
                         "beer_product_name",
+                        "cache_key",
+                        "name",
+                        "lat",
+                        "lng",
+                        "city",
+                        "external_id",
+                        "drank_at",
+                        "is_suspect",
+                        "suspect_reason",
+                        "party_evening",
                     ]
                 )
 
                 if (
                     may_publish
-                    and not drink.is_suspect
                     and drink.place_context == DrinkLog.PlaceContext.PUB
                     and (
                         old_drink_type == DrinkLog.DrinkType.BEER
                         or drink.drink_type == DrinkLog.DrinkType.BEER
                     )
+                    and _drink_index_inputs(drink) != old_index_inputs
                 ):
+                    pub_source = identity if identity is not None else drink
                     self._refresh_drink_brand_indexes_after_patch(
                         drink=drink,
-                        old_brand_key=old_brand_key,
-                        old_product_key=old_product_key,
-                        account=request.user,
+                        old_cache_key=old_cache_key,
+                        old_brand_key="" if was_suspect else old_brand_key,
+                        old_product_key="" if was_suspect else old_product_key,
+                        pub={
+                            field: getattr(pub_source, field)
+                            for field in ("name", "lat", "lng", "city", "external_id")
+                        },
+                        account=account,
                         match_cache=match_cache,
                         upsert_new=(
-                            drink.drink_type == DrinkLog.DrinkType.BEER
+                            not drink.is_suspect
+                            and drink.drink_type == DrinkLog.DrinkType.BEER
                             and drink.price_czk is not None
                             and drink.volume_ml in ALLOWED_BEER_VOLUMES_ML
                             and len(drink.beer_name) <= 80
@@ -3515,19 +3639,14 @@ class DrinksView(APIView):
     def _refresh_drink_brand_indexes_after_patch(
         *,
         drink: DrinkLog,
+        old_cache_key: str | None,
         old_brand_key: str,
         old_product_key: str,
+        pub: dict,
         account: Account,
         match_cache: BeerCatalogMatchCache | None = None,
         upsert_new: bool = True,
     ) -> None:
-        data = {
-            "name": drink.name,
-            "lat": drink.lat,
-            "lng": drink.lng,
-            "city": drink.city,
-            "external_id": drink.external_id,
-        }
         beer = {
             "name": drink.beer_name,
             "price_czk": drink.price_czk,
@@ -3536,45 +3655,44 @@ class DrinksView(APIView):
         if upsert_new:
             upsert_pub_beer_brand(
                 cache_key=drink.cache_key,
-                data=data,
+                data=pub,
                 beer=beer,
                 source=PubBeerBrand.Source.DRINK,
                 account=account,
                 match_cache=match_cache,
             )
 
-        if old_brand_key and old_brand_key != drink.beer_brand_key:
-            # Suspect rows never legitimately contributed to the public index,
-            # so they must not keep it active either.
+        left_old_signal = old_cache_key != drink.cache_key or drink.is_suspect
+        if old_brand_key and (left_old_signal or old_brand_key != drink.beer_brand_key):
             has_other_drink = DrinkLog.objects.filter(
-                cache_key=drink.cache_key,
+                cache_key=old_cache_key,
                 beer_brand_key=old_brand_key,
                 is_suspect=False,
             ).exists()
             if not has_other_drink and not DrinksView._community_has_signal(
-                drink.cache_key,
+                old_cache_key,
                 brand_key=old_brand_key,
                 match_cache=match_cache,
             ):
                 PubBeerBrand.objects.filter(
-                    cache_key=drink.cache_key,
+                    cache_key=old_cache_key,
                     brand_key=old_brand_key,
                     active=True,
                 ).update(active=False, last_seen_at=dj_timezone.now())
 
-        if old_product_key and old_product_key != drink.beer_product_key:
+        if old_product_key and (left_old_signal or old_product_key != drink.beer_product_key):
             has_other_product = DrinkLog.objects.filter(
-                cache_key=drink.cache_key,
+                cache_key=old_cache_key,
                 beer_product_key=old_product_key,
                 is_suspect=False,
             ).exists()
             if not has_other_product and not DrinksView._community_has_signal(
-                drink.cache_key,
+                old_cache_key,
                 product_key=old_product_key,
                 match_cache=match_cache,
             ):
                 PubBeerProduct.objects.filter(
-                    cache_key=drink.cache_key,
+                    cache_key=old_cache_key,
                     product_key=old_product_key,
                     active=True,
                 ).update(active=False, last_seen_at=dj_timezone.now())

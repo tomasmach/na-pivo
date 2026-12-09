@@ -24,7 +24,7 @@ tags: [critical, full, diary]
 - assertVisible: 'E2E Odebrat'
 - assertVisible: 'E2E Offline'
 - tapOn: 'E2E Ležák'
-- tapOn: 'Opravit název'
+- tapOn: 'Upravit'
 - tapOn:
     id: drink-rename-input
 - eraseText

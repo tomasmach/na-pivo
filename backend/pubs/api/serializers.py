@@ -2690,12 +2690,17 @@ class DrinkRequestSerializer(PubInputSerializer):
         return attrs
 
 
-class DrinkUpdateSerializer(serializers.Serializer):
+DRINK_PUB_MOVE_FIELDS = ("name", "lat", "lng", "city", "external_id")
+
+
+class DrinkUpdateSerializer(_LatLngBoundsValidationMixin, serializers.Serializer):
     """Request body for PATCH /v1/drinks/<client_id>.
 
     The original released client only sends ``beer_name``. Newer clients may
-    also correct the private type, price, volume and serving without moving the
-    drink to another pub or timestamp.
+    also correct the private type, price, volume and serving, move the drink to
+    another time with ``drank_at``, and move a pub drink to another pub with
+    ``name``, ``lat`` and ``lng`` sent together (plus optional ``city`` and
+    ``external_id``, accepted exactly as POST accepts them).
     """
 
     beer_name = serializers.CharField(max_length=160, trim_whitespace=True, required=False)
@@ -2703,6 +2708,18 @@ class DrinkUpdateSerializer(serializers.Serializer):
     price_czk = serializers.IntegerField(min_value=1, max_value=1000, required=False, allow_null=True)
     volume_ml = PrivateVolumeField()
     serving_type = serializers.ChoiceField(choices=DrinkLog.ServingType.choices, required=False)
+    drank_at = serializers.DateTimeField(required=False)
+    name = serializers.CharField(max_length=255, required=False)
+    lat = serializers.FloatField(required=False)
+    lng = serializers.FloatField(required=False)
+    city = serializers.CharField(max_length=128, required=False, allow_null=True, allow_blank=True)
+    external_id = serializers.CharField(
+        max_length=128,
+        required=False,
+        allow_null=True,
+        allow_blank=True,
+        trim_whitespace=True,
+    )
 
     def validate_beer_name(self, value: str) -> str:
         if not value:
@@ -2712,6 +2729,14 @@ class DrinkUpdateSerializer(serializers.Serializer):
     def validate(self, attrs: dict) -> dict:
         if not attrs:
             raise serializers.ValidationError("At least one drink field must be provided.")
+        if any(field in attrs for field in DRINK_PUB_MOVE_FIELDS):
+            missing = {
+                field: "This field is required to move the drink to another pub."
+                for field in ("name", "lat", "lng")
+                if field not in attrs
+            }
+            if missing:
+                raise serializers.ValidationError(missing)
         return attrs
 
 

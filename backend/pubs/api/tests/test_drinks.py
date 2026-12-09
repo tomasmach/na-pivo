@@ -7,6 +7,7 @@ plus the server-side merge of each drunk beer into the pub's community menu
 from __future__ import annotations
 
 import uuid
+from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
@@ -26,8 +27,10 @@ from pubs.models import (
     Account,
     BeerBrand,
     BeerProduct,
+    CanonicalPub,
     DrinkLog,
     OfflineMutationTombstone,
+    PubAlias,
     PubBeerBrand,
     PubBeerProduct,
     PubCommunityData,
@@ -1503,17 +1506,246 @@ def test_patch_cannot_update_another_accounts_drink(client):
 def test_patch_does_not_change_community_menu(client):
     token = _register(client)
     client.post("/v1/drinks", data=_payload(), format="json", **_auth(token))
-    beers_before = PubCommunityData.objects.get(cache_key=_KEY).beers
+    menu_at_b = client.post(
+        "/v1/drinks",
+        data=_payload(
+            client_id=str(uuid.uuid4()),
+            **_PUB_B,
+            beer={"name": "Pilsner Urquell", "price_czk": 55, "volume_ml": 500},
+        ),
+        format="json",
+        **_auth(token),
+    )
+    assert menu_at_b.status_code == status.HTTP_201_CREATED
+    public_before = _public_menu_state()
+    assert {row["cache_key"] for row in public_before[0]} == {_KEY, _KEY_B}
 
-    resp = client.patch(
+    moved = client.patch(
+        f"/v1/drinks/{_CLIENT_ID}", data=_move_body(), format="json", **_auth(token)
+    )
+    renamed = client.patch(
         f"/v1/drinks/{_CLIENT_ID}",
         data={"beer_name": "Kozel"},
         format="json",
         **_auth(token),
     )
 
+    assert moved.status_code == status.HTTP_200_OK
+    assert renamed.status_code == status.HTTP_200_OK
+    assert DrinkLog.objects.get(client_id=_CLIENT_ID).cache_key == _KEY_B
+    assert _public_menu_state() == public_before
+    assert PubCommunityData.objects.get(cache_key=_KEY_B).beers == [
+        {"name": "Pilsner Urquell", "price_czk": 55, "volume_ml": 500}
+    ]
+
+
+_PUB_B = {"name": "Lokál Dlouhá", "lat": 50.0905, "lng": 14.4268}
+_KEY_B = geohash8(_PUB_B["lat"], _PUB_B["lng"])
+_MOVED_AT = _DRANK_AT - timedelta(hours=2)
+
+
+def _move_body(**overrides):
+    body = {
+        **_PUB_B,
+        "city": "Praha 1",
+        "external_id": "google:ChIJ-lokal",
+        "drank_at": _MOVED_AT.isoformat(),
+    }
+    body.update(overrides)
+    return body
+
+
+def _row_state():
+    return DrinkLog.objects.values(
+        "cache_key", "name", "lat", "lng", "city", "external_id", "drank_at",
+        "beer_name", "price_czk", "volume_ml", "serving_type", "drink_type",
+        "is_suspect", "suspect_reason", "party_evening_id", "xp_awarded",
+    ).get(client_id=_CLIENT_ID)
+
+
+def _index_state():
+    return (
+        list(PubBeerBrand.objects.order_by("pk").values()),
+        list(PubBeerProduct.objects.order_by("pk").values()),
+    )
+
+
+def _public_menu_state():
+    return (
+        list(PubCommunityData.objects.order_by("pk").values()),
+        list(PubPriceIndex.objects.order_by("pk").values()),
+    )
+
+
+@pytest.mark.django_db
+def test_log_keeps_a_past_drank_at(client):
+    token = _register(client)
+    past = _DRANK_AT - timedelta(days=3)
+
+    resp = client.post(
+        "/v1/drinks", data=_payload(drank_at=past.isoformat()), format="json", **_auth(token)
+    )
+
+    assert resp.status_code == status.HTTP_201_CREATED
+    assert DrinkLog.objects.get().drank_at == past
+    assert client.get("/v1/drinks", **_auth(token)).json()["drinks"][0]["drank_at"] == past.isoformat()
+
+
+@pytest.mark.django_db
+def test_patch_moves_drink_to_the_canonical_pub_and_a_new_time(client):
+    token = _register(client)
+    assert client.post("/v1/drinks", data=_payload(), format="json", **_auth(token)).status_code == 201
+    canonical = CanonicalPub.objects.create(
+        cache_key=geohash8(50.0911, 14.4301), name="Lokál Dlouhá (Staré Město)",
+        lat=50.0911, lng=14.4301, city="Praha", external_id="mapy:canonical",
+    )
+    PubAlias.objects.create(
+        canonical_pub=canonical, cache_key=_KEY_B, name=_PUB_B["name"],
+        lat=_PUB_B["lat"], lng=_PUB_B["lng"],
+    )
+    DrinkLog.objects.update(updated_at=dj_timezone.now() - timedelta(hours=1))
+    since = client.get("/v1/drinks?since=", **_auth(token)).json()["next_since"]
+    assert client.get(f"/v1/drinks?since={since}", **_auth(token)).json()["drinks"] == []
+
+    resp = client.patch(
+        f"/v1/drinks/{_CLIENT_ID}", data=_move_body(), format="json", **_auth(token)
+    )
+
+    assert resp.status_code == status.HTTP_200_OK, resp.content
+    assert resp.json() == {"updated": True}
+    drink = DrinkLog.objects.get()
+    assert (drink.cache_key, drink.name, drink.lat, drink.lng, drink.city, drink.external_id) == (
+        canonical.cache_key, _PUB_B["name"], _PUB_B["lat"], _PUB_B["lng"], "Praha 1", "google:ChIJ-lokal",
+    )
+    assert drink.drank_at == _MOVED_AT
+    changed = client.get(f"/v1/drinks?since={since}", **_auth(token)).json()["drinks"]
+    assert [
+        (item["client_id"], item["cache_key"], item["name"], item["drank_at"]) for item in changed
+    ] == [(_CLIENT_ID, canonical.cache_key, _PUB_B["name"], _MOVED_AT.isoformat())]
+    indexed = PubBeerBrand.objects.get(cache_key=canonical.cache_key, brand_key="pilsner-urquell")
+    assert (indexed.name, indexed.active) == (canonical.name, True)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("body", [
+    {"beer_name": "Kozel 11"},
+    {"beer_name": "Kozel 11", "price_czk": 55},
+    {"beer_name": "Kozel 11", "price_czk": None},
+    {"drink_type": "beer", "price_czk": 70, "volume_ml": 400, "serving_type": "draft"},
+])
+def test_released_patch_bodies_answer_as_before_and_keep_pub_and_time(client, body):
+    token = _register(client)
+    client.post("/v1/drinks", data=_payload(), format="json", **_auth(token))
+    place_and_time = ("cache_key", "name", "lat", "lng", "city", "external_id", "drank_at", "is_suspect")
+    before = {field: _row_state()[field] for field in place_and_time}
+
+    resp = client.patch(f"/v1/drinks/{_CLIENT_ID}", data=body, format="json", **_auth(token))
+
     assert resp.status_code == status.HTTP_200_OK
-    assert PubCommunityData.objects.get(cache_key=_KEY).beers == beers_before
+    assert resp.json() == {"updated": True}
+    assert {field: _row_state()[field] for field in place_and_time} == before
+
+
+@pytest.mark.django_db
+def test_resent_move_gives_the_same_state_without_repeating_index_side_effects(client):
+    token = _register(client)
+    client.post("/v1/drinks", data=_payload(), format="json", **_auth(token))
+
+    first = client.patch(
+        f"/v1/drinks/{_CLIENT_ID}", data=_move_body(), format="json", **_auth(token)
+    )
+    row_after_first = _row_state()
+    indexes_after_first = _index_state()
+    public_after_first = _public_menu_state()
+    second = client.patch(
+        f"/v1/drinks/{_CLIENT_ID}", data=_move_body(), format="json", **_auth(token)
+    )
+
+    assert first.json() == second.json() == {"updated": True}
+    assert PubBeerBrand.objects.get(cache_key=_KEY_B, brand_key="pilsner-urquell").active is True
+    assert _row_state() == row_after_first
+    assert _index_state() == indexes_after_first
+    assert _public_menu_state() == public_after_first
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("consent", ["legacy_no_header", "current_header_not_accepted"])
+def test_patch_move_takes_the_brand_index_along_only_with_consent(client, consent):
+    token = _register(client)
+    _seed_indexed_pub_drink(Account.objects.get(device_id=_DEVICE_ID))
+    headers = _ugc() if consent == "current_header_not_accepted" else {}
+
+    resp = client.patch(
+        f"/v1/drinks/{_CLIENT_ID}", data=_move_body(), format="json", **_auth(token), **headers
+    )
+
+    assert resp.status_code == status.HTTP_200_OK
+    assert DrinkLog.objects.get().cache_key == _KEY_B
+    old_pub = PubBeerBrand.objects.get(cache_key=_KEY, brand_key="pilsner-urquell")
+    if consent == "legacy_no_header":
+        assert old_pub.active is False
+        assert PubBeerBrand.objects.get(cache_key=_KEY_B, brand_key="pilsner-urquell").active is True
+    else:
+        assert old_pub.active is True
+        assert not PubBeerBrand.objects.filter(cache_key=_KEY_B).exists()
+
+
+@pytest.mark.django_db
+def test_patch_rejects_a_pub_move_of_a_drink_outside_a_pub(client):
+    token = _register(client)
+    client.post("/v1/drinks", data=_non_pub_payload(), format="json", **_auth(token))
+    before = _row_state()
+
+    resp = client.patch(
+        f"/v1/drinks/{_CLIENT_ID}", data=_move_body(), format="json", **_auth(token)
+    )
+
+    assert resp.status_code == status.HTTP_400_BAD_REQUEST
+    assert set(resp.json()) == {"name", "lat", "lng", "city", "external_id"}
+    assert _row_state() == before
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("body", [
+    {},
+    {"name": _PUB_B["name"]},
+    {"lat": 50.09, "lng": 14.42},
+    {"city": "Praha"},
+    {"external_id": "local:123"},
+    {**_PUB_B, "lat": 91},
+    {**_PUB_B, "lng": -181},
+    {**_PUB_B, "name": "   "},
+    {**_PUB_B, "external_id": "x" * 129},
+    {"drank_at": None},
+    {"drank_at": "yesterday"},
+])
+def test_patch_rejects_incomplete_or_invalid_moves(client, body):
+    token = _register(client)
+    client.post("/v1/drinks", data=_payload(), format="json", **_auth(token))
+    before = _row_state()
+
+    resp = client.patch(f"/v1/drinks/{_CLIENT_ID}", data=body, format="json", **_auth(token))
+
+    assert resp.status_code == status.HTTP_400_BAD_REQUEST
+    assert _row_state() == before
+
+
+@pytest.mark.django_db
+def test_patch_move_cannot_touch_another_accounts_drink(client):
+    token_a = _register(client)
+    client.post("/v1/drinks", data=_payload(), format="json", **_auth(token_a))
+    before = _row_state()
+    token_b = _register(client, device_id=_OTHER_DEVICE_ID)
+
+    resp = client.patch(
+        f"/v1/drinks/{_CLIENT_ID}", data=_move_body(), format="json", **_auth(token_b)
+    )
+
+    assert resp.status_code == status.HTTP_200_OK
+    assert resp.json() == {"updated": False}
+    assert _row_state() == before
+
+
 @pytest.mark.django_db
 def test_get_supports_additive_cursor_pagination(client):
     token = _register(client)

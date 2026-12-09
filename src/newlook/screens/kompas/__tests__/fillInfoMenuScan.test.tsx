@@ -33,7 +33,6 @@ jest.mock('@/data/menuScanClient', () => ({ scanMenuPhoto: jest.fn() }));
 jest.mock('@/data/communityQueue', () => ({ enqueuePubCommunity: jest.fn(async () => null) }));
 jest.mock('@/newlook/screens/stamgast/placeStore', () => ({
   useCountPlace: () => null,
-  useBackfillPick: () => null,
   useNvPlaceStore: Object.assign(() => null, { getState: () => ({}) }),
 }));
 jest.mock('@/newlook/screens/stamgast/pubMenu', () => ({

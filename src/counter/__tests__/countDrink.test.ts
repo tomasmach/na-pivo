@@ -88,6 +88,45 @@ it('files a backdated drink from an earlier day into history, never into the liv
   expect(state.history[0].drinks[0].at).toBe(twoDaysAgo);
 });
 
+describe('a backfill on the same night', () => {
+  const OTHER: CountPlace = { kind: 'pub', pub: { id: 'p2', name: 'Lokál', lat: 50.09, lng: 14.43, city: 'Praha' } };
+  const at = (h: number) => new Date(2026, 11, 9, h).toISOString();
+  beforeEach(() => jest.setSystemTime(new Date(2026, 11, 9, 21)));
+
+  it('from another pub sits beside the live evening, and the next beer still counts where I sit', () => {
+    countDrink(PUB, { name: 'Pilsner Urquell', priceCzk: 59 });
+    const live = useTallyStore.getState().current!;
+
+    countDrink(OTHER, { name: 'Kozel 11°', priceCzk: 52 }, { at: at(19) });
+    countDrink(PUB, { name: 'Pilsner Urquell', priceCzk: 59 });
+
+    const state = useTallyStore.getState();
+    expect(state.current?.clientId).toBe(live.clientId);
+    expect(state.current?.drinks.map((d) => d.beerName)).toEqual(['Pilsner Urquell', 'Pilsner Urquell']);
+    expect(state.current?.archivedReason).toBeUndefined();
+    expect(state.history.map((s) => [s.pubName, s.drinks.length])).toEqual([['Lokál', 1]]);
+    expect(syncVisit).toHaveBeenCalledWith(expect.objectContaining({ pubName: 'Lokál' }), expect.any(String));
+  });
+
+  it('at the pub where I sit joins the live evening', () => {
+    countDrink(PUB, { name: 'Pilsner Urquell', priceCzk: 59 });
+    countDrink(PUB, { name: 'Kozel 11°', priceCzk: 52 }, { at: at(20) });
+
+    const state = useTallyStore.getState();
+    expect(state.current?.drinks).toHaveLength(2);
+    expect(state.current?.startedAt).toBe(at(20));
+    expect(state.history).toEqual([]);
+  });
+
+  it('without a live evening never starts one', () => {
+    countDrink(OTHER, { name: 'Kozel 11°', priceCzk: 52 }, { at: at(20) });
+
+    const state = useTallyStore.getState();
+    expect(state.current).toBeNull();
+    expect(state.history.map((s) => s.pubName)).toEqual(['Lokál']);
+  });
+});
+
 it('undo pulls a still-queued drink and drops the visit of an emptied evening', async () => {
   const { id } = countDrink(PUB, { name: 'Pilsner Urquell', priceCzk: 59 });
   const clientId = useTallyStore.getState().current!.clientId;

@@ -179,6 +179,8 @@ export function Button({
 export function IconButton({
   icon,
   onPress,
+  onLongPress,
+  onPressOut,
   size = 44,
   iconSize,
   color = C.white,
@@ -191,6 +193,8 @@ export function IconButton({
 }: {
   icon: IconName;
   onPress?: () => void;
+  onLongPress?: () => void;
+  onPressOut?: () => void;
   size?: number;
   iconSize?: number;
   color?: string;
@@ -206,6 +210,8 @@ export function IconButton({
       haptic={haptic}
       testID={testID}
       onPress={onPress}
+      onLongPress={onLongPress}
+      onPressOut={onPressOut}
       accessibilityRole="button"
       accessibilityLabel={label ?? icon}
       hitSlop={6}

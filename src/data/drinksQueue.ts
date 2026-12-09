@@ -354,6 +354,36 @@ export function updateQueuedDrinkBeerName(
   });
 }
 
+/** Move a drink still queued for its initial POST to another pub and/or time. */
+export function updateQueuedDrinkPlaceTime(
+  clientId: string,
+  change: { drankAt: string; pub?: { name: string; lat: number; lng: number; city?: string; externalId?: string | null } },
+): Promise<QueuedDrinkUpdateResult> {
+  return runMutation(async () => {
+    const queue = await loadQueue();
+    let changed = false;
+    const next = queue.map((entry) => {
+      if (entry.client_id !== clientId) return entry;
+      changed = true;
+      const moved: DrinkEntry = { ...entry, drank_at: change.drankAt };
+      if (change.pub && !isOutsidePlaceContext(entry.place_context)) {
+        moved.name = change.pub.name;
+        moved.lat = change.pub.lat;
+        moved.lng = change.pub.lng;
+        delete moved.city;
+        delete moved.external_id;
+        const city = change.pub.city?.trim();
+        if (city) moved.city = city;
+        if (change.pub.externalId !== undefined) moved.external_id = change.pub.externalId;
+      }
+      return moved;
+    });
+    if (changed) await saveQueue(next);
+    if (!changed) return 'missing';
+    return deliveringIds.has(clientId) ? 'in-flight' : 'queued';
+  });
+}
+
 const { flush: _flush, abortInFlight } = createCoalescingFlush(flushUnlocked);
 
 /** Drop all pending private drink uploads without attempting delivery. */

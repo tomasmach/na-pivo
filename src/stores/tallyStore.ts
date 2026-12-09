@@ -141,6 +141,13 @@ export interface RemovedDrinkResult {
   remainingDrinks: number;
 }
 
+export interface MovedDrinkResult {
+  /** The evening the drink left, as it is now; null when it was dropped for being empty. */
+  from: TallySession | null;
+  fromClientId: string;
+  to: TallySession;
+}
+
 interface TallyState {
   current: TallySession | null;
   history: TallySession[];
@@ -190,6 +197,12 @@ interface TallyState {
   removeDrinkFromSession: (startedAt: string, drinkId: string) => RemovedDrinkResult | null;
   /** Rename one logged beer in the selected evening. Used for typo fixes. */
   updateDrinkNameInSession: (startedAt: string, drinkId: string, beerName: string) => boolean;
+  /**
+   * Move one logged drink to another pub and/or time. It joins the evening of
+   * that pub and drinking day (the live one when it matches), else a new
+   * finished evening. The live evening is never closed or switched by it.
+   */
+  moveDrinkInSession: (startedAt: string, drinkId: string, pub: TallyPub, at: string) => MovedDrinkResult | null;
   /** Take the server's beer names, by drink ID, for drinks still named `from`.
    *  Returns how many drinks changed. */
   adoptServerBeerNames: (names: ReadonlyMap<string, { from: string; to: string }>) => number;
@@ -263,19 +276,6 @@ export function shouldStartNewSession(
   if (!session) return true;
   if (session.pubKey !== pubKey) return true;
   return drinkingDayKey(new Date(session.startedAt)) !== drinkingDayKey(at);
-}
-
-/**
- * Routing predicate for a backdated drink: true when its timestamp belongs to an
- * EARLIER drinking day than `now` — a genuinely past evening that must be filed
- * into history (via addBackdatedDrink) rather than started or appended as the
- * live session. Same-drinking-day backdates ("před hodinou") route through the
- * normal addDrink path. Independent of whether a `current` session exists — a
- * backdate to yesterday with no live session must still NOT become `current`.
- * Pure + exported for unit tests.
- */
-export function isPastEveningBackdate(at: string, now: Date = new Date()): boolean {
-  return drinkingDayKey(new Date(at)) !== drinkingDayKey(now);
 }
 
 /** Order evenings newest-first by start time. Backdated drinks can insert an
@@ -595,7 +595,7 @@ export const useTallyStore = create<TallyState>()(
       removeDrinkFromSession: (startedAt, drinkId) => {
         let result: RemovedDrinkResult | null = null;
         set((state) => {
-          if (state.current?.startedAt === startedAt) {
+          if (state.current?.startedAt === startedAt && state.current.drinks.some((drink) => drink.id === drinkId)) {
             let removed = false;
             const drinks = state.current.drinks.filter((drink) => {
               if (!removed && drink.id === drinkId) {
@@ -644,7 +644,7 @@ export const useTallyStore = create<TallyState>()(
         if (!trimmed) return false;
         let changed = false;
         set((state) => {
-          if (state.current?.startedAt === startedAt) {
+          if (state.current?.startedAt === startedAt && state.current.drinks.some((drink) => drink.id === drinkId)) {
             const drinks = state.current.drinks.map((drink) => {
               if (drink.id !== drinkId) return drink;
               if (drink.beerName === trimmed) return drink;
@@ -667,6 +667,66 @@ export const useTallyStore = create<TallyState>()(
           return changed ? { history } : state;
         });
         return changed;
+      },
+
+      moveDrinkInSession: (startedAt, drinkId, pub, at) => {
+        let result: MovedDrinkResult | null = null;
+        set((state) => {
+          const live = state.current;
+          const source = [live, ...state.history].find(
+            (session): session is TallySession =>
+              !!session && session.startedAt === startedAt && session.drinks.some((drink) => drink.id === drinkId),
+          );
+          const original = source?.drinks.find((drink) => drink.id === drinkId);
+          if (!source || !original) return state;
+          const moved: TallyDrink = { ...original, at };
+          const day = drinkingDayKey(new Date(at));
+          const fits = (session: TallySession) =>
+            session.pubKey === pub.pubKey && drinkingDayKey(new Date(session.startedAt)) === day;
+          const withMoved = (session: TallySession, drinks: TallyDrink[]): TallySession => ({
+            ...session,
+            startedAt: Date.parse(at) < Date.parse(session.startedAt) ? at : session.startedAt,
+            drinks,
+          });
+
+          if (fits(source)) {
+            const updated = withMoved(source, source.drinks.map((drink) => (drink.id === drinkId ? moved : drink)));
+            result = { from: updated, fromClientId: source.clientId, to: updated };
+            if (source === live) return { current: updated };
+            return { history: sortSessionsNewestFirst(state.history.map((session) => (session === source ? updated : session))) };
+          }
+
+          const left = { ...source, drinks: source.drinks.filter((drink) => drink.id !== drinkId) };
+          let current = source === live ? left : live;
+          let history = state.history.flatMap((session) =>
+            session !== source ? [session] : left.drinks.length > 0 ? [left] : [],
+          );
+          let to: TallySession;
+          const match = current && current.drinks.length > 0 && fits(current) ? current : history.find(fits);
+          if (match) {
+            const after = match.drinks.findIndex((drink) => Date.parse(drink.at) > Date.parse(at));
+            const drinks = after < 0 ? [...match.drinks, moved] : [...match.drinks.slice(0, after), moved, ...match.drinks.slice(after)];
+            to = withMoved(match, drinks);
+            if (match === current) current = to;
+            else history = history.map((session) => (session === match ? to : session));
+          } else {
+            to = {
+              clientId: generateUuidV4(),
+              pubKey: pub.pubKey,
+              pubName: pub.pubName,
+              ...(pub.pubCity ? { pubCity: pub.pubCity } : {}),
+              ...(pub.pubExternalId ? { pubExternalId: pub.pubExternalId } : {}),
+              ...(pub.placeContext && pub.placeContext !== 'pub' ? { placeContext: pub.placeContext } : {}),
+              startedAt: at,
+              drinks: [moved],
+              archivedReason: 'manual',
+            };
+            history = [...history, to];
+          }
+          result = { from: source === live || left.drinks.length > 0 ? left : null, fromClientId: source.clientId, to };
+          return { current, history: sortSessionsNewestFirst(history) };
+        });
+        return result;
       },
 
       adoptServerBeerNames: (names) => {
@@ -723,7 +783,7 @@ export const useTallyStore = create<TallyState>()(
           return changed ? { ...session, drinks } : session;
         };
         set((state) => {
-          if (state.current?.startedAt === startedAt) {
+          if (state.current?.startedAt === startedAt && state.current.drinks.some((drink) => drink.id === drinkId)) {
             const current = apply(state.current);
             return changed ? { current } : state;
           }
@@ -878,16 +938,6 @@ export function allSessionsNewestFirst(
 ): TallySession[] {
   if (current && current.drinks.length > 0) return [current, ...history];
   return history;
-}
-
-/** Find an evening by its `startedAt` (the stable per-session identity used for
- *  routing to a detail screen). Searches the live session first, then history. */
-export function findSessionByStart(
-  current: TallySession | null,
-  history: TallySession[],
-  startedAt: string,
-): TallySession | null {
-  return allSessionsNewestFirst(current, history).find((s) => s.startedAt === startedAt) ?? null;
 }
 
 /** Epoch-ms of the session's last activity: the latest counted beer, falling

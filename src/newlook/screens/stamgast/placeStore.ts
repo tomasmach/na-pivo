@@ -115,9 +115,3 @@ export function useCountPlaceHost(): void {
     }, []),
   );
 }
-
-/** A pub picked in the place sheet for the backfill form, never for the live counter. */
-export const useBackfillPick = create<{ pub: Pub | null; set: (pub: Pub | null) => void }>((set) => ({
-  pub: null,
-  set: (pub) => set({ pub }),
-}));
