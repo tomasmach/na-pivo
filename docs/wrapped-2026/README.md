@@ -2,7 +2,7 @@
 
 Roční shrnutí piv zapsaných v Na pivo. Prochází se po kartách jako Instagram stories a každá karta jde sdílet jako obrázek do story 1080 × 1920. Poslední karta má sdílení přímo na sobě, ostatní přes ikonu sdílení v liště. Data máme od 14. 6. 2026, kdy přibylo počítadlo.
 
-Zdrojový návrh je rám `Wrapped 2026 · finál` v `na-pivo-redesign.pen`. Starší kola jsou na stránce `Wrapped · archiv` a neplatí.
+Zdrojový návrh je rám `Wrapped 2026 · finál` v `na-pivo-redesign.pen`. Starší kola jsou na stránce `Wrapped · archiv` a neplatí. Návrh má ještě původní písma Archivo Black a Space Mono, platí písma z tabulky v sekci Barvy a písmo.
 
 Každá karta je jedna věc z hospody a jednou se pohne tak, jak se ta věc hýbe doopravdy. Pak stojí.
 
@@ -77,7 +77,7 @@ Karta má plnou výšku obrazovky. Pod status barem je lišta stories (segmenty 
 
 ### 2 · Večery
 
-- Obří počet večerů žlutě (250 bodů pro 1 číslici, 150 pro 3), pod ním `VEČERY NA PIVU` / `VEČERŮ NA PIVU` 36.
+- Obří počet večerů žlutě (250 bodů pro 1 číslici, 200 pro 2, 150 pro 3), pod ním `VEČERY NA PIVU` / `VEČERŮ NA PIVU` 36.
 - Graf týdne: 7 sloupců Po až Ne, každý večer je jeden tácek (kruh) ve sloupci svého dne, zdola nahoru. Nejčastější den je žlutý, ostatní papírové. Prázdný den má čárkovaný obrys. Průměr tácku je nejvýš 44 bodů a zmenšuje se tak, aby nejvyšší sloupec vyplnil výšku grafu.
 - Pod grafem `Nejčastěji v pátek.` 28 a `NEJVÍC PIV PADLO V ŘÍJNU.` Sofia Sans Bold.
 
