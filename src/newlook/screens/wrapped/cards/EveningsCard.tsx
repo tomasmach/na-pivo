@@ -6,7 +6,7 @@ import type { SharedValue } from 'react-native-reanimated';
 
 import { t as tr } from '@/i18n';
 
-import { Appear, DISPLAY_DIGIT, DISPLAY_UPPER, display, fitSize, Kicker, body, W, WText } from '../parts';
+import { Appear, DISPLAY_ACCENTED_LINE, DISPLAY_DIGIT, DISPLAY_UPPER, display, fitSize, Kicker, body, W, WText } from '../parts';
 import { ease, mix, seg, squash, useCountUp, useHapticMarks, useSoundMarks } from '../timeline';
 import { keepShortWords } from '../czech';
 import { topShare, type CardProps } from './shared';
@@ -132,7 +132,7 @@ export function EveningsCard({ data, t }: CardProps) {
   const firstLanding = FIRST_DROP + FALL_MS;
   const shown = Math.max(1, useCountUp(t, evenings.count, firstLanding - 1, Math.max(1, lastLanding - firstLanding + 1), ease.linear));
   const digits = String(evenings.count).length;
-  const numberSize = fitSize(width, digits, DISPLAY_DIGIT, digits === 1 ? 250 : digits === 2 ? 240 : 190, 80);
+  const numberSize = fitSize(width, digits, DISPLAY_DIGIT, digits === 1 ? 250 : digits === 2 ? 200 : 150, 80);
   const title = tr.nv.wrapped.evenings.title(shown);
   const longest = Math.max(...[1, 2, 5].map((n) => tr.nv.wrapped.evenings.title(n).length));
   const titleSize = fitSize(width, longest, DISPLAY_UPPER, 36, 22);
@@ -152,7 +152,7 @@ export function EveningsCard({ data, t }: CardProps) {
             {shown}
           </WText>
         </Animated.View>
-        <WText numberOfLines={1} style={display(titleSize, W.paper)}>
+        <WText numberOfLines={1} style={display(titleSize, W.paper, DISPLAY_ACCENTED_LINE)}>
           {title}
         </WText>
       </Appear>

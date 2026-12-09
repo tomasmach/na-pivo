@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { t as tr } from '@/i18n';
 
-import { Appear, DISPLAY_UPPER, display, Kicker, body, W, WordsUp, WText } from '../parts';
+import { Appear, DISPLAY_ACCENTED_LINE, DISPLAY_UPPER, display, Kicker, body, W, WordsUp, WText } from '../parts';
 import { catchSwing, ease, mix, seg, shake, useHapticMarks, useSoundMarks } from '../timeline';
 import { keepShortWords } from '../czech';
 import { topShare, type CardProps } from './shared';
@@ -49,7 +49,7 @@ function Sign({ t, name, width }: { t: Parameters<typeof Appear>[0]['t']; name: 
         animated,
       ]}
     >
-      <WText style={[display(size, W.yellow), { textAlign: 'center' }]}>{name}</WText>
+      <WText style={[display(size, W.yellow, DISPLAY_ACCENTED_LINE), { textAlign: 'center' }]}>{name}</WText>
     </Animated.View>
   );
 }

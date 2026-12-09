@@ -6,6 +6,8 @@ import { display as appDisplay, font } from '../../theme';
 /** Sofia Sans Extra Condensed tabular digits are 0.46 em wide, capitals about 0.42 em. */
 export const DISPLAY_DIGIT = 0.46;
 export const DISPLAY_UPPER = 0.42;
+/** A ring over a capital (Ů) rises above the trimmed line box on iOS, so lines that can carry one need this much height to keep it. */
+export const DISPLAY_ACCENTED_LINE = 1.2;
 
 const noPad = Platform.OS === 'android' ? ({ includeFontPadding: false } as const) : null;
 

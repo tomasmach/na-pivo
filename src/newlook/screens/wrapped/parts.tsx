@@ -7,7 +7,7 @@ import { body, WText } from './fonts';
 import { seeded } from './tally';
 import { ease, mix, seg } from './timeline';
 
-export { DISPLAY_DIGIT, DISPLAY_UPPER, display, body, WText } from './fonts';
+export { DISPLAY_ACCENTED_LINE, DISPLAY_DIGIT, DISPLAY_UPPER, display, body, WText } from './fonts';
 
 export const W = {
   yellow: '#FFC400',

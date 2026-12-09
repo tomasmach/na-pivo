@@ -77,7 +77,7 @@ Karta má plnou výšku obrazovky. Pod status barem je lišta stories (segmenty 
 
 ### 2 · Večery
 
-- Obří počet večerů žlutě (250 bodů pro 1 číslici, 240 pro 2, 190 pro 3), pod ním `VEČERY NA PIVU` / `VEČERŮ NA PIVU` 36.
+- Obří počet večerů žlutě (250 bodů pro 1 číslici, 150 pro 3), pod ním `VEČERY NA PIVU` / `VEČERŮ NA PIVU` 36.
 - Graf týdne: 7 sloupců Po až Ne, každý večer je jeden tácek (kruh) ve sloupci svého dne, zdola nahoru. Nejčastější den je žlutý, ostatní papírové. Prázdný den má čárkovaný obrys. Průměr tácku je nejvýš 44 bodů a zmenšuje se tak, aby nejvyšší sloupec vyplnil výšku grafu.
 - Pod grafem `Nejčastěji v pátek.` 28 a `NEJVÍC PIV PADLO V ŘÍJNU.` Sofia Sans Bold.
 

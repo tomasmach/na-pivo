@@ -8,7 +8,7 @@ import { Icon } from '../../components/Icon';
 import { Press } from '../../components/ui';
 import { useNvRouter } from '../../duo/details';
 import { C, s } from '../../theme';
-import { display, WText } from './fonts';
+import { DISPLAY_ACCENTED_LINE, display, WText } from './fonts';
 import { tallyLayout } from './tally';
 
 const TALLY_W = 80;
@@ -30,7 +30,7 @@ export function WrappedProfileCard({ beers }: { beers: number }) {
       style={[s.row, { minHeight: 96, paddingVertical: 16, paddingLeft: 20, paddingRight: 16, gap: 12, borderRadius: 24, backgroundColor: C.yellow }]}
     >
       <View style={s.fill}>
-        <WText style={display(30, C.black)}>{t.nv.wrapped.entry.toUpperCase()}</WText>
+        <WText style={display(30, C.black, DISPLAY_ACCENTED_LINE)}>{t.nv.wrapped.entry.toUpperCase()}</WText>
       </View>
       <Svg width={TALLY_W} height={TALLY_H}>
         {tally.strokes.map((stroke, i) => (
