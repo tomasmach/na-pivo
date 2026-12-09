@@ -14,7 +14,7 @@ import { TotalCard } from './cards/TotalCard';
 import { TypeCard } from './cards/TypeCard';
 import { Label, STORY_H, STORY_W } from './Label';
 import type { WrappedCardKind, WrappedData } from './model';
-import { archivo, mono, type Surface, W, WText } from './parts';
+import { display, body, type Surface, W, WText } from './parts';
 
 const BOARD = require('../../../../assets/images/wrapped/tabule.jpg');
 
@@ -86,14 +86,14 @@ export function StoryFrame({ kind, ...props }: Omit<CardProps, 'story'> & { kind
     <View style={{ width: STORY_W, height: STORY_H, overflow: 'hidden' }}>
       <SurfaceFill surface={surface} />
       <View style={{ zIndex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 84 }}>
-        <WText style={mono(12, fg, 2)}>{tr.nv.wrapped.type.year}</WText>
-        <WText style={archivo(15, fg, 1.2)}>{tr.nv.wrapped.type.brand}</WText>
+        <WText style={body(12, fg, 2)}>{tr.nv.wrapped.type.year}</WText>
+        <WText style={display(15, fg, 1.2)}>{tr.nv.wrapped.type.brand}</WText>
       </View>
       <FittedCard>
         <CardView kind={kind} {...props} story />
       </FittedCard>
       <View style={{ paddingHorizontal: 20, paddingBottom: 84, alignItems: 'flex-end' }}>
-        <WText style={mono(12, fg, 1.5)}>{tr.nv.wrapped.type.web}</WText>
+        <WText style={body(12, fg, 1.5)}>{tr.nv.wrapped.type.web}</WText>
       </View>
     </View>
   );

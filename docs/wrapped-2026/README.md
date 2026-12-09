@@ -21,7 +21,7 @@ Krajní případy jsou v `screens/krajni-*.jpg`, rok se 3 pivy v `screens/3-piva
 
 ## Kde se otevře
 
-V deníku je v pohledu Rok 2026 žluté tlačítko `Pivní rok 2026` a zůstane tam natrvalo. V profilu je nad odznaky žlutá karta přes celou šířku jako zmenšená první karta: `PIVNÍ ROK 2026` v Archivo Black, vedle čárky z tácku podle počtu piv a šipka. Karta v profilu je do 31. 12. 2026 včetně podle hodin telefonu. Tlačítko i karta se ukážou, jen když má člověk aspoň jedno pivo.
+V deníku je v pohledu Rok 2026 žluté tlačítko `Pivní rok 2026` a zůstane tam natrvalo. V profilu je nad odznaky žlutá karta přes celou šířku jako zmenšená první karta: `PIVNÍ ROK 2026` v Sofia Sans Extra Condensed, vedle čárky z tácku podle počtu piv a šipka. Karta v profilu je do 31. 12. 2026 včetně podle hodin telefonu. Tlačítko i karta se ukážou, jen když má člověk aspoň jedno pivo.
 
 Jednou se Pivní rok otevře sám. Při spuštění appky ho telefon na pozadí načte a otevře ho přes tab, až nebude otevřené jiné okno při spuštění (dopis, připomínky, přezdívka) a až budou mít data aspoň jedno pivo. Bez internetu nebo s prázdným rokem se sám neotevře a zkusí to při dalším spuštění. V první relaci po instalaci počká na další spuštění. Po 31. 12. 2026 se už sám neotevře. Za viděný se počítá, jakmile se ukážou karty, ať už ho člověk otevřel sám z deníku nebo profilu, nebo se otevřel sám. Pak už se sám neotevře.
 
@@ -52,14 +52,16 @@ Karta se ukáže, jen když na ni má člověk data. Wrapped má proto 2 až 8 k
 | účtenka | `#F3EFE6` s textem `#1A1712` | karta 6 |
 | křída | `#F2F0EA` | text na tabuli |
 
-| Písmo | Řez | Kde | Stav |
-|---|---|---|---|
-| Archivo Black | Regular | velká čísla, titulky, etiketa | přidat do `assets/fonts` (OFL) |
-| Space Mono | Bold | nadpis karty, fakta, tabulka na etiketě | přidat do `assets/fonts` (OFL) |
-| Caveat | Bold | tabule na kartě 4 | už je `assets/fonts/Caveat-Bold.ttf` |
-| Sofia Sans | SemiBold, Bold | lišta stories a tlačítka | už je |
+| Písmo | Řez | Kde |
+|---|---|---|
+| Sofia Sans Extra Condensed | ExtraBold | velká čísla, titulky, etiketa |
+| Sofia Sans | Bold | nadpis karty, fakta, tabulka na etiketě |
+| Sofia Sans | SemiBold | lišta stories a tlačítka |
+| Caveat | Bold | tabule na kartě 4 |
 
-Nadpis každé karty je Space Mono Bold 14, proložení 2, velkými písmeny: `LETOS MÁŠ V NA PIVO`, `TVOJE VEČERY`, `TVOJE HOSPODA`, `TVOJE PIVO`, `TVOJE PARTA`, `TVŮJ NEJSILNĚJŠÍ VEČER`, `TVŮJ TYP`. Na žluté je inkoustový, na černé žlutý.
+Wrapped používá stejná písma jako zbytek appky (`DISPLAY_FONT`, `font` a `HAND_FONT` v `src/newlook/theme.ts`).
+
+Nadpis každé karty je Sofia Sans Bold 14, proložení 2, velkými písmeny: `LETOS MÁŠ V NA PIVO`, `TVOJE VEČERY`, `TVOJE HOSPODA`, `TVOJE PIVO`, `TVOJE PARTA`, `TVŮJ NEJSILNĚJŠÍ VEČER`, `TVŮJ TYP`. Na žluté je inkoustový, na černé žlutý.
 
 Karta má plnou výšku obrazovky. Pod status barem je lišta stories (segmenty 3 bodů, mezera 4, název „Pivní rok 2026“, křížek) a obsah s okraji 20 bodů po stranách, 22 nahoře a 34 dole. Na žlutých kartách je status bar, lišta i křížek inkoustové.
 
@@ -68,22 +70,22 @@ Karta má plnou výšku obrazovky. Pod status barem je lišta stories (segmenty 
 ### 1 · Celkem
 
 - Přes celou žlutou plochu jdou čárky jako na tácku od výčepního: čtyři svislé a pátá přes ně. Kreslí se z dat, ne z obrázku. Algoritmus je v `na-pivo-redesign.pen` jako skript `wrapped/tally.js`: skupiny po pěti v mřížce, sloupců `ceil(sqrt(skupin × 1,6))`, lehce náhodné natočení a posuny se stabilním seedem, tloušťka tahu klesá s počtem.
-- Pod čárkami je počet piv v Archivo Black (200 bodů pro 1 až 2 číslice, 150 pro 3) a jednotka `PIV` / `PIVA` 44 bodů. Velikost čísla se řídí šířkou, nikdy se nezalomí.
-- Linka 3 body a fakta ve Space Mono: `ZHRUBA 7,5 LITRU.` a `ZA PIVO ASI 740 KČ.` Druhý řádek jen se zapsanými cenami.
+- Pod čárkami je počet piv v Sofia Sans Extra Condensed (260 bodů pro 1 až 2 číslice, 200 pro 3) a jednotka `PIV` / `PIVA` 44 bodů. Velikost čísla se řídí šířkou, nikdy se nezalomí.
+- Linka 3 body a fakta v Sofia Sans Bold: `ZHRUBA 7,5 LITRU.` a `ZA PIVO ASI 740 KČ.` Druhý řádek jen se zapsanými cenami.
 - Do 4 piv: velké čárky přes celou plochu a místo litrů `VŠECHNA 12. ZÁŘÍ V LOKÁLU.`, pokud to platí.
-- 312 piv: čárky vytvoří hustou zeď, číslo 150 bodů.
+- 312 piv: čárky vytvoří hustou zeď, číslo 200 bodů.
 
 ### 2 · Večery
 
-- Obří počet večerů žlutě (250 bodů pro 1 číslici, 150 pro 3), pod ním `VEČERY NA PIVU` / `VEČERŮ NA PIVU` Archivo Black 36.
+- Obří počet večerů žlutě (250 bodů pro 1 číslici, 240 pro 2, 190 pro 3), pod ním `VEČERY NA PIVU` / `VEČERŮ NA PIVU` 36.
 - Graf týdne: 7 sloupců Po až Ne, každý večer je jeden tácek (kruh) ve sloupci svého dne, zdola nahoru. Nejčastější den je žlutý, ostatní papírové. Prázdný den má čárkovaný obrys. Průměr tácku je nejvýš 44 bodů a zmenšuje se tak, aby nejvyšší sloupec vyplnil výšku grafu.
-- Pod grafem `Nejčastěji v pátek.` Archivo Black 28 a `NEJVÍC PIV PADLO V ŘÍJNU.` Space Mono.
+- Pod grafem `Nejčastěji v pátek.` 28 a `NEJVÍC PIV PADLO V ŘÍJNU.` Sofia Sans Bold.
 
 ### 3 · Hospoda
 
-- Černý štít s názvem hospody žlutě, Archivo Black 46 pro krátké názvy, 22 pro dlouhé. Natočený o −2°, zalamuje se po slovech.
+- Černý štít s názvem hospody žlutě, 46 bodů pro krátké názvy, 22 pro dlouhé. Natočený o −2°, zalamuje se po slovech.
 - Pod ním kresba vchodu do hospody (`assets/images/wrapped/hospoda-vchod.png`).
-- Dole `3 večery ze 4.` Archivo Black 64 a `CELKEM 5 HOSPOD VE 2 MĚSTECH.` Space Mono.
+- Dole `3 večery ze 4.` 64 a `CELKEM 5 HOSPOD VE 2 MĚSTECH.` Sofia Sans Bold.
 
 ### 4 · Pivo
 
@@ -94,7 +96,7 @@ Karta má plnou výšku obrazovky. Pod status barem je lišta stories (segmenty 
 
 ### 5 · Parta
 
-- Papírová cedulka `REZERVOVÁNO` (Archivo Black 30), jméno `S Honzou` (40), žlutě podložené `3 večery` (54) a `ve stejné hospodě.` Space Mono 17.
+- Papírová cedulka `REZERVOVÁNO` (30), jméno `S Honzou` (40), žlutě podložené `3 večery` (54) a `ve stejné hospodě.` Sofia Sans Bold 17.
 - Pod cedulkou žlutá kresba prázdného stolu pro dva (`assets/images/wrapped/stul-pro-dva-zluty.png`) a na něm dva žluté půllitry (`assets/images/wrapped/pullitr-zluty.png`, druhý zrcadlený).
 - Jméno se ukazuje v 7. pádě („S Honzou“). Když tvar neumíme spolehlivě vytvořit, napíšeme `Ty a Honza`. Vokativ nepoužíváme.
 - Dlouhé jméno se na cedulce zalomí po slovech a kresba stolu se zmenší.
@@ -108,7 +110,7 @@ Karta má plnou výšku obrazovky. Pod status barem je lišta stories (segmenty 
 ### 7 · Typ a sdílení
 
 - Náhled obrázku do story, pod ním žluté tlačítko `Sdílet do story` a tiché `Uložit obrázek`.
-- Obrázek do story je etiketa 1080 × 1920: hlavička `PIVNÍ ROK 2026` a `Č. 7/7`, `MŮJ TYP`, název typu v Archivo Black přes celou šířku etikety (velikost podle délky názvu), heslo, kresba typu nad rastrem, tabulka `PIV`, `VEČERŮ`, `HOSPODA`, `PIVO` a pata `NA PIVO` / `na-pivo.cz`. Řádky hospoda a pivo chybí, když karta 3 nebo 4 chyběla.
+- Obrázek do story je etiketa 1080 × 1920: hlavička `PIVNÍ ROK 2026` a `Č. 7/7`, `MŮJ TYP`, název typu přes celou šířku etikety (velikost podle délky názvu), heslo, kresba typu nad rastrem, tabulka `PIV`, `VEČERŮ`, `HOSPODA`, `PIVO` a pata `NA PIVO` / `na-pivo.cz`. Řádky hospoda a pivo chybí, když karta 3 nebo 4 chyběla.
 - Sdílení použije stávající `useStickerShare` (`src/newlook/screens/sdileni/useStickerShare.ts`): na iOS schránka a `instagram://story-camera`, na Androidu systémové sdílení, všude Fotky.
 - Karty 1 až 6 sdílí ikona v liště. Otevře sheet s náhledem obrázku 1080 × 1920: hotová karta bez animace, nahoře `PIVNÍ ROK 2026` a `NA PIVO`, dole `na-pivo.cz`, okraje mimo pruhy, které v story zakrývá Instagram.
 

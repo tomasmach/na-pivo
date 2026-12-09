@@ -6,7 +6,7 @@ import { t as tr } from '@/i18n';
 
 import { topShare } from './cards/shared';
 import type { WrappedData, WrappedTypeId } from './model';
-import { archivo, fitSize, Halftone, mono, W, WText } from './parts';
+import { display, fitSize, Halftone, body, W, WText } from './parts';
 
 /** The story image is 1080 × 1920, drawn at 360 × 640 points and captured at 3×. */
 export const STORY_W = 360;
@@ -24,13 +24,13 @@ const DRAWINGS: Record<WrappedTypeId, number> = {
 
 const INNER_W = STORY_W - 2 * 13 - 2 * 3 - 2 * 17;
 /** Type names are round, wide capitals (O, D, Ř), so they are sized wider than the average capital. */
-const NAME_EM = 0.84;
+const NAME_EM = 0.47;
 
 function TableRow({ label, value }: { label: string; value: string }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 29, borderTopWidth: 1.5, borderColor: W.ink, gap: 12 }}>
-      <WText style={mono(12.5, W.ink, 2)}>{label}</WText>
-      <WText numberOfLines={1} style={[mono(12.5, W.ink, 2), { flexShrink: 1, textAlign: 'right' }]}>
+      <WText style={body(12.5, W.ink, 2)}>{label}</WText>
+      <WText numberOfLines={1} style={[body(12.5, W.ink, 2), { flexShrink: 1, textAlign: 'right' }]}>
         {value.toUpperCase()}
       </WText>
     </View>
@@ -43,19 +43,19 @@ function TableRow({ label, value }: { label: string; value: string }) {
  */
 export function Label({ data, t, index, count, pub, beer }: { data: WrappedData; t: SharedValue<number>; index: number; count: number; pub: string | null; beer: string | null }) {
   const name = tr.nv.wrapped.type.names[data.type];
-  const nameSize = fitSize(INNER_W, name.length, NAME_EM, 60, 30);
+  const nameSize = fitSize(INNER_W, name.length, NAME_EM, 80, 30);
   return (
     <View style={{ width: STORY_W, height: STORY_H, backgroundColor: W.yellow, padding: 13 }}>
       <View style={{ flex: 1, borderWidth: 3, borderColor: W.ink, paddingHorizontal: 17, paddingTop: 22, paddingBottom: 16 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <WText style={mono(12.5, W.ink, 2)}>{tr.nv.wrapped.type.year}</WText>
-          <WText style={mono(12.5, W.ink, 2)}>{tr.nv.wrapped.type.number(index, count)}</WText>
+          <WText style={body(12.5, W.ink, 2)}>{tr.nv.wrapped.type.year}</WText>
+          <WText style={body(12.5, W.ink, 2)}>{tr.nv.wrapped.type.number(index, count)}</WText>
         </View>
-        <WText style={[mono(12.5, W.ink, 2), { marginTop: 14 }]}>{tr.nv.wrapped.type.label}</WText>
-        <WText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[archivo(nameSize, W.ink, 1.08), { marginTop: 4 }]}>
+        <WText style={[body(12.5, W.ink, 2), { marginTop: 14 }]}>{tr.nv.wrapped.type.label}</WText>
+        <WText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[display(nameSize, W.ink, 1.08), { marginTop: 4 }]}>
           {name}
         </WText>
-        <WText style={[archivo(21, W.ink, 1.2), { marginTop: 6 }]}>{tr.nv.wrapped.type.mottos[data.type]}</WText>
+        <WText style={[display(21, W.ink, 1.2), { marginTop: 6 }]}>{tr.nv.wrapped.type.mottos[data.type]}</WText>
         <View style={{ flex: 1, marginTop: 8, justifyContent: 'flex-end' }}>
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
             <Halftone t={t} start={0} width={INNER_W} height={48} color={W.ink} />
@@ -71,8 +71,8 @@ export function Label({ data, t, index, count, pub, beer }: { data: WrappedData;
         </View>
         <View style={{ height: 3, backgroundColor: W.ink, marginTop: 12 }} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
-          <WText style={archivo(22, W.ink, 1.1)}>{tr.nv.wrapped.type.brand}</WText>
-          <WText style={mono(13, W.ink, 1.5)}>{tr.nv.wrapped.type.web}</WText>
+          <WText style={display(22, W.ink, 1.1)}>{tr.nv.wrapped.type.brand}</WText>
+          <WText style={body(13, W.ink, 1.5)}>{tr.nv.wrapped.type.web}</WText>
         </View>
       </View>
     </View>

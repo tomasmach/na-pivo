@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reani
 import { locale, t as tr } from '@/i18n';
 
 import { czechInstrumental, keepShortWords } from '../czech';
-import { Appear, archivo, burst, fitSize, Kicker, mono, Specks, W, WText } from '../parts';
+import { Appear, display, burst, fitSize, Kicker, body, Specks, W, WText } from '../parts';
 import { ease, mix, pendulum, seg, useHapticMarks, useSoundMarks } from '../timeline';
 import type { CardProps } from './shared';
 
@@ -23,8 +23,8 @@ const MUGS_MS = 360;
 /** The two mugs meet over the table. */
 const CLINK = MUGS_AT + MUGS_MS;
 const TILT = 12;
-/** Average Archivo Black glyph of a capitalised name, so a long name shrinks onto one line with its preposition. */
-const NAME_EM = 0.68;
+/** Average display glyph of a capitalised name, so a long name shrinks onto one line with its preposition. */
+const NAME_EM = 0.38;
 
 export function crewLine(name: string): string {
   const instrumental = locale === 'cs' ? czechInstrumental(name) : name;
@@ -133,16 +133,16 @@ export function CrewCard({ data, t, story }: CardProps) {
             boxShadow: '0 18px 30px #00000080',
           }}
         >
-          <WText style={archivo(30 * scale, W.ink, 1.1)}>{tr.nv.wrapped.crew.reserved}</WText>
+          <WText style={display(30 * scale, W.ink, 1.1)}>{tr.nv.wrapped.crew.reserved}</WText>
           <View style={{ alignSelf: 'stretch', height: 2, backgroundColor: W.ink, marginTop: 14 * scale, marginBottom: 16 * scale }} />
-          <WText style={[archivo(lineSize, W.ink, 1.1), { textAlign: 'center' }]}>{line}</WText>
+          <WText style={[display(lineSize, W.ink, 1.1), { textAlign: 'center' }]}>{line}</WText>
           <View style={{ marginTop: 12 * scale }}>
             <Highlight t={t}>
-              <WText style={archivo(54 * scale, W.ink, 1.12)}>{tr.nv.wrapped.crew.evenings(crew.evenings)}</WText>
+              <WText style={display(54 * scale, W.ink, 1.12)}>{tr.nv.wrapped.crew.evenings(crew.evenings)}</WText>
             </Highlight>
           </View>
           <Appear t={t} start={MARK_AT + 200} duration={300} dy={6} style={{ marginTop: 14 * scale }}>
-            <WText style={mono(17 * scale, W.ink, 0.5)}>{tr.nv.wrapped.crew.samePub}</WText>
+            <WText style={body(17 * scale, W.ink, 0.5)}>{tr.nv.wrapped.crew.samePub}</WText>
           </Appear>
         </View>
       </Animated.View>

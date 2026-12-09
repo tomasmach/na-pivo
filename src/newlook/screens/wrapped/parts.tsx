@@ -3,11 +3,11 @@ import { View, type StyleProp, type TextStyle, type ViewStyle } from 'react-nati
 import Animated, { useAnimatedProps, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, G, Line } from 'react-native-svg';
 
-import { mono, WText } from './fonts';
+import { body, WText } from './fonts';
 import { seeded } from './tally';
 import { ease, mix, seg } from './timeline';
 
-export { ARCHIVO_ACCENTED_LINE, ARCHIVO_DIGIT, ARCHIVO_UPPER, archivo, mono, useWrappedFonts, WText } from './fonts';
+export { DISPLAY_DIGIT, DISPLAY_UPPER, display, body, WText } from './fonts';
 
 export const W = {
   yellow: '#FFC400',
@@ -98,7 +98,7 @@ export function WordsUp({ t, start, text, style, gap, stagger = 70, duration = 4
 export function Kicker({ t, surface, children }: { t: SharedValue<number>; surface: Surface; children: string }) {
   const [width, setWidth] = useState(0);
   const color = accentOn(surface);
-  const style = mono(14, color, 2);
+  const style = body(14, color, 2);
   const chars = Math.max(1, children.length);
   const typing = chars * TYPE_MS;
   const clip = useAnimatedStyle(() => ({ width: (width * Math.round(chars * seg(t.value, TYPE_AT, typing, ease.linear))) / chars }));

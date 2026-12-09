@@ -5,7 +5,7 @@ import Svg, { Polygon } from 'react-native-svg';
 
 import { t as tr } from '@/i18n';
 
-import { ARCHIVO_ACCENTED_LINE, archivo, DashLine, Halftone, Kicker, mono, W, WText } from '../parts';
+import { display, DashLine, Halftone, Kicker, body, W, WText } from '../parts';
 import { ease, mix, seg, squash, useHapticMarks, useSoundMarks } from '../timeline';
 import { keepShortWords } from '../czech';
 import { dayFull, topShare, type CardProps } from './shared';
@@ -58,9 +58,9 @@ function PrintedNumber({ t, beers, size }: { t: SharedValue<number>; beers: numb
     return { transform: [{ scaleX: 1 + s }, { scaleY: 1 - s }] };
   });
   const row = (
-    <WText style={archivo(size, W.receiptInk, 1)}>
+    <WText style={display(size, W.receiptInk, 1)}>
       {beers}
-      <WText style={archivo(size * 0.3, W.receiptInk)}>{` ${tr.nv.wrapped.night.unit(beers)}`}</WText>
+      <WText style={display(size * 0.3, W.receiptInk)}>{` ${tr.nv.wrapped.night.unit(beers)}`}</WText>
     </WText>
   );
   return (
@@ -112,17 +112,17 @@ export function NightCard({ data, t, secret, story }: CardProps) {
             <Animated.View style={[{ width: receiptW, transformOrigin: 'top' }, printed]} onLayout={(e) => setReceiptH(e.nativeEvent.layout.height)}>
               <Teeth width={receiptW} color={W.receipt} />
               <View style={{ backgroundColor: W.receipt, paddingHorizontal: 26, paddingTop: 18, paddingBottom: 14, boxShadow: '0 18px 26px #0A0A0A40' }}>
-                <WText style={[archivo(34, W.receiptInk, ARCHIVO_ACCENTED_LINE), { textAlign: 'center' }]}>{pub}</WText>
-                <WText style={[mono(15, '#1A1712A6', 2), { textAlign: 'center', marginTop: 10 }]}>{dayFull(night.day)}</WText>
+                <WText style={[display(34, W.receiptInk), { textAlign: 'center' }]}>{pub}</WText>
+                <WText style={[body(15, '#1A1712A6', 2), { textAlign: 'center', marginTop: 10 }]}>{dayFull(night.day)}</WText>
                 <Dashes />
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <WText style={mono(16, W.receiptInk, 1.5)}>{tr.nv.wrapped.night.row}</WText>
-                  <WText style={mono(16, W.receiptInk, 1)}>{tr.nv.wrapped.beer.times(night.beers)}</WText>
+                  <WText style={body(16, W.receiptInk, 1.5)}>{tr.nv.wrapped.night.row}</WText>
+                  <WText style={body(16, W.receiptInk, 1)}>{tr.nv.wrapped.beer.times(night.beers)}</WText>
                 </View>
                 {rank ? (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-                    <WText style={mono(16, W.receiptInk, 1.5)}>{tr.nv.wrapped.compare.rank}</WText>
-                    <WText style={mono(16, W.receiptInk, 1)}>{tr.nv.wrapped.compare.top(topShare(rank.topPercent))}</WText>
+                    <WText style={body(16, W.receiptInk, 1.5)}>{tr.nv.wrapped.compare.rank}</WText>
+                    <WText style={body(16, W.receiptInk, 1)}>{tr.nv.wrapped.compare.top(topShare(rank.topPercent))}</WText>
                   </View>
                 ) : null}
                 <Dashes />

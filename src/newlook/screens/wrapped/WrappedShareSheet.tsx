@@ -12,7 +12,6 @@ import { useStickerShare } from '../sdileni/useStickerShare';
 import { StoryFrame } from './Frame';
 import { STORY_H, STORY_W } from './Label';
 import { wrappedCards, type WrappedCardKind } from './model';
-import { useWrappedFonts } from './parts';
 import { useTimeline } from './timeline';
 import { shownWrapped } from './useWrapped';
 
@@ -23,7 +22,6 @@ export function WrappedShareSheet() {
   const { card } = useLocalSearchParams<{ card?: string }>();
   const accountId = useAccountStore((st) => st.session?.accountId ?? null);
   const secret = useHidePubNames();
-  const fonts = useWrappedFonts();
   const t = useTimeline(true);
   const { ref: shareRef, onLayout: onShareLayout, busy, toInstagram, shareImage, saveToPhotos } = useStickerShare(tr.nv.wrapped.shareSheet);
   const data = shownWrapped(accountId);
@@ -32,7 +30,7 @@ export function WrappedShareSheet() {
 
   return (
     <Sheet title={tr.nv.wrapped.share} scroll={false}>
-      {data && kind && fonts ? (
+      {data && kind ? (
         <View style={{ alignItems: 'center', paddingVertical: 4 }}>
           <View style={{ width: STORY_W * PREVIEW, height: STORY_H * PREVIEW, borderRadius: 14, overflow: 'hidden' }}>
             <View
