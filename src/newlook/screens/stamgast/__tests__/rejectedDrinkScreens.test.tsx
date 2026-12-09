@@ -23,6 +23,7 @@ const mockRouter = { push: jest.fn(), back: jest.fn(), dismissTo: jest.fn(), can
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams.current,
+  useFocusEffect: jest.fn(),
 }));
 jest.mock('@/newlook/navigation', () => ({ nvBack: jest.fn() }));
 jest.mock('@/newlook/components/Icon', () => ({ Icon: () => null }));

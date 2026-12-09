@@ -102,10 +102,11 @@ describe('Dopsat piva', () => {
     expect(pickerRow(renderer, 'backfill-when').props.value).toBe(copy.whenValue(copy.yesterday, '19:00'));
     await press(byTestId(renderer, 'backfill-time-later'));
     await press(byTestId(renderer, 'backfill-time-later'));
+    await act(async () => byTestId(renderer, 'backfill-name-0').props.onChangeText('Kozel 11°'));
     await press(save());
 
     expect(countDrink).toHaveBeenCalledTimes(1);
-    expect(countDrink).toHaveBeenCalledWith({ kind: 'pub', pub: LOKAL }, expect.objectContaining({ name: expect.any(String), volumeMl: 500 }), { at: at(8, 19, 30) });
+    expect(countDrink).toHaveBeenCalledWith({ kind: 'pub', pub: LOKAL }, expect.objectContaining({ name: 'Kozel 11°', volumeMl: 500 }), { at: at(8, 19, 30) });
   });
 
   it('never steps into the future and jumps between days without walking through them', async () => {
