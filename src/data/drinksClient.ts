@@ -465,6 +465,12 @@ export interface DrinkUpdate {
   price_czk?: number | null;
   volume_ml?: number | null;
   serving_type?: ServingType;
+  drank_at?: string;
+  name?: string;
+  lat?: number;
+  lng?: number;
+  city?: string;
+  external_id?: string | null;
 }
 
 /** Send private drink edits, including fields queued by the 2.0 editor. */

@@ -32,7 +32,7 @@ import { myRating } from '../piva/model';
 import { useMyRatings } from '../piva/useMyRatings';
 import { logDrink } from './counterActions';
 import { beerTally, drinkTally } from './eveningData';
-import { OUTSIDE_ICON, useBackfillPick, useCountPlace, useNvPlaceStore } from './placeStore';
+import { OUTSIDE_ICON, useCountPlace, useNvPlaceStore } from './placeStore';
 import { addBeersToMenu, usePubMenu } from './pubMenu';
 import { priceInputOf } from './stamgastFormat';
 
@@ -871,13 +871,10 @@ export function VyfotScreen() {
 export function ZmenitMistoSheet() {
   const router = useRouter();
   const copy = t.nv.stamgast;
-  const { target } = useLocalSearchParams<{ target?: string }>();
-  const forBackfill = target === 'dopsat';
   const place = useCountPlace();
   const candidates = useNvPlaceStore((st) => st.candidates);
   const loading = useNvPlaceStore((st) => st.loading);
   const permission = useNvPlaceStore((st) => st.permission);
-  const backfillPub = useBackfillPick((st) => st.pub);
 
   useEffect(() => {
     const { setPicking } = useNvPlaceStore.getState();
@@ -887,40 +884,37 @@ export function ZmenitMistoSheet() {
 
   const near = candidates.slice(0, 8);
   const choose = (pub: Pub) => {
-    if (forBackfill) useBackfillPick.getState().set(pub);
-    else useNvPlaceStore.getState().pickPub(pub);
+    useNvPlaceStore.getState().pickPub(pub);
     nvBack(router);
   };
-  const outside = !forBackfill && place?.kind === 'outside';
-  const selectedKey = forBackfill ? (backfillPub ? placeKey({ kind: 'pub', pub: backfillPub }) : null) : place?.kind === 'pub' ? placeKey(place) : null;
+  const outside = place?.kind === 'outside';
+  const selectedKey = place?.kind === 'pub' ? placeKey(place) : null;
 
   return (
     <Sheet title={copy.placeUnknown} top={360}>
-      {forBackfill ? null : (
-        <View style={[s.row, { gap: 6 }]}>
-          {OUTSIDE_CHOICES.map((context) => (
-            <Chip
-              key={context}
-              label={context === 'private' ? copy.placeHome : t.counter.outsideLabel(context)}
-              icon={OUTSIDE_ICON[context]}
-              active={place?.kind === 'outside' && place.context === context}
-              height={48}
-              style={PLACE_CHIP}
-              onPress={() => {
-                useNvPlaceStore.getState().setOutside(context);
-                nvBack(router);
-              }}
-            />
-          ))}
+      <View style={[s.row, { gap: 6 }]}>
+        {OUTSIDE_CHOICES.map((context) => (
           <Chip
-            label={copy.placeAddPub}
-            icon="map-pin-plus"
+            key={context}
+            label={context === 'private' ? copy.placeHome : t.counter.outsideLabel(context)}
+            icon={OUTSIDE_ICON[context]}
+            active={place?.kind === 'outside' && place.context === context}
             height={48}
             style={PLACE_CHIP}
-            onPress={() => router.replace({ pathname: '/nv/pridat-hospodu', params: { target: 'stamgast' } })}
+            onPress={() => {
+              useNvPlaceStore.getState().setOutside(context);
+              nvBack(router);
+            }}
           />
-        </View>
-      )}
+        ))}
+        <Chip
+          label={copy.placeAddPub}
+          icon="map-pin-plus"
+          height={48}
+          style={PLACE_CHIP}
+          onPress={() => router.replace({ pathname: '/nv/pridat-hospodu', params: { target: 'stamgast' } })}
+        />
+      </View>
       <View>
         {permission !== 'granted' ? (
           <Row

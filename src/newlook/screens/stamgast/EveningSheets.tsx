@@ -1,34 +1,35 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { TextInput, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { nvBack } from '@/newlook/navigation';
 
 import { countDrink, placeKey, type CountPlace } from '@/counter/countDrink';
 import { formatClock, formatPromile, formatZeroAt, isMorning, useAlcoholEstimate } from '@/counter/useAlcoholEstimate';
-import { decodeGeohash8 } from '@/data/geohash';
+import { geohash8 } from '@/data/geohash';
 import type { Pub } from '@/data/pubs';
 import { BODY_LIMITS, drinkAbv, isBodyValueValid, type BodyProfile, type BodySex } from '@/drinks/alcoholEstimate';
-import { isContextPubKey, normalizeDrinkType } from '@/drinks/drinkTypes';
+import { contextFromPubKey, isContextPubKey, normalizeDrinkType } from '@/drinks/drinkTypes';
 import { useNowTick } from '@/friends/useNowTick';
 import { intlLocale, t } from '@/i18n';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { rejectedFieldOf, useTallyStore, type TallyDrink } from '@/stores/tallyStore';
-import { deleteSessionDrink, fixSessionDrink, renameSessionDrinks } from '@/myBeers/drinkEdits';
+import { rejectedFieldOf, useTallyStore, type TallyDrink, type TallySession } from '@/stores/tallyStore';
+import { deleteSessionDrink, fixSessionDrink, moveSessionDrink, renameSessionDrinks } from '@/myBeers/drinkEdits';
 import { formatPrice, parsePriceInputToCzk } from '@/utils/currency';
 
 import { BackHeader, Screen } from '../../components/chrome';
 import { Field, Input } from '../../components/forms';
-import { Icon, type IconName } from '../../components/Icon';
+import { Icon } from '../../components/Icon';
 import { Sheet } from '../../components/overlays';
-import { Button, Card, Chip, ChipWrap, D, IconButton, Press, Row, Segmented, T } from '../../components/ui';
+import { Button, Card, D, IconButton, Press, Row, Segmented, T } from '../../components/ui';
 import { C, font, s } from '../../theme';
 import { dialog, toast } from '../../ui/store';
 import { PubVerdictSection } from './PubVerdict';
 import { NightHangsNote, useNightHangs } from './NightHangsNote';
-import { beerTally, canFixRejectedField, dateOfDay, dayKeyOf, dayString, hourlyTempo, minutesBetween, nightsOf } from './eveningData';
+import { beerTally, canFixRejectedField, dateOfDay, dayKeyOf, hourlyTempo, minutesBetween, nightsOf, type Night } from './eveningData';
 import { durationLabel, nightDayLabel, priceInputOf, servingLine } from './stamgastFormat';
 import { NO_VALUE } from '../../format';
-import { useBackfillPick, useCountPlace } from './placeStore';
+import { useCountPlace } from './placeStore';
+import { backfillDays, clamp, clockLabel, dayBounds, DayChips, dayChipLabel, floorToStep, PickerRow, pubFromSession, PubSearch, sameClockOn, stepWithin, TimeStepper, usePlaceSuggestions, type PlaceSuggestion } from './WhenWhere';
 import { useNvParams, useNvRouter } from '../../duo/details';
 
 function Counter({ value, onChange }: { value: number; onChange: (n: number) => void }) {
@@ -53,185 +54,162 @@ function useAllNights() {
   }, [current, history]);
 }
 
-function parseClock(value: string): { h: number; m: number } | null {
-  const match = /^(\d{1,2})[:.](\d{2})$/.exec(value.trim());
-  if (!match) return null;
-  const h = Number(match[1]);
-  const m = Number(match[2]);
-  return h <= 23 && m <= 59 ? { h, m } : null;
-}
-
-/** A clock time on a drinking day: hours before the 04:00 cutoff belong to the next calendar day. */
-function atOnDay(day: string, clock: { h: number; m: number }): Date {
-  const base = dateOfDay(day);
-  return new Date(base.getFullYear(), base.getMonth(), base.getDate() + (clock.h < 4 ? 1 : 0), clock.h, clock.m);
-}
-
-/** A pub of an earlier evening, rebuilt from its geohash cell like the counter's stand-in. */
-function pubFromSession(pubKey: string, name: string, externalId?: string, city?: string): Pub {
-  const { lat, lng } = decodeGeohash8(pubKey);
-  return { id: externalId ?? `tally:${pubKey}`, name, lat, lng, ...(city ? { city } : {}) };
-}
-
 /** The currency sign alone, for the price column. */
 function currencySign(currency: Parameters<typeof formatPrice>[1]): string {
   return formatPrice(0, currency).replace(/[\d\s.,]/g, '');
 }
 
-type PlaceChoice = { id: string; label: string; icon?: IconName; place: CountPlace };
+type Open = 'when' | 'where' | null;
 type BeerRow = { key: string; name: string; n: number; price: string };
 
-const BACKFILL_DAYS = 60;
+const HOUR_MS = 3600000;
+const SPACING_MS = 30 * 60000;
+
+/** Today: an hour before the evening or now. An earlier day: after its last drink, else 19:00. */
+function defaultFrom(day: string, today: string, now: number, night: Night | undefined): number {
+  const { start, end } = dayBounds(day);
+  const d = dateOfDay(day);
+  const guess = day === today ? (night ? night.startMs : now) - HOUR_MS : night ? night.endMs + SPACING_MS : new Date(d.getFullYear(), d.getMonth(), d.getDate(), 19).getTime();
+  return clamp(floorToStep(guess), start, Math.min(end, floorToStep(now)));
+}
+
+function placeOfSession(session: TallySession): CountPlace {
+  const outside = contextFromPubKey(session.pubKey);
+  return outside ? { kind: 'outside', context: outside } : { kind: 'pub', pub: pubFromSession(session) };
+}
+
+/** The place of the night's latest sitting, else where the counter stands today. */
+function initialPlace(night: Night | undefined, live: CountPlace | null, isToday: boolean): CountPlace | null {
+  const last = night?.sessions[night.sessions.length - 1];
+  if (last) return placeOfSession(last);
+  return isToday && live?.kind === 'pub' ? live : null;
+}
+
+function placeName(place: CountPlace): string {
+  return place.kind === 'pub' ? place.pub.name : t.nv.stamgast.noPub;
+}
 
 export function DopsatSheet() {
   const router = useRouter();
   const copy = t.nv.stamgast;
-  const { day } = useLocalSearchParams<{ day?: string }>();
-  const fromDiary = !!day && /^\d{4}-\d{2}-\d{2}$/.test(day);
+  const { day: dayParam } = useLocalSearchParams<{ day?: string }>();
   const now = useNowTick();
   const today = dayKeyOf(new Date(now));
   const { sessions, nights } = useAllNights();
   const live = useCountPlace();
-  const picked = useBackfillPick((st) => st.pub);
   const currency = useSettingsStore((st) => st.priceCurrency);
-  const [date, setDate] = useState(fromDiary ? (day as string) : today);
-  const [from, setFrom] = useState('19:00');
-  const [to, setTo] = useState('');
+  const [day, setDay] = useState(() => (dayParam && backfillDays(today).includes(dayParam) ? dayParam : today));
+  const night = nights.find((n) => n.day === day);
+  const [fromMs, setFromMs] = useState(() => defaultFrom(day, today, now, night));
+  const [toMs, setToMs] = useState<number | null>(null);
+  const [editing, setEditing] = useState<'from' | 'to'>('from');
+  const [timeTouched, setTimeTouched] = useState(false);
+  const [place, setPlace] = useState<CountPlace | null>(() => initialPlace(night, live, day === today));
+  const [placeTouched, setPlaceTouched] = useState(false);
+  const [open, setOpen] = useState<Open>(() => (place ? 'when' : 'where'));
   const [scope, setScope] = useState<'me' | 'parta'>('me');
-
-  const places = useMemo<PlaceChoice[]>(() => {
-    const out: PlaceChoice[] = [];
-    if (live?.kind === 'pub') out.push({ id: placeKey(live), label: live.pub.name, icon: 'navigation', place: live });
-    for (const session of sessions) {
-      if (out.length >= 3) break;
-      if (isContextPubKey(session.pubKey) || out.some((p) => p.id === session.pubKey)) continue;
-      out.push({
-        id: session.pubKey,
-        label: session.pubName,
-        icon: 'history',
-        place: { kind: 'pub', pub: pubFromSession(session.pubKey, session.pubName, session.pubExternalId, session.pubCity) },
-      });
-    }
-    if (picked) {
-      const pickedPlace: CountPlace = { kind: 'pub', pub: picked };
-      if (!out.some((p) => p.id === placeKey(pickedPlace))) out.push({ id: placeKey(pickedPlace), label: picked.name, icon: 'map-pin', place: pickedPlace });
-    }
-    out.push({ id: 'none', label: copy.noPub, place: { kind: 'outside', context: 'other' } });
-    return out;
-  }, [copy.noPub, live, picked, sessions]);
-
-  const night = nights.find((n) => n.day === date);
-  const [placeId, setPlaceId] = useState<string | null>(() =>
-    night?.pubs[0] && !isContextPubKey(night.pubs[0].pubKey) ? night.pubs[0].pubKey : live?.kind === 'pub' ? placeKey(live) : null,
-  );
-  const pickedId = picked ? placeKey({ kind: 'pub', pub: picked }) : null;
-  const chosen = places.find((p) => p.id === placeId) ?? places.find((p) => p.id === pickedId) ?? places.find((p) => p.id === 'none');
-
   const [rows, setRows] = useState<BeerRow[]>(() => {
     const top = beerTally(sessions)[0];
     return [{ key: 'r0', name: top?.name ?? '', n: 1, price: typeof top?.last.priceCzk === 'number' ? priceInputOf(top.last.priceCzk, currency) : '' }];
   });
 
-  const fromClock = parseClock(from);
-  const toClock = to.trim() ? parseClock(to) : null;
-  const start = fromClock ? atOnDay(date, fromClock) : null;
-  const end = toClock ? atOnDay(date, toClock) : null;
-  // The tick is a minute behind at most; a minute of slack keeps "right now" valid.
-  const latest = now + 60000;
-  const err = date > today || !start || start.getTime() > latest || (!!to.trim() && (!end || end < start || end.getTime() > latest));
   const total = rows.reduce((a, r) => a + (r.name.trim() ? r.n : 0), 0);
+  const { start, end } = dayBounds(day);
+  const latest = Math.min(end, now);
+  const from = clamp(fromMs, start, latest);
+  const to = toMs === null || total < 2 ? null : clamp(toMs, from, latest);
+  const editingTo = editing === 'to' && total > 1;
+
+  const firstPlaces = useMemo(() => {
+    const out: PlaceSuggestion[] = [];
+    for (const session of night?.sessions ?? []) {
+      if (!isContextPubKey(session.pubKey)) out.push({ key: session.pubKey, place: placeOfSession(session), sub: dayChipLabel(day, today) });
+    }
+    if (live?.kind === 'pub') out.push({ key: placeKey(live), place: live });
+    return out;
+  }, [day, live, night, today]);
+  const suggestions = usePlaceSuggestions(firstPlaces, sessions, today);
+
+  const pickDay = (next: string) => {
+    const nextNight = nights.find((n) => n.day === next);
+    setDay(next);
+    setFromMs(timeTouched ? sameClockOn(next, from) : defaultFrom(next, today, now, nextNight));
+    setToMs(null);
+    setEditing('from');
+    if (!placeTouched) setPlace(initialPlace(nextNight, live, next === today));
+  };
+  const pickPlace = (next: CountPlace) => {
+    setPlace(next);
+    setPlaceTouched(true);
+    setOpen(null);
+  };
+  const pickEditing = (k: 'from' | 'to') => {
+    if (k === 'to' && toMs === null) setToMs(clamp(from + (total - 1) * SPACING_MS, from, latest));
+    setEditing(k);
+  };
+  const stepTime = (dir: 1 | -1) => {
+    setTimeTouched(true);
+    if (editingTo) setToMs((prev) => stepWithin(prev ?? from, dir, from, latest));
+    else setFromMs((prev) => stepWithin(prev, dir, start, latest));
+  };
 
   const save = () => {
-    if (err || !start || !total || !chosen) return;
-    const target = chosen.place;
-    const span = end ? end.getTime() - start.getTime() : (total - 1) * 30 * 60000;
-    const step = total > 1 ? span / (total - 1) : 0;
+    if (!place || !total) return;
+    const step = total > 1 ? (to !== null ? (to - from) / (total - 1) : SPACING_MS) : 0;
     let i = 0;
     for (const row of rows) {
       const name = row.name.trim();
       if (!name) continue;
       const priceCzk = row.price.trim() ? parsePriceInputToCzk(row.price, currency) : null;
       for (let k = 0; k < row.n; k++) {
-        const at = new Date(Math.min(start.getTime() + step * i, Date.now())).toISOString();
+        const at = new Date(Math.min(from + step * i, latest)).toISOString();
         countDrink(
-          target,
+          place,
           {
             name,
             drinkType: 'beer',
             ...(priceCzk !== null ? { priceCzk } : {}),
-            ...(target.kind === 'pub' ? { volumeMl: 500 } : {}),
+            ...(place.kind === 'pub' ? { volumeMl: 500 } : {}),
           },
           { at },
         );
         i += 1;
       }
     }
-    useBackfillPick.getState().set(null);
     nvBack(router);
-    toast({
-      kind: 'saved',
-      title: copy.savedTitle,
-      sub: copy.savedSub(nightDayLabel(date), total, target.kind === 'pub' ? target.pub.name : copy.noPubLower),
-      at: 'bottom',
-    });
-    if (scope === 'parta') router.push({ pathname: '/nv/vyvesit', params: { day: date } });
+    toast({ kind: 'saved', title: copy.savedTitle, sub: copy.savedSub(nightDayLabel(day), total, place.kind === 'pub' ? place.pub.name : copy.noPubLower), at: 'bottom' });
+    if (scope === 'parta') router.push({ pathname: '/nv/vyvesit', params: { day } });
   };
 
-  /** Tap walks back one day; past the backfill window it wraps to today. */
-  const stepDay = () => {
-    const d = dateOfDay(date);
-    const prev = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, 12);
-    setDate(Date.now() - prev.getTime() > BACKFILL_DAYS * 86400000 ? today : dayString(prev));
-  };
-
+  const clock = to !== null ? `${clockLabel(from)}–${clockLabel(to)}` : clockLabel(from);
   return (
-    <Sheet title={copy.backfillTitle} top={150} footer={<Button label={copy.backfillSave} disabled={err || !total} onPress={save} />}>
-      <T s={16} c={C.text2} style={{ marginTop: -12 }}>
-        {copy.backfillIntro}
-      </T>
-      <View style={{ gap: 8 }}>
-        <View style={[s.row, { gap: 10, alignItems: 'flex-end' }]}>
-          <View style={{ flex: 1.6, gap: 8 }}>
-            <T s={12} w={800} c={err ? C.danger : C.muted} style={{ letterSpacing: 1 }}>
-              {copy.date}
-            </T>
-            <Press
-              onPress={stepDay}
-              style={[s.row, { height: 48, borderRadius: 16, paddingHorizontal: 14, gap: 10, backgroundColor: err ? '#FF6B5E14' : C.card, borderWidth: 1, borderColor: err ? C.danger : '#FFFFFF14' }]}
-            >
-              <Icon name="calendar" size={16} color={err ? C.danger : C.text2} />
-              <T s={15} w={600}>
-                {nightDayLabel(date)}
-              </T>
-            </Press>
-          </View>
-          <Field label={copy.from} style={s.fill}>
-            <Input value={from} onChangeText={setFrom} keyboardType="numbers-and-punctuation" />
-          </Field>
-          <Field label={copy.to} style={s.fill}>
-            <Input value={to} onChangeText={setTo} placeholder={copy.optional} keyboardType="numbers-and-punctuation" />
-          </Field>
-        </View>
-        {err ? (
-          <View style={[s.row, { gap: 6 }]}>
-            <Icon name="circle-alert" size={15} color={C.danger} />
-            <T s={14} w={500} c={C.danger}>
-              {copy.dateError}
-            </T>
+    <Sheet
+      title={copy.backfillTitle}
+      top={110}
+      footer={<Button testID="backfill-save" label={copy.backfillSave(total)} sub={place ? undefined : copy.needPlace} disabled={!place || !total} onPress={save} />}
+    >
+      <Card pad={0} style={{ paddingHorizontal: 16 }}>
+        <PickerRow testID="backfill-when" icon="calendar" label={copy.when} value={copy.whenValue(dayChipLabel(day, today), clock)} open={open === 'when'} onPress={() => setOpen(open === 'when' ? null : 'when')} />
+        {open === 'when' ? (
+          <View style={{ gap: 14, paddingTop: 4, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: C.hairline }}>
+            <DayChips day={day} today={today} onChange={pickDay} />
+            {total > 1 ? (
+              <Segmented
+                height={38}
+                options={[
+                  { key: 'from', label: copy.fromAt(clockLabel(from)) },
+                  { key: 'to', label: to !== null ? copy.toAt(clockLabel(to)) : copy.to },
+                ]}
+                value={editingTo ? 'to' : 'from'}
+                onChange={pickEditing}
+              />
+            ) : null}
+            <TimeStepper testID="backfill-time" value={editingTo && to !== null ? to : from} min={editingTo ? from : start} max={latest} onStep={stepTime} />
           </View>
         ) : null}
-      </View>
-      <View style={{ gap: 12 }}>
-        <T s={15} w={700} c={C.muted}>
-          {copy.where}
-        </T>
-        <ChipWrap>
-          {places.map((p) => (
-            <Chip key={p.id} label={p.label} icon={chosen?.id === p.id ? undefined : p.icon} active={chosen?.id === p.id} onPress={() => setPlaceId(p.id)} />
-          ))}
-          <Chip label={copy.otherPub} icon="search" active={false} onPress={() => router.push({ pathname: '/nv/zmenit-misto', params: { target: 'dopsat' } })} />
-        </ChipWrap>
-      </View>
+        <PickerRow last testID="backfill-where" icon="map-pin" label={copy.where} value={place ? placeName(place) : copy.pickPub} muted={!place} open={open === 'where'} onPress={() => setOpen(open === 'where' ? null : 'where')} />
+        {open === 'where' ? <PubSearch selected={place ? placeKey(place) : null} suggestions={suggestions} noPub onPick={pickPlace} /> : null}
+      </Card>
       <View style={{ gap: 12 }}>
         <T s={15} w={700} c={C.muted}>
           {copy.beers}
@@ -252,22 +230,24 @@ export function DopsatSheet() {
             <View key={r.key} style={[s.row, { height: 62, borderBottomWidth: 1, borderBottomColor: C.hairline }]}>
               <View style={[s.fill, { gap: 2 }]}>
                 <TextInput
+                  testID={`backfill-name-${i}`}
                   value={r.name}
                   onChangeText={(name) => setRows(rows.map((x, j) => (j === i ? { ...x, name } : x)))}
                   placeholder={copy.beerName}
                   placeholderTextColor={C.muted}
                   keyboardAppearance="dark"
                   selectionColor={C.yellow}
+                  maxFontSizeMultiplier={1.4}
                   style={[font(15, 700), { padding: 0 }]}
                 />
                 <T s={12} c={C.muted}>
-                  {chosen?.place.kind === 'pub' ? servingLine({ volumeMl: 500 }, true) : copy.noPubLower}
+                  {place?.kind === 'outside' ? copy.noPubLower : servingLine({ volumeMl: 500 }, true)}
                 </T>
               </View>
               <View style={{ width: 106, alignItems: 'center' }}>
                 <Counter value={r.n} onChange={(n) => setRows(rows.map((x, j) => (j === i ? { ...x, n } : x)))} />
               </View>
-              <View style={[s.row, { width: 76, height: 40, borderRadius: 12, paddingHorizontal: 10, backgroundColor: C.control, borderWidth: 1, borderColor: '#FFFFFF14' }]}>
+              <View style={[s.row, { width: 76, height: 40, borderRadius: 12, paddingHorizontal: 10, backgroundColor: C.control, borderWidth: 1, borderColor: C.tint }]}>
                 <TextInput
                   testID={`backfill-price-${i}`}
                   accessibilityLabel={copy.colPrice}
@@ -275,6 +255,7 @@ export function DopsatSheet() {
                   onChangeText={(price) => setRows(rows.map((x, j) => (j === i ? { ...x, price: price.replace(/[^0-9.,]/g, '').slice(0, 6) } : x)))}
                   keyboardType="decimal-pad"
                   keyboardAppearance="dark"
+                  maxFontSizeMultiplier={1.4}
                   style={[font(14, 600), { flex: 1, textAlign: 'right', padding: 0 }]}
                 />
                 <T s={14} w={600} c={r.price ? C.white : C.muted}>
@@ -283,7 +264,7 @@ export function DopsatSheet() {
               </View>
             </View>
           ))}
-          <Press onPress={() => setRows([...rows, { key: `r${Date.now()}`, name: '', n: 1, price: '' }])} style={[s.row, { height: 56, gap: 12 }]}>
+          <Press accessibilityRole="button" accessibilityLabel={copy.addBeer} onPress={() => setRows([...rows, { key: `r${Date.now()}`, name: '', n: 1, price: '' }])} style={[s.row, { height: 56, gap: 12 }]}>
             <View style={[{ width: 32, height: 32, borderRadius: 16, backgroundColor: C.yellow }, s.center]}>
               <Icon name="plus" size={18} color={C.black} />
             </View>
@@ -297,14 +278,14 @@ export function DopsatSheet() {
         <T s={14} c={C.muted}>
           {copy.olderPrivate}
         </T>
-        <View style={[s.row, { height: 42, borderRadius: 21, padding: 3, backgroundColor: '#FFFFFF12' }]}>
+        <View style={[s.row, { height: 42, borderRadius: 21, padding: 3, backgroundColor: C.tintSoft }]}>
           {(
             [
               ['me', copy.onlyMe, 'lock'],
               ['parta', copy.parta, 'users'],
             ] as const
           ).map(([k, label, icon]) => (
-            <Press key={k} onPress={() => setScope(k)} style={[s.fill, s.row, { alignSelf: 'stretch', justifyContent: 'center', gap: 6, borderRadius: 18 }, scope === k && { backgroundColor: C.white }]}>
+            <Press key={k} accessibilityRole="tab" accessibilityState={{ selected: scope === k }} onPress={() => setScope(k)} style={[s.fill, s.row, { alignSelf: 'stretch', justifyContent: 'center', gap: 6, borderRadius: 18 }, scope === k && { backgroundColor: C.white }]}>
               <Icon name={icon} size={15} color={scope === k ? C.black : C.text2} />
               <T s={15} w={scope === k ? 800 : 600} c={scope === k ? C.black : C.text2}>
                 {label}
@@ -351,7 +332,7 @@ export function drinkActions(
     actions: [
       { label: old.editDrinkCancel },
       ...(!rejected
-        ? [{ label: t.nv.stamgast.renameDrink, kind: 'raised' as const, onPress: edit }]
+        ? [{ label: t.nv.stamgast.editDrink, kind: 'raised' as const, onPress: edit }]
         : canFixRejectedField(rejectedFieldOf(drink))
           ? [{ label: t.nv.stamgast.fixDrink, kind: 'raised' as const, onPress: edit }]
           : []),
@@ -419,31 +400,93 @@ function FixDrinkSheet({ startedAt, drink }: { startedAt: string; drink: TallyDr
   );
 }
 
-/** Renames one logged drink of a past or running evening; a drink the server refused gets the fix form. */
-export function OpravitPivoSheet() {
+function EditDrinkSheet({ session, drink }: { session: TallySession; drink: TallyDrink }) {
   const router = useRouter();
-  const old = t.myBeers;
-  const { day, id } = useLocalSearchParams<{ day: string; id: string }>();
-  const { nights } = useAllNights();
-  const session = nights.find((n) => n.day === day)?.sessions.find((x) => x.drinks.some((d) => d.id === id));
-  const drink = session?.drinks.find((d) => d.id === id);
-  const [name, setName] = useState(drink?.beerName ?? '');
-  if (!session || !drink) return null;
-  if (drink.syncStatus === 'rejected') return <FixDrinkSheet startedAt={session.startedAt} drink={drink} />;
+  const copy = t.nv.stamgast;
+  const now = useNowTick();
+  const today = dayKeyOf(new Date(now));
+  const { sessions, nights } = useAllNights();
+  const inPub = !isContextPubKey(session.pubKey);
+  const originalAt = Date.parse(drink.at);
+  const [name, setName] = useState(drink.beerName);
+  const [atMs, setAtMs] = useState(originalAt);
+  const [day, setDay] = useState(() => dayKeyOf(new Date(originalAt)));
+  const [pub, setPub] = useState<Pub>(() => pubFromSession(session));
+  const [open, setOpen] = useState<Open>(null);
+  const { start, end } = dayBounds(day);
+  const at = clamp(atMs, start, Math.min(end, now));
+  const night = nights.find((n) => n.day === day);
+
+  const firstPlaces = useMemo<PlaceSuggestion[]>(
+    () => [session, ...(night?.sessions ?? [])].filter((x) => !isContextPubKey(x.pubKey)).map((x) => ({ key: x.pubKey, place: placeOfSession(x), sub: dayChipLabel(day, today) })),
+    [day, night, session, today],
+  );
+  const suggestions = usePlaceSuggestions(firstPlaces, sessions, today);
+
   const next = name.trim();
+  const pubKey = geohash8(pub.lat, pub.lng);
+  const moved = pubKey !== session.pubKey;
+  const changed = next !== drink.beerName || moved || at !== originalAt;
+  const save = () => {
+    if (!next || !changed) return;
+    if (next !== drink.beerName) renameSessionDrinks(session.startedAt, [drink], next);
+    if (moved || at !== originalAt) moveSessionDrink(session.startedAt, drink.id, { at: new Date(at).toISOString(), ...(moved ? { pub } : {}) });
+    nvBack(router);
+    toast({ kind: 'saved', title: copy.editDrinkSaved, icon: 'pencil', at: 'bottom' });
+  };
+
   return (
-    <Sheet title={old.editDrinkTitle} scroll={false}>
-      <Input testID="drink-rename-input" value={name} onChangeText={setName} placeholder={old.editDrinkPlaceholder} autoFocus />
-      <Button
-        label={old.editDrinkSave}
-        disabled={!next || next === drink.beerName}
-        onPress={() => {
-          renameSessionDrinks(session.startedAt, [drink], next);
-          nvBack(router);
-        }}
-      />
+    <Sheet title={copy.editDrinkTitle} footer={<Button testID="drink-edit-save" label={copy.editDrinkSave} sub={next ? undefined : t.myBeers.editDrinkEmpty} disabled={!next || !changed} onPress={save} />}>
+      <Input testID="drink-rename-input" value={name} onChangeText={setName} placeholder={t.myBeers.editDrinkPlaceholder} maxLength={160} returnKeyType="done" />
+      <Card pad={0} style={{ paddingHorizontal: 16 }}>
+        {inPub ? (
+          <>
+            <PickerRow testID="drink-edit-where" icon="map-pin" label={copy.where} value={pub.name} open={open === 'where'} onPress={() => setOpen(open === 'where' ? null : 'where')} />
+            {open === 'where' ? (
+              <View style={{ borderBottomWidth: 1, borderBottomColor: C.hairline }}>
+                <PubSearch
+                  selected={pubKey}
+                  suggestions={suggestions}
+                  onPick={(place) => {
+                    if (place.kind === 'pub') setPub(place.pub);
+                    setOpen(null);
+                  }}
+                />
+              </View>
+            ) : null}
+          </>
+        ) : null}
+        <PickerRow last testID="drink-edit-when" icon="calendar" label={copy.when} value={copy.whenValue(dayChipLabel(day, today), clockLabel(at))} open={open === 'when'} onPress={() => setOpen(open === 'when' ? null : 'when')} />
+        {open === 'when' ? (
+          <View style={{ gap: 14, paddingTop: 4, paddingBottom: 16 }}>
+            <DayChips
+              day={day}
+              today={today}
+              onChange={(d) => {
+                setDay(d);
+                setAtMs(sameClockOn(d, at));
+              }}
+            />
+            <TimeStepper testID="drink-edit-time" value={at} min={start} max={Math.min(end, now)} onStep={(dir) => setAtMs((prev) => stepWithin(prev, dir, start, Math.min(end, now)))} />
+          </View>
+        ) : null}
+      </Card>
     </Sheet>
   );
+}
+
+/** Edits one logged drink of a past or running evening; a drink the server refused gets the fix form. */
+export function OpravitPivoSheet() {
+  const { day, id } = useLocalSearchParams<{ day: string; id: string }>();
+  const { nights } = useAllNights();
+  const [found] = useState(() => {
+    const session = nights.find((n) => n.day === day)?.sessions.find((x) => x.drinks.some((d) => d.id === id));
+    const drink = session?.drinks.find((d) => d.id === id);
+    return session && drink ? { session, drink } : null;
+  });
+  if (!found) return null;
+  if (found.drink.syncStatus === 'rejected') return <FixDrinkSheet startedAt={found.session.startedAt} drink={found.drink} />;
+  return <EditDrinkSheet session={found.session} drink={found.drink} />;
 }
 
 export function EveningDetailScreen() {
@@ -454,6 +497,12 @@ export function EveningDetailScreen() {
   const currency = useSettingsStore((st) => st.priceCurrency);
   const night = nights.find((n) => n.day === id);
   const hangs = useNightHangs(id ?? '');
+  const gone = !night;
+  useFocusEffect(
+    useCallback(() => {
+      if (gone) nvBack(router);
+    }, [gone, router]),
+  );
   if (!night) {
     return (
       <Screen header={<BackHeader />}>
@@ -475,7 +524,7 @@ export function EveningDetailScreen() {
       footer={
         <View style={[s.row, { gap: 10 }]}>
           {hangs ? null : <Button label={copy.postToVycep} icon="megaphone" flex onPress={share} />}
-          <Button label={copy.edit} icon="pencil" kind="raised" flex={!!hangs} style={{ paddingHorizontal: 18 }} onPress={() => router.push({ pathname: '/nv/dopsat', params: { day: night.day } })} />
+          <Button testID="evening-add-beer" label={copy.addToNight} icon="plus" kind="raised" flex={!!hangs} style={{ paddingHorizontal: 18 }} onPress={() => router.push({ pathname: '/nv/dopsat', params: { day: night.day } })} />
         </View>
       }
     >

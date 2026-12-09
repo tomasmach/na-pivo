@@ -44,7 +44,6 @@ jest.mock('@/newlook/screens/stamgast/PubVerdict', () => ({ PubVerdictSection: (
 jest.mock('@/myBeers/drinkEdits', () => ({ fixSessionDrink: jest.fn(() => true), deleteSessionDrink: jest.fn(() => true), renameSessionDrinks: jest.fn() }));
 jest.mock('@/newlook/screens/stamgast/placeStore', () => ({
   useCountPlace: () => null,
-  useBackfillPick: () => null,
 }));
 jest.mock('@/data/statsClient', () => ({ fetchMyStats: jest.fn(async () => null) }));
 jest.mock('@/data/uxTelemetry', () => ({ trackUiInteraction: jest.fn() }));

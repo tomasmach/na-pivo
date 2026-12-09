@@ -1,10 +1,13 @@
 import { enqueueDelete, flushDeleteDrinksQueue } from '@/data/deleteDrinksQueue';
-import { enqueueDrink, flushDrinksQueue, removeQueuedDrink, updateQueuedDrinkBeerName } from '@/data/drinksQueue';
+import { enqueueDrink, flushDrinksQueue, removeQueuedDrink, updateQueuedDrinkBeerName, updateQueuedDrinkPlaceTime } from '@/data/drinksQueue';
 import { buildHistoricalDrinkEntry } from '@/data/drinksHistorySync';
+import { geohash8 } from '@/data/geohash';
+import type { Pub } from '@/data/pubs';
 import { enqueueDrinkUpdate, removeQueuedDrinkUpdate } from '@/data/updateDrinksQueue';
 import { deleteVisitByClientId, syncVisit } from '@/data/visitsSync';
+import { isContextPubKey } from '@/drinks/drinkTypes';
 import { useAccountStore } from '@/stores/accountStore';
-import { findSessionByStart, rejectedFieldOf, useTallyStore, type DrinkFix, type TallyDrink } from '@/stores/tallyStore';
+import { findSessionByStart, rejectedFieldOf, useTallyStore, type DrinkFix, type TallyDrink, type TallyPub } from '@/stores/tallyStore';
 
 function syncSession(startedAt: string): void {
   const { current, history } = useTallyStore.getState();
@@ -62,6 +65,39 @@ export function fixSessionDrink(startedAt: string, drink: TallyDrink, fix: Drink
   }
   void enqueueDrink(entry).then((delivered) => {
     if (delivered) useTallyStore.getState().markDrinkSynced(drink.id);
+  });
+  return true;
+}
+
+/** Moves one logged drink to another pub and/or time; offline the change waits in the queue. */
+export function moveSessionDrink(startedAt: string, drinkId: string, change: { at: string; pub?: Pub }): boolean {
+  const { current, history } = useTallyStore.getState();
+  const session = findSessionByStart(current, history, startedAt);
+  if (!session) return false;
+  const { pub, at } = change;
+  const externalId = pub && pub.id && !pub.id.startsWith('tally:') ? pub.id : null;
+  const place: TallyPub = pub
+    ? { pubKey: geohash8(pub.lat, pub.lng), pubName: pub.name, pubCity: pub.city, ...(externalId ? { pubExternalId: externalId } : {}) }
+    : session;
+  const moved = useTallyStore.getState().moveDrinkInSession(startedAt, drinkId, place, at);
+  if (!moved) return false;
+
+  const now = new Date().toISOString();
+  if (moved.fromClientId !== moved.to.clientId) {
+    if (moved.from && moved.from.drinks.length > 0) syncVisit(moved.from, now);
+    else if (!isContextPubKey(session.pubKey)) deleteVisitByClientId(moved.fromClientId);
+  }
+  syncVisit(moved.to, now);
+
+  const wirePub = pub ? { name: pub.name, lat: pub.lat, lng: pub.lng, city: pub.city, externalId } : undefined;
+  void updateQueuedDrinkPlaceTime(drinkId, { drankAt: at, pub: wirePub }).then((state) => {
+    if (state === 'queued') return;
+    const city = wirePub?.city?.trim();
+    void enqueueDrinkUpdate({
+      client_id: drinkId,
+      drank_at: at,
+      ...(wirePub ? { name: wirePub.name, lat: wirePub.lat, lng: wirePub.lng, external_id: wirePub.externalId, ...(city ? { city } : {}) } : {}),
+    });
   });
   return true;
 }

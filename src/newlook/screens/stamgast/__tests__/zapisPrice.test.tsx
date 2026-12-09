@@ -39,7 +39,6 @@ const mockPlace = { kind: 'pub', pub: { id: 'osm:1', name: 'U Zlatého tygra', l
 jest.mock('@/newlook/screens/stamgast/placeStore', () => ({
   OUTSIDE_ICON: { private: 'house', outdoors: 'tree-pine', other: 'map-pin' },
   useCountPlace: () => mockPlace,
-  useBackfillPick: () => null,
   useNvPlaceStore: Object.assign(() => null, { getState: () => ({}) }),
 }));
 let mockMenu: { name: string; volumeMl?: number; priceCzk?: number }[] = [];

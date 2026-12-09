@@ -39,7 +39,6 @@ const mockPlace = { kind: 'outside', context: 'private' };
 jest.mock('@/newlook/screens/stamgast/placeStore', () => ({
   OUTSIDE_ICON: { private: 'house', outdoors: 'tree-pine', other: 'map-pin' },
   useCountPlace: () => mockPlace,
-  useBackfillPick: () => null,
   useNvPlaceStore: Object.assign(() => null, { getState: () => ({}) }),
 }));
 jest.mock('@/newlook/screens/stamgast/pubMenu', () => ({

@@ -35,7 +35,7 @@ jest.mock('@/myBeers/drinkEdits', () => ({ fixSessionDrink: jest.fn(() => true),
 jest.mock('@/counter/countDrink', () => ({ ...jest.requireActual('@/counter/countDrink'), countDrink: jest.fn() }));
 jest.mock('@/newlook/screens/stamgast/placeStore', () => ({
   useCountPlace: () => null,
-  useBackfillPick: Object.assign(() => null, { getState: () => ({ set: () => {} }) }),
+  useNvPlaceStore: (select: (st: { candidates: never[] }) => unknown) => select({ candidates: [] }),
 }));
 jest.mock('@/data/uxTelemetry', () => ({ trackUiInteraction: jest.fn() }));
 
@@ -79,7 +79,9 @@ async function backfill(typed?: string): Promise<number | undefined> {
   const renderer = await render(DopsatSheet);
   const price = byTestId(renderer, 'backfill-price-0');
   if (typed !== undefined) await act(async () => price.props.onChangeText(typed));
-  const save = renderer.root.find((n: any) => n.props.label === t.nv.stamgast.backfillSave && typeof n.props.onPress === 'function');
+  const noPub = renderer.root.find((n: any) => n.props.title === t.nv.stamgast.noPub && typeof n.props.onPress === 'function');
+  await act(async () => noPub.props.onPress());
+  const save = byTestId(renderer, 'backfill-save');
   expect(save.props.disabled).toBe(false);
   await act(async () => save.props.onPress());
   return countDrink.mock.calls[0]?.[1].priceCzk;

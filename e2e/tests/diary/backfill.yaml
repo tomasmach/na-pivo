@@ -1,0 +1,90 @@
+appId: ${MAESTRO_APP_ID}
+name: Backfilled and moved beers keep the running evening and sync once
+tags: [full, diary]
+---
+- runFlow: flows/start.flow
+- runFlow: flows/menu-beer.flow
+- runScript:
+    file: backfill.js
+    env: { STAGE: live }
+# Same night, another pub found by name: the running evening must stay open.
+- tapOn: Deník
+- tapOn: Dopsat
+- extendedWaitUntil:
+    visible: { id: backfill-save }
+    timeout: 10000
+- tapOn: { id: backfill-where }
+- tapOn: { id: backfill-pub-search }
+- inputText: Druhá
+- extendedWaitUntil:
+    visible: E2E Druhá hospoda
+    timeout: 15000
+- tapOn: E2E Druhá hospoda
+- tapOn: { id: backfill-name-0 }
+- eraseText
+- inputText: E2E Dopsaný
+- hideKeyboard
+- evalScript: ${output.local.screenshot('backfill-other-pub-tonight')}
+- tapOn: { id: backfill-save }
+- assertNotVisible: { id: backfill-save }
+- runFlow: ../../maestro/counter.yaml
+- tapOn: { id: counter-primary }
+- tapOn: 'E2E Ležák, 41\sKč'
+- tapOn: { id: drink-save }
+- runFlow:
+    when:
+      visible: 'Další pivo .*\?'
+    commands:
+      - tapOn: { id: app-dialog-primary }
+- assertNotVisible: { id: drink-save }
+- runScript:
+    file: backfill.js
+    env: { STAGE: tonight }
+# Yesterday at a third pub, offline.
+- evalScript: ${output.local.offline()}
+- tapOn: Deník
+- tapOn: Dopsat
+- extendedWaitUntil:
+    visible: { id: backfill-save }
+    timeout: 10000
+- tapOn: Včera
+- tapOn: { id: backfill-where }
+- tapOn: { id: backfill-pub-search }
+- inputText: Třetí
+- extendedWaitUntil:
+    visible: E2E Třetí hospoda
+    timeout: 15000
+- tapOn: E2E Třetí hospoda
+- tapOn: { id: backfill-name-0 }
+- eraseText
+- inputText: E2E Včerejší
+- hideKeyboard
+- evalScript: ${output.local.screenshot('backfill-yesterday-other-pub')}
+- tapOn: { id: backfill-save }
+- assertNotVisible: { id: backfill-save }
+# Move tonight's backfilled beer to the third pub, half an hour earlier, still offline.
+- runFlow: flows/latest-evening.flow
+- tapOn: E2E Dopsaný
+- tapOn: Upravit
+- tapOn: { id: drink-edit-where }
+- tapOn: E2E Třetí hospoda
+- tapOn: { id: drink-edit-when }
+- tapOn: { id: drink-edit-time-earlier }
+- tapOn: { id: drink-edit-time-earlier }
+- evalScript: ${output.local.screenshot('edit-drink-pub-time')}
+- tapOn: { id: drink-edit-save }
+- assertVisible: 'E2E Třetí hospoda · .*'
+- runFlow: ../../maestro/restart.yaml
+- runFlow: flows/latest-evening.flow
+- assertVisible: 'E2E Dopsaný'
+- assertVisible: 'E2E Třetí hospoda · .*'
+- evalScript: ${output.local.online()}
+- runFlow: ../../maestro/foreground.yaml
+- runScript:
+    file: backfill.js
+    env: { STAGE: synced }
+- runFlow: ../../maestro/restart.yaml
+- runFlow: ../../maestro/foreground.yaml
+- runScript:
+    file: backfill.js
+    env: { STAGE: persisted }
