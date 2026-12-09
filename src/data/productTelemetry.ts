@@ -51,6 +51,7 @@ export const PRODUCT_SCREEN_NAMES = [
   'plan_detail',
   'new_invite',
   'tour',
+  'party_leaderboard',
 ] as const;
 
 export type ProductScreenName = (typeof PRODUCT_SCREEN_NAMES)[number];
@@ -112,6 +113,7 @@ const EXACT_SCREENS: Readonly<Record<string, ProductScreenName>> = {
   '/nv/sprava-party': 'party_settings',
   '/nv/odznaky': 'badges',
   '/nv/zebricky': 'leaderboards',
+  '/nv/zebricek-party': 'party_leaderboard',
   '/nv/pozvanka-do-party': 'invite',
   '/nv/fotopivar': 'photo_contest',
   '/nv/pivo-u-nekoho': 'community_events',
