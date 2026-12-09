@@ -74,17 +74,15 @@ tags: [full, diary]
 - evalScript: ${output.local.screenshot('edit-drink-pub-time')}
 - tapOn: { id: drink-edit-save }
 - assertVisible: 'E2E Třetí hospoda · .*'
-- runFlow: ../../maestro/restart.yaml
-- runFlow: flows/latest-evening.flow
-- assertVisible: 'E2E Dopsaný'
-- assertVisible: 'E2E Třetí hospoda · .*'
 - evalScript: ${output.local.online()}
 - runFlow: ../../maestro/foreground.yaml
 - runScript:
     file: backfill.js
     env: { STAGE: synced }
 - runFlow: ../../maestro/restart.yaml
-- runFlow: ../../maestro/foreground.yaml
+- runFlow: flows/latest-evening.flow
+- assertVisible: 'E2E Dopsaný'
+- assertVisible: 'E2E Třetí hospoda · .*'
 - runScript:
     file: backfill.js
     env: { STAGE: persisted }

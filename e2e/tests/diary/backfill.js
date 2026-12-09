@@ -29,8 +29,10 @@ function verify() {
   }
   check(state.drinks.length === 4, 'Expected four beers without duplicates.');
   var yesterday = named(state, 'E2E Včerejší');
-  var age = Date.now() - (yesterday[0] ? at(yesterday[0]) : 0);
-  check(yesterday.length === 1 && yesterday[0].name === 'E2E Třetí hospoda' && age > 20 * HOUR && age < 48 * HOUR, 'The offline backfill lands yesterday at the third pub.');
+  check(yesterday.length === 1, 'The offline backfill is stored exactly once.');
+  check(yesterday[0].name === 'E2E Třetí hospoda', 'The offline backfill keeps the pub found by name.');
+  var age = Date.now() - at(yesterday[0]);
+  check(age > 8 * HOUR && age < 34 * HOUR, 'The offline backfill lands on the previous drinking day.');
   check(backfilled[0].client_id === output.backfill.tonight.client_id, 'Moving keeps the drink identity.');
   check(backfilled[0].name === 'E2E Třetí hospoda', 'The moved beer belongs to the new pub.');
   check(at(backfilled[0]) === at(output.backfill.tonight) - HOUR / 2, 'The moved beer is half an hour earlier.');
