@@ -21,6 +21,7 @@ from pubs.models import (
     PubBeerBrand,
     PubBeerProduct,
     PubCommunityData,
+    XpEvent,
 )
 
 
@@ -609,3 +610,121 @@ def test_suspect_row_does_not_keep_old_index_active_after_patch(client):
     pub_product = PubBeerProduct.objects.get(cache_key="u2fkbn1z", product_key="pilsner-urquell")
     assert pub_brand.active is False
     assert pub_product.active is False
+
+
+def _patch_time(client, token, drink: DrinkLog, drank_at) -> DrinkLog:
+    response = client.patch(
+        f"/v1/drinks/{drink.client_id}",
+        data={"drank_at": drank_at.isoformat()},
+        format="json",
+        **_auth(token),
+    )
+    assert response.status_code == status.HTTP_200_OK, response.content
+    assert response.json() == {"updated": True}
+    drink.refresh_from_db()
+    return drink
+
+
+@pytest.mark.django_db
+def test_moving_a_drink_into_a_full_day_flags_it_but_never_counts_it_twice(client):
+    token, account = _register(client)
+    start = _finished_drinking_day_start()
+    for index in range(19):
+        _drink(account, start + timedelta(minutes=30 * index))
+    twentieth = _drink(account, start - timedelta(days=1))
+    twenty_first = _drink(account, start - timedelta(days=1, hours=-1))
+
+    _patch_time(client, token, twentieth, start + timedelta(minutes=30 * 19))
+    assert (twentieth.is_suspect, twentieth.suspect_reason) == (False, "")
+    _patch_time(client, token, twentieth, start + timedelta(minutes=30 * 19 + 5))
+    assert (twentieth.is_suspect, twentieth.suspect_reason) == (False, "")
+
+    _patch_time(client, token, twenty_first, start + timedelta(minutes=30 * 20))
+    assert (twenty_first.is_suspect, twenty_first.suspect_reason) == (True, "daily_cap")
+
+
+@pytest.mark.django_db
+def test_moving_a_drink_inside_a_burst_does_not_count_it_against_itself(client):
+    token, account = _register(client)
+    base = _finished_drinking_day_start()
+    for index in range(7):
+        _drink(account, base + timedelta(seconds=index))
+    eighth = _drink(account, base + timedelta(seconds=7))
+    ninth = _drink(account, base - timedelta(hours=2))
+
+    _patch_time(client, token, eighth, base + timedelta(seconds=8))
+    assert (eighth.is_suspect, eighth.suspect_reason) == (False, "")
+
+    _patch_time(client, token, ninth, base + timedelta(seconds=9))
+    assert (ninth.is_suspect, ninth.suspect_reason) == (True, "burst")
+
+
+@pytest.mark.django_db
+def test_late_edit_of_an_on_time_drink_is_not_backdated(client):
+    token, account = _register(client)
+    logged_at = timezone.now() - timedelta(days=90)
+    drink = _drink(account, logged_at - timedelta(hours=1))
+    DrinkLog.objects.filter(pk=drink.pk).update(created_at=logged_at)
+
+    _patch_time(client, token, drink, logged_at - timedelta(hours=3))
+    assert (drink.is_suspect, drink.suspect_reason) == (False, "")
+
+    _patch_time(client, token, drink, logged_at - timedelta(days=61))
+    assert (drink.is_suspect, drink.suspect_reason) == (True, "backdated")
+
+
+@pytest.mark.django_db
+def test_moving_a_drink_into_a_hard_capped_day_keeps_it_private_and_unlinked(client):
+    token, account = _register(client)
+    start = _finished_drinking_day_start()
+    for index in range(40):
+        _drink(account, start + timedelta(minutes=20 * index))
+    evening = PartyEvening.objects.create(
+        host=account,
+        client_id=uuid.uuid4(),
+        join_code="PRAH24",
+        pub_name="U Zlatého tygra",
+        pub_city="Praha",
+        started_at=start - timedelta(hours=3),
+    )
+    PartyEveningMember.objects.create(evening=evening, account=account)
+    client_id = uuid.uuid4()
+    logged = client.post(
+        "/v1/drinks",
+        data=_payload(drank_at=start - timedelta(hours=2), client_id=client_id, party_code="PRAH24"),
+        format="json",
+        **_auth(token),
+    )
+    assert logged.status_code == status.HTTP_201_CREATED
+    drink = DrinkLog.objects.get(client_id=client_id)
+    assert drink.party_evening_id == evening.pk
+    assert drink.xp_awarded > 0
+    xp_awarded = drink.xp_awarded
+    pivar_xp = AccountUsageStats.objects.get(account=account).pivar_xp
+    xp_events = XpEvent.objects.filter(account=account).count()
+
+    _patch_time(client, token, drink, start + timedelta(minutes=20 * 40))
+
+    assert (drink.is_suspect, drink.suspect_reason) == (True, "daily_hard_cap")
+    assert drink.party_evening_id is None
+    assert drink.xp_awarded == xp_awarded
+    assert AccountUsageStats.objects.get(account=account).pivar_xp == pivar_xp
+    assert XpEvent.objects.filter(account=account).count() == xp_events
+
+
+@pytest.mark.django_db
+def test_moving_a_drink_never_clears_a_flag_or_rewrites_a_manual_one(client):
+    token, account = _register(client)
+    start = _finished_drinking_day_start()
+    for index in range(40):
+        _drink(account, start + timedelta(minutes=20 * index))
+    manual = _drink(account, start - timedelta(days=1), is_suspect=True, suspect_reason="manual")
+    burst = _drink(
+        account, start - timedelta(days=1, hours=1), is_suspect=True, suspect_reason="burst"
+    )
+
+    _patch_time(client, token, manual, start + timedelta(minutes=20 * 40))
+    assert (manual.is_suspect, manual.suspect_reason) == (True, "manual")
+
+    _patch_time(client, token, burst, start - timedelta(days=1, hours=3))
+    assert (burst.is_suspect, burst.suspect_reason) == (True, "burst")

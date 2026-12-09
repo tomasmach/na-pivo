@@ -44,21 +44,32 @@ def evaluate_drink_flags(
     drank_at: datetime,
     now: datetime,
     drink_type: str,
+    *,
+    exclude_pk: int | None = None,
+    logged_at: datetime | None = None,
 ) -> DrinkFlagResult:
-    """Evaluate one new drink without removing it from the private diary."""
+    """Evaluate one drink without removing it from the private diary.
+
+    A logged drink moved to another time passes its own pk and its
+    ``created_at`` as ``logged_at``, so it is not counted against itself and
+    "backdated" is measured from when it was logged, not from the edit.
+    """
 
     if drank_at > now + timedelta(minutes=settings.DRINK_FUTURE_GRACE_MINUTES):
         drank_at = now
 
     is_suspect = False
     suspect_reason = ""
-    if drank_at < now - timedelta(days=settings.DRINK_BACKDATE_FLAG_DAYS):
+    backdate_reference = logged_at if logged_at is not None else now
+    if drank_at < backdate_reference - timedelta(days=settings.DRINK_BACKDATE_FLAG_DAYS):
         is_suspect = True
         suspect_reason = "backdated"
 
+    other_rows = DrinkLog.objects.filter(account=account)
+    if exclude_pk is not None:
+        other_rows = other_rows.exclude(pk=exclude_pk)
     day_start, day_end = drinking_day_bounds(drank_at)
-    daily_rows = DrinkLog.objects.filter(
-        account=account,
+    daily_rows = other_rows.filter(
         drank_at__gte=day_start,
         drank_at__lt=day_end,
     )
@@ -76,8 +87,7 @@ def evaluate_drink_flags(
 
         window = timedelta(minutes=settings.DRINK_BURST_WINDOW_MINUTES)
         existing = list(
-            DrinkLog.objects.filter(
-                account=account,
+            other_rows.filter(
                 drink_type=DrinkLog.DrinkType.BEER,
                 drank_at__gt=drank_at - window,
                 drank_at__lt=drank_at + window,
