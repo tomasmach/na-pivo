@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { nvBack } from '@/newlook/navigation';
@@ -29,7 +29,7 @@ import { beerTally, canFixRejectedField, dateOfDay, dayKeyOf, hourlyTempo, minut
 import { durationLabel, nightDayLabel, priceInputOf, servingLine } from './stamgastFormat';
 import { NO_VALUE } from '../../format';
 import { useCountPlace } from './placeStore';
-import { backfillDays, clamp, clockLabel, dayBounds, DayChips, dayChipLabel, floorToStep, PickerRow, pubFromSession, PubSearch, sameClockOn, stepWithin, TimeStepper, usePlaceSuggestions, type PlaceSuggestion } from './WhenWhere';
+import { clamp, clockLabel, dayBounds, DayChips, dayChipLabel, floorToStep, PickerRow, pubFromSession, PubSearch, sameClockOn, stepWithin, TimeStepper, usePlaceSuggestions, type PlaceSuggestion } from './WhenWhere';
 import { useNvParams, useNvRouter } from '../../duo/details';
 
 function Counter({ value, onChange }: { value: number; onChange: (n: number) => void }) {
@@ -98,7 +98,7 @@ export function DopsatSheet() {
   const { sessions, nights } = useAllNights();
   const live = useCountPlace();
   const currency = useSettingsStore((st) => st.priceCurrency);
-  const [day, setDay] = useState(() => (dayParam && backfillDays(today).includes(dayParam) ? dayParam : today));
+  const [day, setDay] = useState(() => (dayParam && /^\d{4}-\d{2}-\d{2}$/.test(dayParam) && dayParam <= today ? dayParam : today));
   const night = nights.find((n) => n.day === day);
   const [fromMs, setFromMs] = useState(() => defaultFrom(day, today, now, night));
   const [toMs, setToMs] = useState<number | null>(null);
@@ -497,10 +497,14 @@ export function EveningDetailScreen() {
   const currency = useSettingsStore((st) => st.priceCurrency);
   const night = nights.find((n) => n.day === id);
   const hangs = useNightHangs(id ?? '');
+  const shown = useRef(false);
   const gone = !night;
+  useEffect(() => {
+    if (night) shown.current = true;
+  }, [night]);
   useFocusEffect(
     useCallback(() => {
-      if (gone) nvBack(router);
+      if (gone && shown.current) nvBack(router);
     }, [gone, router]),
   );
   if (!night) {
