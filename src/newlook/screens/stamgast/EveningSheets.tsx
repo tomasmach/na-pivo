@@ -111,10 +111,9 @@ export function DopsatSheet() {
   const sitsAt = (candidate: CountPlace | null, onDay: string) =>
     onDay === today && candidate?.kind === 'pub' && (placeKey(candidate) === running || (live?.kind === 'pub' && placeKey(candidate) === placeKey(live)));
   const [place, setPlace] = useState<CountPlace | null>(() => initialPlace(night, live, day === today));
-  const [fromMs, setFromMs] = useState(() => defaultFrom(day, today, now, night, sitsAt(place, day)));
+  const [fromMs, setFromMs] = useState<number | null>(null);
   const [toMs, setToMs] = useState<number | null>(null);
   const [editing, setEditing] = useState<'from' | 'to'>('from');
-  const [timeTouched, setTimeTouched] = useState(false);
   const [placeTouched, setPlaceTouched] = useState(false);
   const [open, setOpen] = useState<Open>(() => (place ? 'when' : 'where'));
   const [scope, setScope] = useState<'me' | 'parta'>('me');
@@ -130,7 +129,11 @@ export function DopsatSheet() {
   const total = rows.reduce((a, r) => a + (r.name.trim() ? r.n : 0), 0);
   const { start, end } = dayBounds(day);
   const latest = Math.min(end, now);
-  const from = clamp(fromMs, start, latest);
+  const here = sitsAt(place, day);
+  const from =
+    fromMs !== null
+      ? clamp(fromMs, start, latest)
+      : clamp(floorToStep(defaultFrom(day, today, now, night, here) - (here ? Math.max(0, total - 1) * SPACING_MS : 0)), start, latest);
   const to = toMs === null || total < 2 ? null : clamp(toMs, from, latest);
   const editingTo = editing === 'to' && total > 1;
 
@@ -149,14 +152,13 @@ export function DopsatSheet() {
     const nextPlace = placeTouched ? place : initialPlace(nextNight, live, next === today);
     setDay(next);
     setPlace(nextPlace);
-    setFromMs(timeTouched ? sameClockOn(next, from) : defaultFrom(next, today, now, nextNight, sitsAt(nextPlace, next)));
+    if (fromMs !== null) setFromMs(sameClockOn(next, from));
     setToMs(null);
     setEditing('from');
   };
   const pickPlace = (next: CountPlace) => {
     setPlace(next);
     setPlaceTouched(true);
-    if (!timeTouched) setFromMs(defaultFrom(day, today, now, night, sitsAt(next, day)));
     setOpen('when');
   };
   const pickEditing = (k: 'from' | 'to') => {
@@ -164,9 +166,8 @@ export function DopsatSheet() {
     setEditing(k);
   };
   const stepTime = (dir: 1 | -1) => {
-    setTimeTouched(true);
     if (editingTo) setToMs((prev) => stepWithin(prev ?? from, dir, from, latest));
-    else setFromMs((prev) => stepWithin(prev, dir, start, latest));
+    else setFromMs((prev) => stepWithin(prev ?? from, dir, start, latest));
   };
 
   const save = () => {

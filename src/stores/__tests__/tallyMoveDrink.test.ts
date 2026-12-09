@@ -65,7 +65,7 @@ it('joins an evening that already exists at that pub and day, and drops the empt
   const state = useTallyStore.getState();
   expect(state.history.map((s) => s.clientId)).toEqual(['lokal']);
   expect(state.history[0].startedAt).toBe(at(8, 20));
-  expect(state.history[0].drinks.map((d) => d.id)).toEqual(['c', 'a']);
+  expect(state.history[0].drinks.map((d) => d.id)).toEqual(['a', 'c']);
   expect(moved).toMatchObject({ from: null, fromClientId: 'tygr', to: { clientId: 'lokal' } });
 });
 
@@ -78,7 +78,7 @@ it('a drink moved to the live pub and night joins the live evening', () => {
 
   const state = useTallyStore.getState();
   expect(state.current?.clientId).toBe('live');
-  expect(state.current?.drinks.map((d) => d.id)).toEqual(['b', 'a']);
+  expect(state.current?.drinks.map((d) => d.id)).toEqual(['a', 'b']);
   expect(state.current?.startedAt).toBe(at(9, 19));
   expect(state.history[0].drinks.map((d) => d.id)).toEqual(['x']);
 });

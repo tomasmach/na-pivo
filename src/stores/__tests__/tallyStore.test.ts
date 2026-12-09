@@ -18,7 +18,6 @@ import {
   onTallySessionClosed,
   drinkingDayKey,
   shouldStartNewSession,
-  isPastEveningBackdate,
   sessionCount,
   sessionTotalCzk,
   sessionBeerCounts,
@@ -102,24 +101,6 @@ describe('addDrink', () => {
     useTallyStore.getState().addDrink(PUB_A, beer());
     useTallyStore.getState().addDrink({ ...PUB_A, pubName: 'U Zlatého Tygra (přejmenováno)' }, beer());
     expect(useTallyStore.getState().current?.pubName).toBe('U Zlatého Tygra (přejmenováno)');
-  });
-});
-
-describe('isPastEveningBackdate (backdate routing)', () => {
-  it('is false for a same-drinking-day backdate ("před hodinou")', () => {
-    const now = new Date('2026-06-13T21:00:00');
-    expect(isPastEveningBackdate('2026-06-13T20:00:00', now)).toBe(false);
-  });
-
-  it('keeps a post-midnight backdate on the same drinking day (before 04:00 cutoff)', () => {
-    const now = new Date('2026-06-13T02:30:00');
-    // 01:00 and 02:30 both belong to the 06-12 drinking day (04:00 cutoff).
-    expect(isPastEveningBackdate('2026-06-13T01:00:00', now)).toBe(false);
-  });
-
-  it('is true for a backdate that lands on an earlier drinking day (yesterday)', () => {
-    const now = new Date('2026-06-13T21:00:00');
-    expect(isPastEveningBackdate('2026-06-12T20:00:00', now)).toBe(true);
   });
 });
 

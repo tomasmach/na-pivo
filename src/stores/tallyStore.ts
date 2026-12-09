@@ -278,19 +278,6 @@ export function shouldStartNewSession(
   return drinkingDayKey(new Date(session.startedAt)) !== drinkingDayKey(at);
 }
 
-/**
- * Routing predicate for a backdated drink: true when its timestamp belongs to an
- * EARLIER drinking day than `now` — a genuinely past evening that must be filed
- * into history (via addBackdatedDrink) rather than started or appended as the
- * live session. Same-drinking-day backdates ("před hodinou") route through the
- * normal addDrink path. Independent of whether a `current` session exists — a
- * backdate to yesterday with no live session must still NOT become `current`.
- * Pure + exported for unit tests.
- */
-export function isPastEveningBackdate(at: string, now: Date = new Date()): boolean {
-  return drinkingDayKey(new Date(at)) !== drinkingDayKey(now);
-}
-
 /** Order evenings newest-first by start time. Backdated drinks can insert an
  *  older evening into history, so the newest-first invariant must be re-sorted
  *  rather than assumed from front-insertion. */
@@ -717,7 +704,9 @@ export const useTallyStore = create<TallyState>()(
           let to: TallySession;
           const match = current && current.drinks.length > 0 && fits(current) ? current : history.find(fits);
           if (match) {
-            to = withMoved(match, [...match.drinks, moved]);
+            const after = match.drinks.findIndex((drink) => Date.parse(drink.at) > Date.parse(at));
+            const drinks = after < 0 ? [...match.drinks, moved] : [...match.drinks.slice(0, after), moved, ...match.drinks.slice(after)];
+            to = withMoved(match, drinks);
             if (match === current) current = to;
             else history = history.map((session) => (session === match ? to : session));
           } else {
@@ -949,16 +938,6 @@ export function allSessionsNewestFirst(
 ): TallySession[] {
   if (current && current.drinks.length > 0) return [current, ...history];
   return history;
-}
-
-/** Find an evening by its `startedAt` (the stable per-session identity used for
- *  routing to a detail screen). Searches the live session first, then history. */
-export function findSessionByStart(
-  current: TallySession | null,
-  history: TallySession[],
-  startedAt: string,
-): TallySession | null {
-  return allSessionsNewestFirst(current, history).find((s) => s.startedAt === startedAt) ?? null;
 }
 
 /** Epoch-ms of the session's last activity: the latest counted beer, falling

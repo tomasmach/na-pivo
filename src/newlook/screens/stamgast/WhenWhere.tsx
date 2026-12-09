@@ -96,7 +96,7 @@ export function DayChips({ day, today, onChange }: { day: string; today: string;
           onLayout={(e) => {
             if (d !== day || placed.current) return;
             placed.current = true;
-            scroller.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - 48), animated: false });
+            if (days.indexOf(d) > 1) scroller.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - 48), animated: false });
           }}
         >
           <Chip plain label={dayChipLabel(d, today)} active={d === day} onPress={() => onChange(d)} />
@@ -120,6 +120,7 @@ export function TimeStepper({ value, min, max, onStep, testID }: { value: number
   };
   const hold = (dir: 1 | -1) => {
     stop();
+    onStep(dir);
     repeat.current = setInterval(() => onStep(dir), REPEAT_MS);
   };
   useEffect(() => stop, []);
@@ -205,6 +206,7 @@ export function PubSearch({
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState<{ query: string; pubs: PubSearchResult[]; failed: boolean } | null>(null);
   const [resolving, setResolving] = useState<string | null>(null);
+  const pickRun = useRef(0);
   const searching = query.trim().length >= 2;
   const settled = searching && search?.query === query;
   const results = searching ? (search?.pubs ?? []) : [];
@@ -224,10 +226,17 @@ export function PubSearch({
     };
   }, [searching, query]);
 
+  const pick = (place: CountPlace) => {
+    pickRun.current += 1;
+    setResolving(null);
+    onPick(place);
+  };
   const pickResult = (r: PubSearchResult) => {
     if (resolving) return;
+    const run = ++pickRun.current;
     setResolving(r.id);
     void resolvePubSearchResult(r).then((pub) => {
+      if (run !== pickRun.current) return;
       setResolving(null);
       if (!pub) {
         toast({ kind: 'error', title: copy.pubLoadFailed, icon: 'circle-alert' });
@@ -237,11 +246,16 @@ export function PubSearch({
       onPick({ kind: 'pub', pub });
     });
   };
+  const typeQuery = (next: string) => {
+    pickRun.current += 1;
+    setResolving(null);
+    setQuery(next);
+  };
 
   const check = <Icon name="check" size={18} color={C.yellow} />;
   return (
     <View style={{ gap: 4, paddingBottom: 6 }}>
-      <Input testID="backfill-pub-search" value={query} onChangeText={setQuery} placeholder={copy.pubSearch} icon="search" autoCorrect={false} returnKeyType="search" />
+      <Input testID="backfill-pub-search" value={query} onChangeText={typeQuery} placeholder={copy.pubSearch} icon="search" autoCorrect={false} returnKeyType="search" />
       {searching ? (
         <>
           {!settled && results.length === 0 ? (
@@ -257,7 +271,7 @@ export function PubSearch({
               title={r.name}
               sub={r.city || r.address || undefined}
               trailing={resolving === r.id ? <Spinner /> : null}
-              onPress={() => pickResult(r)}
+              onPress={settled ? () => pickResult(r) : undefined}
             />
           ))}
           {settled && search?.failed ? (
@@ -272,7 +286,7 @@ export function PubSearch({
               <T s={13} c={C.muted} style={{ paddingTop: 12, paddingBottom: noPub ? 0 : 12 }}>
                 {copy.pubSearchEmpty}
               </T>
-              {noPub ? <Row last height={52} title={copy.noPub} onPress={() => onPick({ kind: 'outside', context: 'other' })} /> : null}
+              {noPub ? <Row last height={52} title={copy.noPub} onPress={() => pick({ kind: 'outside', context: 'other' })} /> : null}
             </View>
           ) : null}
         </>
@@ -286,7 +300,7 @@ export function PubSearch({
               title={item.place.kind === 'pub' ? item.place.pub.name : copy.noPub}
               sub={item.sub}
               trailing={selected === item.key ? check : null}
-              onPress={() => onPick(item.place)}
+              onPress={() => pick(item.place)}
             />
           ))}
           {noPub ? (
@@ -295,7 +309,7 @@ export function PubSearch({
               height={52}
               title={copy.noPub}
               trailing={selected === placeKey({ kind: 'outside', context: 'other' }) ? check : null}
-              onPress={() => onPick({ kind: 'outside', context: 'other' })}
+              onPress={() => pick({ kind: 'outside', context: 'other' })}
             />
           ) : null}
         </>

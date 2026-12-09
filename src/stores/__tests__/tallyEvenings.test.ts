@@ -2,7 +2,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-import { allSessionsNewestFirst, findSessionByStart, tonightSittings, type TallySession } from '../tallyStore';
+import { allSessionsNewestFirst, tonightSittings, type TallySession } from '../tallyStore';
 
 function session(startedAt: string, drinkCount: number, over: Partial<TallySession> = {}): TallySession {
   return {
@@ -37,28 +37,6 @@ describe('allSessionsNewestFirst', () => {
     const current = session('2026-06-14T19:00:00.000Z', 0);
     const history = [session('2026-06-13T19:00:00.000Z', 2)];
     expect(allSessionsNewestFirst(current, history)).toEqual(history);
-  });
-});
-
-describe('findSessionByStart', () => {
-  const current = session('2026-06-14T19:00:00.000Z', 1);
-  const history = [
-    session('2026-06-13T19:00:00.000Z', 2),
-    session('2026-06-10T19:00:00.000Z', 3),
-  ];
-
-  it('finds a session in history by startedAt', () => {
-    const found = findSessionByStart(current, history, '2026-06-10T19:00:00.000Z');
-    expect(found?.drinks).toHaveLength(3);
-  });
-
-  it('finds the live current session', () => {
-    const found = findSessionByStart(current, history, '2026-06-14T19:00:00.000Z');
-    expect(found).toBe(current);
-  });
-
-  it('returns null when nothing matches', () => {
-    expect(findSessionByStart(current, history, 'nope')).toBeNull();
   });
 });
 
