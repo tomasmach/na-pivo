@@ -8,6 +8,7 @@ tags: [full, diary]
     file: backfill.js
     env: { STAGE: live }
 # Same night, another pub found by name: the running evening must stay open.
+- runFlow: flows/medal-toast-gone.flow
 - tapOn: Deník
 - tapOn: Dopsat
 - extendedWaitUntil:
@@ -27,20 +28,19 @@ tags: [full, diary]
 - evalScript: ${output.local.screenshot('backfill-other-pub-tonight')}
 - tapOn: { id: backfill-save }
 - assertNotVisible: { id: backfill-save }
-- runFlow: ../../maestro/counter.yaml
-- tapOn: { id: counter-primary }
-- tapOn: 'E2E Ležák, 41\sKč'
-- tapOn: { id: drink-save }
-- runFlow:
-    when:
-      visible: 'Další pivo .*\?'
-    commands:
-      - tapOn: { id: app-dialog-primary }
-- assertNotVisible: { id: drink-save }
+- runFlow: flows/medal-toast-gone.flow
+- tapOn: Počítat
+- extendedWaitUntil:
+    visible:
+      id: counter-place
+      text: E2E U Testera
+    timeout: 30000
+- runFlow: ../../maestro/repeat-beer.yaml
 - runScript:
     file: backfill.js
     env: { STAGE: tonight }
 # Yesterday at a third pub, offline.
+- runFlow: flows/medal-toast-gone.flow
 - evalScript: ${output.local.offline()}
 - tapOn: Deník
 - tapOn: Dopsat
