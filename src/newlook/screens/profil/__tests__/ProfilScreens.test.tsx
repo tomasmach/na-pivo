@@ -156,6 +156,7 @@ describe('ghost mode in Správa party', () => {
 describe('invite link in Správa party', () => {
   it('counts a shared invite and a copied link apart', async () => {
     const link = 'https://na-pivo.cz/p/Ab3xK9_pQ2sT';
+    (trackUiInteraction as jest.Mock).mockClear();
     (fetchFriendsDashboard as jest.Mock).mockResolvedValue({ friends: [], outgoingRequests: [], settings: { ghostMode: false } });
     (fetchFriendInviteCode as jest.Mock).mockResolvedValueOnce({ code: 'Ab3xK9_pQ2sT', url: '', webUrl: link, expiresAt: '' });
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
@@ -170,11 +171,13 @@ describe('invite link in Správa party', () => {
 
     await press(t.nv.profil.parta.share);
     expect(share).toHaveBeenCalledWith({ message: t.friends.shareMessage(link) });
-    expect(trackUiInteraction).toHaveBeenLastCalledWith('friend_invite_share', 'share');
 
     await press(t.nv.profil.parta.copyLink);
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith(link);
-    expect(trackUiInteraction).toHaveBeenLastCalledWith('friend_invite_copy', 'share');
+    expect((trackUiInteraction as jest.Mock).mock.calls).toEqual([
+      ['friend_invite_share', 'share'],
+      ['friend_invite_copy', 'share'],
+    ]);
     share.mockRestore();
   });
 });

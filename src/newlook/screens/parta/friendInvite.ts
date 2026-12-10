@@ -28,8 +28,10 @@ export function useSendFriendInvite() {
     if (!signedIn || needsNickname) return router.push('/nv/sprava-party');
     if (busy) return;
     setBusy(true);
+    const account = useAccountStore.getState().session?.accountId;
     const invite = await fetchFriendInviteCode();
     setBusy(false);
+    if (useAccountStore.getState().session?.accountId !== account) return;
     await shareFriendInvite(friendInviteLink(invite));
   };
   return { send, busy };
