@@ -39,19 +39,6 @@ def test_invite_landing_has_canonical_deep_link_and_social_metadata(client, sett
     assert "noindex" in response["X-Robots-Tag"]
 
 
-def test_invite_landing_puts_the_store_between_the_app_and_the_web_sign_in(client, db):
-    html = client.get("/p/Ab3xK9_pQ2sT").content.decode()
-    after = html.index('class="rs-invite__after"')
-    ticket = html[html.index('class="rs-ticket"'):after]
-
-    app = ticket.index('href="napivo://parta/pozvanka?code=Ab3xK9_pQ2sT"')
-    sign_in = ticket.index('href="/prihlaseni?next=/p/Ab3xK9_pQ2sT"')
-    assert app < ticket.index("ct=web-invite") < sign_in
-    assert app < ticket.index("utm_campaign%3Dinvite") < sign_in
-    assert "rs-stores--own" in ticket
-    assert "data-store" not in html[after:html.index("</div>", after)]
-
-
 def test_party_invite_landing_opens_the_prefilled_table_flow(client, settings, db):
     settings.PUBLIC_WEB_ORIGIN = "https://na-pivo.cz"
 

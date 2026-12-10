@@ -96,13 +96,18 @@ def test_shared_links_keep_working_and_english_lives_under_en(client, cs, en):
     assert f'href="{cs}" hreflang="cs"' in english.content.decode()
 
 
-def test_invite_opens_the_app_on_a_phone_and_offers_the_stores_on_a_computer(client):
+def test_invite_offers_the_store_between_opening_the_app_and_the_web_sign_in(client):
     html = client.get("/p/ABC123").content.decode()
+    after = html.index('class="rs-invite__after"')
+    ticket = html[html.index('class="rs-ticket"'):after]
 
-    assert re.search(r'class="[^"]*np-on-phone[^"]*" href="napivo://parta/pozvanka\?code=ABC123"', html)
-    desktop = html[html.index('class="np-on-desktop"'):]
-    desktop = desktop[: desktop.index("</div>")]
-    assert "apps.apple.com" in desktop and "play.google.com" in desktop
+    assert re.search(r'class="[^"]*np-on-phone[^"]*" href="napivo://parta/pozvanka\?code=ABC123"', ticket)
+    app = ticket.index('href="napivo://parta/pozvanka?code=ABC123"')
+    sign_in = ticket.index('href="/prihlaseni?next=/p/ABC123"')
+    assert app < ticket.index("ct=web-invite") < sign_in
+    assert app < ticket.index("utm_campaign%3Dinvite") < sign_in
+    assert "rs-stores--own" in ticket
+    assert "data-store" not in html[after : html.index("</div>", after)]
 
 
 def test_public_profile_names_the_mapper_level(client):
