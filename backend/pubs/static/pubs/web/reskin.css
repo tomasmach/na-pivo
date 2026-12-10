@@ -246,6 +246,9 @@ a.rs-tile:hover { background: var(--np-control); }
 .rs-ticket__cut::after { right: -10px; }
 .rs-ticket__actions { display: grid; gap: 10px; }
 .rs-ticket .rs-stores .np-btn { flex: 1; }
+@media (hover: none), (pointer: coarse) {
+  .rs-stores--own [data-other] { display: none; }
+}
 .rs-stops { width: 100%; }
 .rs-stops__list { display: grid; margin-bottom: 16px; }
 .rs-stop { display: flex; gap: 14px; padding: 16px 0; border-top: 1px solid var(--np-hairline); }

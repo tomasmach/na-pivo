@@ -866,8 +866,8 @@ msgstr "Three large beers clinking"
 msgid "Otevřít v appce"
 msgstr "Open in the app"
 
-msgid "Když se nic nestane, nainstaluj nebo aktualizuj Na pivo a klepni znovu."
-msgstr "If nothing happens, install or update Na pivo and tap again."
+msgid "Po instalaci nebo aktualizaci se sem vrať a klepni na Otevřít v appce."
+msgstr "After you install or update Na pivo, come back here and tap Open in the app."
 
 msgid "Přidej se k partě | Na pivo"
 msgstr "Join the crew | Na pivo"

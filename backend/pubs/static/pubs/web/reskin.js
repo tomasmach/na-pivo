@@ -4,7 +4,9 @@
 // The store matching the visitor's phone goes first; desktop defaults to iPhone.
 const android = /Android/i.test(navigator.userAgent);
 document.querySelectorAll('[data-stores]').forEach((group) => {
-  group.prepend(group.querySelector(android ? '[data-store="android"]' : '[data-store="ios"]'));
+  const own = group.querySelector(android ? '[data-store="android"]' : '[data-store="ios"]');
+  group.prepend(own);
+  group.querySelectorAll('[data-store]').forEach((store) => store.toggleAttribute('data-other', store !== own));
 });
 
 // "Plzen" finds Plzeň, "ceske" finds České Budějovice.

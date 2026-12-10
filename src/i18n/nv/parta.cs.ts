@@ -8,6 +8,7 @@ export const partaCs = {
   tabBadgeA11y: (n: number) => `Parta, ${n} ${czechPlural(n, { one: 'novinka', few: 'novinky', many: 'novinek' })}`,
   add: 'Přidat',
   addA11y: 'Přidat do party',
+  sendInvite: 'Poslat pozvánku',
   loading: 'Načítám…',
   loadFailed: 'Parta se nedotáhla.',
   retry: 'Zkusit znovu',
