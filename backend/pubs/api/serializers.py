@@ -636,6 +636,7 @@ _CLIENT_EVENT_INTERACTION_TARGETS = {
     "community_report",
     "friend_follow",
     "friend_invite_share",
+    "friend_invite_copy",
     "friend_request_send",
     "parta_activity_share",
     "parta_reaction_add",

@@ -116,6 +116,7 @@ export const UI_INTERACTION_TARGETS = [
   'community_cancel_event',
   'community_report',
   'friend_invite_share',
+  'friend_invite_copy',
   'friend_request_send',
   'parta_activity_share',
   'parta_reaction_add',
