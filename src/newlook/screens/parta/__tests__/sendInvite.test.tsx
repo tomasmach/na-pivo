@@ -87,7 +87,7 @@ afterEach(() => {
 
 describe('Poslat pozvánku on Parta', () => {
   it('opens the share sheet with the Správa party invite message in one tap and counts it as an invite share', async () => {
-    useAccountStore.setState({ session: { authenticated: true }, profile: { nickname: 'tomas' } } as never);
+    useAccountStore.setState({ session: { authenticated: true }, profile: { nickname: 'tomas', displayName: 'Tomáš' } } as never);
     await pressSendInvite();
     expect(Share.share).toHaveBeenCalledWith({ message: t.friends.shareMessage(LINK) });
     expect(trackUiInteraction).toHaveBeenCalledWith('friend_invite_share', 'share');
@@ -96,7 +96,7 @@ describe('Poslat pozvánku on Parta', () => {
 
   it.each([
     ['without an account', { session: null, profile: null }],
-    ['without a nickname', { session: { authenticated: true }, profile: { nickname: null } }],
+    ['without a nickname', { session: { authenticated: true }, profile: { nickname: null, displayName: '' } }],
   ])('sends someone %s to Správa party, which offers the missing step', async (_label, account) => {
     useAccountStore.setState(account as never);
     await pressSendInvite();
