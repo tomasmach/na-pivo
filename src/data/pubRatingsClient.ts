@@ -38,6 +38,9 @@ export interface WireRatingUpsert {
   verdict?: 'like' | 'dislike' | null;
   tag?: string | null;
   note?: string | null;
+  /** Released apps leave these out, so the server keeps what a newer app stored. */
+  stars?: number | null;
+  tags?: string[];
   /** ISO-8601 of the last local change — drives last-write-wins on the server. */
   updated_at: string;
 }
@@ -53,6 +56,9 @@ export interface WireRating {
   verdict: 'like' | 'dislike' | null;
   tag: string | null;
   note: string | null;
+  /** Missing from servers older than star ratings. */
+  stars?: number | null;
+  tags?: string[];
   updated_at: string;
 }
 

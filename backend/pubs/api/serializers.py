@@ -63,6 +63,8 @@ from pubs.mapper import maper_levels, maper_progress, maper_xp_rules
 from pubs.models import (
     BEER_CHECKIN_MAX_TAGS,
     BEER_CHECKIN_TAGS,
+    PUB_RATING_MAX_TAGS,
+    PUB_RATING_TAGS,
     Account,
     BeerCheckIn,
     BeerCheckInReaction,
@@ -104,6 +106,15 @@ from .ugc_consent import ugc_consent_snapshot
 
 # ---------------------------------------------------------------------------
 # Request serializers
+
+
+def normalize_pub_rating_tags(value: object) -> list[str]:
+    """Known pub tags in the order given, each once, at most PUB_RATING_MAX_TAGS."""
+
+    if not isinstance(value, list):
+        return []
+    tags = list(dict.fromkeys(tag for tag in value if isinstance(tag, str) and tag in PUB_RATING_TAGS))
+    return tags[:PUB_RATING_MAX_TAGS]
 
 
 def normalize_beer_checkin_tags(value: object) -> list[str]:
@@ -625,6 +636,7 @@ _CLIENT_EVENT_INTERACTION_TARGETS = {
     "community_report",
     "friend_follow",
     "friend_invite_share",
+    "friend_invite_copy",
     "friend_request_send",
     "parta_activity_share",
     "parta_reaction_add",
@@ -2679,12 +2691,17 @@ class DrinkRequestSerializer(PubInputSerializer):
         return attrs
 
 
-class DrinkUpdateSerializer(serializers.Serializer):
+DRINK_PUB_MOVE_FIELDS = ("name", "lat", "lng", "city", "external_id")
+
+
+class DrinkUpdateSerializer(_LatLngBoundsValidationMixin, serializers.Serializer):
     """Request body for PATCH /v1/drinks/<client_id>.
 
     The original released client only sends ``beer_name``. Newer clients may
-    also correct the private type, price, volume and serving without moving the
-    drink to another pub or timestamp.
+    also correct the private type, price, volume and serving, move the drink to
+    another time with ``drank_at``, and move a pub drink to another pub with
+    ``name``, ``lat`` and ``lng`` sent together (plus optional ``city`` and
+    ``external_id``, accepted exactly as POST accepts them).
     """
 
     beer_name = serializers.CharField(max_length=160, trim_whitespace=True, required=False)
@@ -2692,6 +2709,18 @@ class DrinkUpdateSerializer(serializers.Serializer):
     price_czk = serializers.IntegerField(min_value=1, max_value=1000, required=False, allow_null=True)
     volume_ml = PrivateVolumeField()
     serving_type = serializers.ChoiceField(choices=DrinkLog.ServingType.choices, required=False)
+    drank_at = serializers.DateTimeField(required=False)
+    name = serializers.CharField(max_length=255, required=False)
+    lat = serializers.FloatField(required=False)
+    lng = serializers.FloatField(required=False)
+    city = serializers.CharField(max_length=128, required=False, allow_null=True, allow_blank=True)
+    external_id = serializers.CharField(
+        max_length=128,
+        required=False,
+        allow_null=True,
+        allow_blank=True,
+        trim_whitespace=True,
+    )
 
     def validate_beer_name(self, value: str) -> str:
         if not value:
@@ -2701,6 +2730,14 @@ class DrinkUpdateSerializer(serializers.Serializer):
     def validate(self, attrs: dict) -> dict:
         if not attrs:
             raise serializers.ValidationError("At least one drink field must be provided.")
+        if any(field in attrs for field in DRINK_PUB_MOVE_FIELDS):
+            missing = {
+                field: "This field is required to move the drink to another pub."
+                for field in ("name", "lat", "lng")
+                if field not in attrs
+            }
+            if missing:
+                raise serializers.ValidationError(missing)
         return attrs
 
 
@@ -2741,7 +2778,13 @@ class PubRatingRequestSerializer(PubInputSerializer):
     note = serializers.CharField(
         max_length=280, required=False, allow_null=True, allow_blank=True, trim_whitespace=True
     )
+    # Released apps never send stars or tags; a missing field keeps the stored value.
+    stars = serializers.IntegerField(min_value=1, max_value=5, required=False, allow_null=True)
+    tags = serializers.JSONField(required=False, allow_null=True)
     updated_at = serializers.DateTimeField()
+
+    def validate_tags(self, value: object) -> list[str]:
+        return normalize_pub_rating_tags(value)
 
 
 # ---------------------------------------------------------------------------

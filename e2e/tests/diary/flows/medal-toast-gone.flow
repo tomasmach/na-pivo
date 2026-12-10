@@ -1,0 +1,8 @@
+appId: ${MAESTRO_APP_ID}
+---
+- assertVisible:
+    text: 'Nová medaile.*'
+    optional: true
+- extendedWaitUntil:
+    notVisible: 'Nová medaile.*'
+    timeout: 20000

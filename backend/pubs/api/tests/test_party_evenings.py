@@ -1214,3 +1214,42 @@ def test_the_drink_feed_toggle_keeps_the_glass_private(client):
     detail = client.get("/v1/party-evenings/PRAH24", **_auth(host_token)).json()
     assert [event for event in detail["events"] if event["kind"] == "drink"] == []
     assert DrinkLog.objects.filter(account=friend).count() == 1
+
+
+@pytest.mark.django_db
+def test_moved_drink_keeps_its_evening_only_inside_the_members_window(client):
+    host_token, _host = _register(client, "host")
+    member_token, member = _register(client, "kamos")
+    _create(client, host_token)
+    assert client.post("/v1/party-evenings/PRAH24/join", **_auth(member_token)).status_code == 200
+    evening = PartyEvening.objects.get()
+    evening.started_at = timezone.now() - timedelta(hours=3)
+    evening.save(update_fields=["started_at"])
+    membership = PartyEveningMember.objects.get(evening=evening, account=member)
+    membership.joined_at = timezone.now() - timedelta(hours=2)
+    membership.save(update_fields=["joined_at"])
+    logged = _log_drink(
+        client,
+        member_token,
+        "Kozel",
+        party_code="PRAH24",
+        drank_at=(timezone.now() - timedelta(hours=1)).isoformat(),
+    )
+    assert logged.status_code == status.HTTP_201_CREATED, logged.content
+    drink = DrinkLog.objects.get(account=member)
+    assert drink.party_evening == evening
+
+    def patch(body: dict) -> DrinkLog:
+        response = client.patch(
+            f"/v1/drinks/{drink.client_id}", data=body, format="json", **_auth(member_token)
+        )
+        assert response.status_code == status.HTTP_200_OK, response.content
+        drink.refresh_from_db()
+        return drink
+
+    inside = (membership.joined_at + timedelta(minutes=5)).isoformat()
+    assert patch({"drank_at": inside}).party_evening == evening
+    assert patch({"name": "Lokál Dlouhá", "lat": 50.0905, "lng": 14.4268}).party_evening == evening
+    before_joining = (membership.joined_at - timedelta(minutes=30)).isoformat()
+    assert patch({"drank_at": before_joining}).party_evening is None
+    assert patch({"drank_at": inside}).party_evening is None

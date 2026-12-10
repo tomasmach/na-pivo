@@ -123,7 +123,7 @@ export function UctenkaScreen() {
     <View style={{ gap: 10 }}>
       <View style={[s.row, { gap: 10 }]}>
         <Button label={copy.sticker} icon="sticker" kind="raised" flex onPress={() => router.push({ pathname: '/nv/nalepky', params: { day: night.day } })} />
-        <Button label={copy.edit} icon="pencil" kind="raised" style={{ paddingHorizontal: 20 }} onPress={() => router.push({ pathname: '/nv/dopsat', params: { day: night.day } })} />
+        <Button label={copy.addToNight} icon="plus" kind="raised" style={{ paddingHorizontal: 20 }} onPress={() => router.push({ pathname: '/nv/dopsat', params: { day: night.day } })} />
       </View>
       {hangs ? (
         <NightHangsNote visibility={hangs.visibility} />

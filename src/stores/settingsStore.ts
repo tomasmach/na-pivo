@@ -180,7 +180,6 @@ export const useSettingsStore = create<SettingsState>()(
       name: 'na-pivo-settings',
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
-        mode: state.mode,
         homePoint: state.homePoint,
         navigationProvider: state.navigationProvider,
         kompasView: state.kompasView,
@@ -215,6 +214,7 @@ export const useSettingsStore = create<SettingsState>()(
         const state = { ...current, ...(persisted as Partial<SettingsState>) };
         return {
           ...state,
+          mode: current.mode,
           bodyProfile: isBodyProfile(state.bodyProfile) ? state.bodyProfile : null,
           alcoholEstimateHidden: state.alcoholEstimateHidden === true,
           kompasView: state.kompasView === 'compass' ? 'compass' : 'map',

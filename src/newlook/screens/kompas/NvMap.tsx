@@ -41,7 +41,8 @@ type Point = { lat: number; lng: number };
 export type MapPin = Point & { key: string; id: string; label: string | null; beers: number; restaurant?: boolean };
 export type MapFriend = Point & { key: string; initial: string };
 export type MapCity = Point & { key: string; name: string; count: number };
-export type NvMapHandle = { centerOn: (at: Point) => void };
+/** `centerOnFix` puts the map on the next position fix, unless the person moves the map first. */
+export type NvMapHandle = { centerOn: (at: Point) => void; centerOnFix: () => void };
 
 const COUNTRY_REGION = { latitude: 49.85, longitude: 15.2, latitudeDelta: 3.6, longitudeDelta: 3.6 };
 const NEAR_DELTA = 0.017;
@@ -112,14 +113,14 @@ export const NvMap = forwardRef<NvMapHandle, Props>(function NvMap(
   handle,
 ) {
   const ref = useRef<MapView>(null);
-  const centered = useRef(false);
+  const placed = useRef(false);
   const [steady, setSteady] = useState(() => ({ loaded: loadedPins, pins: steadyPins([], loadedPins) }));
   let { pins } = steady;
   if (steady.loaded !== loadedPins) {
     pins = steadyPins(pins, loadedPins);
     setSteady({ loaded: loadedPins, pins });
   }
-  const [initialRegion] = useState(() => (me ? nearRegion(me) : COUNTRY_REGION));
+  const [initialRegion] = useState(() => (me && view !== 'stopy' ? nearRegion(me) : COUNTRY_REGION));
   const [viewport, setViewport] = useState<Region>(initialRegion);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const width = size.width || 390;
@@ -208,12 +209,23 @@ export const NvMap = forwardRef<NvMapHandle, Props>(function NvMap(
     else ref.current?.fitToCoordinates(cluster.members.map((m) => ({ latitude: m.lat, longitude: m.lng })), { edgePadding: pad, animated: true });
   }, []);
 
-  useImperativeHandle(handle, () => ({ centerOn: (at) => ref.current?.animateToRegion(nearRegion(at), 450) }));
+  useImperativeHandle(handle, () => ({
+    centerOn: (at) => ref.current?.animateToRegion(nearRegion(at), 450),
+    centerOnFix: () => {
+      placed.current = false;
+    },
+  }));
 
   // Switching the layer moves the camera; later position fixes must not fight the user's pan.
+  const shownView = useRef(view);
   useEffect(() => {
+    if (shownView.current === view) return;
+    shownView.current = view;
     if (view === 'stopy') ref.current?.animateToRegion(COUNTRY_REGION, 450);
-    else if (me) ref.current?.animateToRegion(nearRegion(me), 450);
+    else if (me) {
+      ref.current?.animateToRegion(nearRegion(me), 450);
+      placed.current = true;
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
 
@@ -222,8 +234,8 @@ export const NvMap = forwardRef<NvMapHandle, Props>(function NvMap(
   // the camera directly once the map is ready has neither limit.
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (!ready || !me || centered.current || view === 'stopy') return;
-    centered.current = true;
+    if (!ready || !me || placed.current || view === 'stopy') return;
+    placed.current = true;
     ref.current?.setCamera({ center: { latitude: me.lat, longitude: me.lng }, zoom: NEAR_ZOOM });
     onRegion?.(nearRegion(me));
     setViewport(nearRegion(me));
@@ -275,6 +287,9 @@ export const NvMap = forwardRef<NvMapHandle, Props>(function NvMap(
       userInterfaceStyle="dark"
       onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
       onMapReady={() => setReady(true)}
+      onRegionChangeStart={(_, details) => {
+        if (details?.isGesture) placed.current = true;
+      }}
       onRegionChange={(region) => {
         moving.current = true;
         regroup(region);

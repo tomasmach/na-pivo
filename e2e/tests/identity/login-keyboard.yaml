@@ -1,6 +1,6 @@
 appId: ${MAESTRO_APP_ID}
 name: Sign-in keeps its fields and submit button usable above the keyboard
-# Regressions NP-E2E-018 and NP-E2E-019; see ../../BUGS.md.
+# Regression: on Android the keyboard covered the sign-in button, and the lifted button covered the password field.
 tags: [critical, full, identity]
 ---
 - runFlow: ../../maestro/reset.yaml

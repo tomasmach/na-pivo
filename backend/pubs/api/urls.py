@@ -82,6 +82,7 @@ from .piva_views import (
     BeerReviewsView,
     BeerSearchView,
     BeerStyleVoteView,
+    PubRankingView,
 )
 from .profil_views import AccountBadgeProgressView, AccountNightSummaryView, AccountXpEventsView
 from .pub_beers_views import PubBeerBoardView, PubBeersLastWeekView
@@ -144,6 +145,7 @@ from .views import (
     LeaderboardsView,
     MenuScanView,
     MyStatsView,
+    MyWrappedView,
     NicknameAvailableView,
     PhotoContestEntryView,
     PhotoContestView,
@@ -468,6 +470,7 @@ urlpatterns = [
         name="user-added-pubs",
     ),
     path("pubs/near", PubsNearView.as_view(), name="pubs-near"),
+    path("pubs/ranking", PubRankingView.as_view(), name="pubs-ranking"),
     path(
         "pubs/beers-last-week",
         PubBeersLastWeekView.as_view(),
@@ -573,6 +576,7 @@ urlpatterns = [
         name="friends-notifications-read",
     ),
     path("me/stats", MyStatsView.as_view(), name="me-stats"),
+    path("me/wrapped/<int:year>", MyWrappedView.as_view(), name="me-wrapped"),
     path("release-notes", ReleaseNotesView.as_view(), name="release-notes"),
     path("health", HealthView.as_view(), name="health"),
     path("ops/live", OpsLiveView.as_view(), name="ops-live"),

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, BackHandler, Image, Linking, Platform, ScrollView, Share, View, type TextInputInstance } from 'react-native';
+import { AppState, BackHandler, Image, Linking, Platform, ScrollView, View, type TextInputInstance } from 'react-native';
 
 import * as Clipboard from 'expo-clipboard';
 import QRCode from 'react-native-qrcode-svg';
@@ -87,7 +87,10 @@ import { useBook, useWindowInsets } from '../../duo/layout';
 import { Dial } from '../kompas/Dial';
 import { setKompasView } from '../kompas/state';
 import { loadMyRatedBeers } from '../piva/model';
+import { friendInviteLink, shareFriendInvite } from '../parta/friendInvite';
 import { usePartaStore } from '../parta/partaStore';
+import { inWrappedSeason } from '../wrapped/model';
+import { WrappedProfileCard } from '../wrapped/WrappedProfileCard';
 import { ProfilAvatar } from './ProfilAvatar';
 import {
   groupBadges,
@@ -360,6 +363,7 @@ export function ProfilScreen() {
           </View>
         ))}
       </View>
+      {summary.beers > 0 && inWrappedSeason(new Date()) ? <WrappedProfileCard beers={summary.beers} /> : null}
       {shelf ? (
         <View style={{ backgroundColor: C.card, borderRadius: 24, padding: 16, gap: 14 }}>
           <Press
@@ -2121,15 +2125,10 @@ export function SpravaPartyScreen() {
     return () => controller.abort();
   }, [me.isSignedIn, needsNickname]);
 
-  const link = invite && invite !== 'loading' ? invite.webUrl || invite.url : '';
-
-  const share = async () => {
-    trackUiInteraction('friend_invite_share', 'share');
-    if (!link) return toast({ kind: 'offline', title: t.friends.codeOffline });
-    await Share.share({ message: t.friends.shareMessage(link) }).catch(() => undefined);
-  };
+  const link = friendInviteLink(invite);
 
   const copyLink = async () => {
+    trackUiInteraction('friend_invite_copy', 'share');
     if (!link) return toast({ kind: 'offline', title: t.friends.codeOffline });
     await Clipboard.setStringAsync(link);
     toast({ kind: 'saved', title: P().parta.copied, icon: 'copy' });
@@ -2265,7 +2264,7 @@ export function SpravaPartyScreen() {
             <T s={14} c={C.text2} style={{ textAlign: 'center' }}>
               {P().parta.codeHint}
             </T>
-            <Button label={P().parta.share} icon="share" style={{ alignSelf: 'stretch' }} onPress={() => void share()} />
+            <Button label={P().parta.share} icon="share" style={{ alignSelf: 'stretch' }} onPress={() => void shareFriendInvite(link)} />
             <Button label={P().parta.copyLink} icon="link" kind="raised" style={{ alignSelf: 'stretch' }} onPress={() => void copyLink()} />
           </View>
           <T s={17} w={700}>

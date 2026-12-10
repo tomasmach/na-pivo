@@ -11,18 +11,60 @@ import { Sheet } from '../../components/overlays';
 import { Card, Row, T } from '../../components/ui';
 import { C } from '../../theme';
 
-/** The region and degrees the Piva ranking is filtered to; null is everything. */
+/** The region and degrees the beer ranking is filtered to, and the city of the pub ranking; null is everything. */
 export const useRankingRegion = create<{
   region: CzRegion | null;
   degree: BeerDegree | null;
+  city: string | null;
+  /** Cities the open pub list knows, for the city sheet. */
+  cities: string[];
+  /** Best first, or the bottom of the ranking first. */
+  order: 'best' | 'bottom';
+  setOrder: (order: 'best' | 'bottom') => void;
   set: (region: CzRegion | null) => void;
   setDegree: (degree: BeerDegree | null) => void;
+  setCity: (city: string | null) => void;
+  setCities: (cities: string[]) => void;
 }>((set) => ({
   region: null,
   degree: null,
+  city: null,
+  cities: [],
+  order: 'best',
+  setOrder: (order) => set({ order }),
   set: (region) => set({ region }),
   setDegree: (degree) => set({ degree }),
+  setCity: (city) => set({ city }),
+  setCities: (cities) => set({ cities }),
 }));
+
+export function CitySheet() {
+  const router = useRouter();
+  const p = t.nv.piva.pubs;
+  const current = useRankingRegion((st) => st.city);
+  const cities = useRankingRegion((st) => st.cities);
+  // A picked city stays pickable even when the other list does not know it.
+  const options: (string | null)[] = [null, ...(current && !cities.includes(current) ? [current] : []), ...cities];
+  return (
+    <Sheet title={p.cityTitle} top={110}>
+      <Card>
+        {options.map((city, i) => (
+          <Row
+            key={city ?? 'all'}
+            last={i === options.length - 1}
+            title={city ?? p.city}
+            titleColor={city === current ? C.yellow : C.white}
+            trailing={city === current ? <Icon name="check" size={18} color={C.yellow} /> : null}
+            onPress={() => {
+              useRankingRegion.getState().setCity(city);
+              nvBack(router);
+            }}
+          />
+        ))}
+      </Card>
+    </Sheet>
+  );
+}
 
 export function degreeLabel(degree: BeerDegree | null): string {
   return degree ? t.nv.piva.degrees[degree] : t.nv.piva.degreeAll;

@@ -7,6 +7,7 @@
  */
 
 import { updateDrink, type DrinkUpdate } from './drinksClient';
+import { flushDrinksQueue } from './drinksQueue';
 import { isDrinkType, isServingType } from '@/drinks/drinkTypes';
 import { createQueueStorage, createQueueLock, createCoalescingFlush } from './createQueue';
 import { registerDrinkRetryFlush, shouldPauseDrinkSync } from './drinksRateLimit';
@@ -18,13 +19,16 @@ export interface DrinkUpdateEntry extends DrinkUpdate {
   client_id: string;
 }
 
+const PLACE_KEYS = ['name', 'lat', 'lng', 'city', 'external_id'];
+const UPDATE_KEYS = ['beer_name', 'drink_type', 'price_czk', 'volume_ml', 'serving_type', 'drank_at', ...PLACE_KEYS];
+
 function isDrinkUpdateEntry(entry: unknown): entry is DrinkUpdateEntry {
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return false;
   const e = entry as Record<string, unknown>;
   const keys = Object.keys(e).filter((key) => key !== 'client_id');
   if (
     typeof e.client_id !== 'string' || keys.length === 0 ||
-    keys.some((key) => !['beer_name', 'drink_type', 'price_czk', 'volume_ml', 'serving_type'].includes(key))
+    keys.some((key) => !UPDATE_KEYS.includes(key))
   ) return false;
   if ('beer_name' in e && (typeof e.beer_name !== 'string' || !e.beer_name.trim())) return false;
   if ('drink_type' in e && !isDrinkType(e.drink_type)) return false;
@@ -33,6 +37,13 @@ function isDrinkUpdateEntry(entry: unknown): entry is DrinkUpdateEntry {
     (typeof e.price_czk !== 'number' || !Number.isFinite(e.price_czk) || e.price_czk < 0)) return false;
   if ('volume_ml' in e && e.volume_ml !== null &&
     (typeof e.volume_ml !== 'number' || !Number.isFinite(e.volume_ml) || e.volume_ml <= 0)) return false;
+  if ('drank_at' in e && (typeof e.drank_at !== 'string' || !Number.isFinite(Date.parse(e.drank_at)))) return false;
+  if (PLACE_KEYS.some((key) => key in e)) {
+    if (typeof e.name !== 'string' || !e.name.trim()) return false;
+    if (typeof e.lat !== 'number' || !Number.isFinite(e.lat) || typeof e.lng !== 'number' || !Number.isFinite(e.lng)) return false;
+    if ('city' in e && typeof e.city !== 'string') return false;
+    if ('external_id' in e && e.external_id !== null && typeof e.external_id !== 'string') return false;
+  }
   return true;
 }
 
@@ -46,12 +57,19 @@ const { load: loadQueue, save: saveQueue } = createQueueStorage<DrinkUpdateEntry
  *  being persisted immediately. */
 const runMutation = createQueueLock();
 
+function withoutPlace(entry: DrinkUpdateEntry): DrinkUpdateEntry {
+  const rest: Record<string, unknown> = { ...entry };
+  for (const key of PLACE_KEYS) delete rest[key];
+  return rest as unknown as DrinkUpdateEntry;
+}
+
 function signature(entry: DrinkUpdateEntry): string {
   return JSON.stringify(entry);
 }
 
 async function flushUnlocked(signal: AbortSignal): Promise<void> {
   if (await shouldPauseDrinkSync()) return;
+  await flushDrinksQueue();
   const queue = await runMutation(loadQueue);
   if (queue.length === 0) return;
 
@@ -88,7 +106,8 @@ export async function enqueueDrinkUpdate(entry: DrinkUpdateEntry): Promise<void>
     const deduped = queue.filter((queued) => queued.client_id !== entry.client_id);
     // A rename in the restored UI must preserve unsent price/type edits from 2.0.
     const previous = queue.find((queued) => queued.client_id === entry.client_id);
-    deduped.push({ ...previous, ...entry });
+    const kept = previous && 'name' in entry ? withoutPlace(previous) : previous;
+    deduped.push({ ...kept, ...entry });
     await saveQueue(deduped.slice(-MAX_QUEUE_LENGTH));
   });
   await flushUpdateDrinksQueue();

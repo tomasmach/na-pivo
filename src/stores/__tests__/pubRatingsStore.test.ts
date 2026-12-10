@@ -104,7 +104,7 @@ describe('setRating — free-text note', () => {
   });
 });
 
-describe('migratePubRatings — v0 → v1', () => {
+describe('migratePubRatings', () => {
   it('moves a legacy preset note into the tag field', () => {
     const migrated = migratePubRatings(
       { ratings: { [PUB]: { verdict: 'like', note: 'Sem se vrátit', updatedAt: 't' } } },
@@ -134,9 +134,23 @@ describe('migratePubRatings — v0 → v1', () => {
     expect(migrated.ratings[OTHER]?.verdict).toBe('dislike');
   });
 
-  it('passes already-current state through untouched', () => {
-    const current = { ratings: { [PUB]: { verdict: 'like', tag: 'Nic moc', updatedAt: 't' } } };
-    expect(migratePubRatings(current, 1)).toBe(current);
+  it('keeps a v1 rating as it was', () => {
+    const v1 = { ratings: { [PUB]: { verdict: 'like', tag: 'Nic moc', note: 'n', updatedAt: 't' } } };
+    expect(migratePubRatings(v1, 1).ratings).toEqual(v1.ratings);
+  });
+
+  it('drops what a released app kept of a stars-only rating, so the next pull restores it', () => {
+    const migrated = migratePubRatings({ ratings: { [PUB]: { updatedAt: 't' } } }, 1);
+    expect(migrated.ratings).toEqual({});
+  });
+
+  it('cleans malformed stars and tags from storage', () => {
+    const migrated = migratePubRatings(
+      { ratings: { [PUB]: { stars: 9, tags: 'noisy', note: 'n', updatedAt: 't' }, [OTHER]: { stars: 4, tags: ['noisy', 'bogus'], updatedAt: 't' } } },
+      1,
+    );
+    expect(migrated.ratings[PUB]).toEqual({ note: 'n', updatedAt: 't' });
+    expect(migrated.ratings[OTHER]).toEqual({ stars: 4, tags: ['noisy'], updatedAt: 't' });
   });
 
   it('tolerates missing or malformed input', () => {
@@ -191,13 +205,21 @@ describe('hydrateRatings — last-write-wins merge', () => {
     expect(getPubRating(PUB)?.verdict).toBe('like');
   });
 
-  it('keeps the local rating when timestamps are equal (no strict-newer win)', () => {
+  it('takes the server copy on a tie in time, since the server accepted that write last', () => {
     const stamp = '2026-06-14T12:00:00.000Z';
     usePubRatingsStore.setState({ ratings: { [PUB]: { verdict: 'like', updatedAt: stamp } } });
     usePubRatingsStore.getState().hydrateRatings([
       { pubKey: PUB, rating: { verdict: 'dislike', updatedAt: stamp } },
     ]);
-    expect(getPubRating(PUB)?.verdict).toBe('like');
+    expect(getPubRating(PUB)?.verdict).toBe('dislike');
+  });
+
+  it('does not rewrite the store for an identical copy', () => {
+    const stamp = '2026-06-14T12:00:00.000Z';
+    usePubRatingsStore.setState({ ratings: { [PUB]: { stars: 4, tags: ['noisy'], updatedAt: stamp } } });
+    const before = usePubRatingsStore.getState().ratings;
+    usePubRatingsStore.getState().hydrateRatings([{ pubKey: PUB, rating: { stars: 4, tags: ['noisy'], updatedAt: stamp } }]);
+    expect(usePubRatingsStore.getState().ratings).toBe(before);
   });
 
   it('leaves local-only ratings untouched', () => {
@@ -216,5 +238,16 @@ describe('selectPubRating', () => {
     const value = selectPubRating(PUB)(usePubRatingsStore.getState());
     expect(value?.verdict).toBe('like');
     expect(selectPubRating(OTHER)(usePubRatingsStore.getState())).toBeUndefined();
+  });
+});
+
+describe('pubRatingsStorageSettled', () => {
+  it('settles when stored ratings cannot be read, so a pull is not stuck', async () => {
+    await jest.isolateModulesAsync(async () => {
+      const storage = require('@react-native-async-storage/async-storage');
+      jest.spyOn(storage, 'getItem').mockRejectedValueOnce(new Error('broken storage'));
+      const { pubRatingsStorageSettled } = require('@/stores/pubRatingsStore');
+      await expect(pubRatingsStorageSettled()).resolves.toBeUndefined();
+    });
   });
 });

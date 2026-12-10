@@ -23,7 +23,7 @@ import { t } from '@/i18n';
 import { refreshBeerCountReminderAfterBeer } from '@/notifications/beerCountReminder';
 import { useAccountStore } from '@/stores/accountStore';
 import { useCommunityStore } from '@/stores/communityStore';
-import { isPastEveningBackdate, useTallyStore, type TallySession } from '@/stores/tallyStore';
+import { shouldStartNewSession, useTallyStore, type TallySession } from '@/stores/tallyStore';
 import { useToursStore } from '@/stores/toursStore';
 import { tourStopAtPub } from '@/tours/counterLink';
 import type { TourStop } from '@/tours/model';
@@ -72,7 +72,7 @@ export function isRapidDrink(lastDrinkAt: string | undefined, nowMs = Date.now()
 const sendTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const tourMarks = new Map<string, { stopId: string; cell: string }>();
 
-/** Count one drink at `place`. `at` backdates it; an earlier drinking day files it into history. */
+/** Count one drink at `place`. `at` backdates it: it joins the live evening only at the same pub and drinking day, else history. */
 export function countDrink(
   place: CountPlace,
   beer: CountableDrink,
@@ -99,8 +99,9 @@ export function countDrink(
     at,
   };
 
+  const live = tally.current && tally.current.drinks.length > 0 ? tally.current : null;
   let session: TallySession | null;
-  if (options.at && isPastEveningBackdate(at)) {
+  if (options.at && (!live || shouldStartNewSession(live, cell, new Date(at)))) {
     session = tally.addBackdatedDrink(tallyPlace, tallyBeer);
   } else {
     tally.addDrink(tallyPlace, tallyBeer);
@@ -115,7 +116,8 @@ export function countDrink(
     tourMarks.set(id, { stopId: tourStop.stop.id, cell });
     void useToursStore.getState().markStop(tourStop.stop.id, 'visited');
   }
-  if (pub) syncVisit(session);
+  if (pub && options.at) syncVisit(session, new Date().toISOString());
+  else if (pub) syncVisit(session);
   if (!options.at && startsSession) void trackClientEvent({ event: 'counter_session_started' });
   void trackClientEvent({
     event: 'drink_added',

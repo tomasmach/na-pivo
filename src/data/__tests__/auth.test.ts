@@ -234,7 +234,6 @@ describe('registerEmail', () => {
       status: 'active',
       created: true,
       settings: {
-        mode: 'surprise',
         maxDistanceKm: 5,
         priceCurrency: 'EUR',
         hapticEnabled: false,

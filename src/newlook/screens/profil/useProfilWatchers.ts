@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter, type Href } from 'expo-router';
 
+import { isLocalE2E } from '@/data/localE2E';
 import { REDESIGN_LETTER_VERSION } from '@/data/localReleaseNote';
 import { getCurrentAppVersion } from '@/data/releaseNotesClient';
 import { t } from '@/i18n';
@@ -21,6 +22,9 @@ import { useSettingsStore, waitForSettingsHydration } from '@/stores/settingsSto
 import { markPublicNightsAsked, shouldAskPublicNights } from '@/vycep/publicNightsAsk';
 
 import { toast } from '../../ui/store';
+import { inWrappedSeason } from '../wrapped/model';
+import { prefetchWrapped } from '../wrapped/useWrapped';
+import { wrappedSeen, wrappedSeenNow } from '../wrapped/wrappedSeen';
 import { badgeIcon, observeLevel, useMe } from './profilModel';
 
 const TAB_PATHS = new Set(['/nv', '/nv/kompas', '/nv/piva', '/nv/stamgast', '/nv/vycep', '/nv/parta']);
@@ -30,6 +34,8 @@ let nudgeChecked = false;
 let reminderChecked = false;
 let publicNightsChecked = false;
 let letterOpened = false;
+let wrappedChecked: string | null = null;
+let wrappedReady: string | null = null;
 let openSheet: string | null = null;
 
 function release(id: string) {
@@ -40,17 +46,18 @@ function release(id: string) {
  * The new look has no BadgeHost, nickname nudge or pub-reminder explainer of
  * its own, so the header avatar, which sits on every tab, raises them: a medal
  * toast when a badge goes up, the level-up sheet once per new level, the
- * one-time ask to post nights publicly, and the pub-reminder offer and the
- * nickname prompt once per app version. The redesign letter comes before all of
- * them, so they wait until the release check settles. Sheets only open over a
- * tab, one at a time: each holds the launch-modal mutex until the user is back
- * on a tab.
+ * one-time ask to post nights publicly, the beer year once per install when it
+ * has loaded with beers in it, and the pub-reminder offer and the nickname
+ * prompt once per app version. The redesign letter comes before all of them, so
+ * they wait until the release check settles. Sheets only open over a tab, one at
+ * a time: each holds the launch-modal mutex until the user is back on a tab.
  */
 export function useProfilWatchers() {
   const router = useRouter();
   const pathname = usePathname();
   const onTab = TAB_PATHS.has(pathname);
   const accountId = useAccountStore((s) => s.profile?.id ?? null);
+  const sessionAccount = useAccountStore((s) => s.session?.accountId ?? null);
   const needsNickname = useAccountStore(selectNeedsNickname);
   const firstLaunch = useOnboardingStore((s) => s.firstLaunchSession);
   const remindersOn = useSettingsStore((s) => s.pubReminderEnabled);
@@ -61,6 +68,7 @@ export function useProfilWatchers() {
   const { xp, isSignedIn } = useMe();
   const level = xp?.level ?? null;
   const [hydrated, setHydrated] = useState(() => useBadgeStore.persist.hasHydrated());
+  const [wrappedLoaded, setWrappedLoaded] = useState(0);
 
   useEffect(() => useBadgeStore.persist.onFinishHydration(() => setHydrated(true)), []);
 
@@ -99,6 +107,25 @@ export function useProfilWatchers() {
       if (useLaunchModalMutex.getState().claim('letter')) {
         letterOpened = true;
         open('letter', '/nv/vzkaz');
+      }
+    }
+
+    if (onTab && !firstLaunch && sessionAccount && wrappedChecked !== sessionAccount && !isLocalE2E() && inWrappedSeason(new Date())) {
+      wrappedChecked = sessionAccount;
+      const account = sessionAccount;
+      void (async () => {
+        if ((await wrappedSeen()) || !(await prefetchWrapped(account))) return;
+        wrappedReady = account;
+        setWrappedLoaded((n) => n + 1);
+      })();
+    }
+
+    if (onTab && wrappedReady != null) {
+      if (wrappedReady !== sessionAccount || wrappedSeenNow() || !inWrappedSeason(new Date())) {
+        wrappedReady = null;
+      } else if (useLaunchModalMutex.getState().claim('wrapped')) {
+        wrappedReady = null;
+        open('wrapped', '/nv/wrapped');
       }
     }
 
@@ -159,5 +186,5 @@ export function useProfilWatchers() {
         });
       }
     }
-  }, [accountId, firstLaunch, holder, isSignedIn, letterPending, level, needsNickname, onTab, releaseSettled, remindersOn, router]);
+  }, [accountId, firstLaunch, holder, isSignedIn, letterPending, level, needsNickname, onTab, releaseSettled, remindersOn, router, sessionAccount, wrappedLoaded]);
 }

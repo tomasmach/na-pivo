@@ -20,7 +20,7 @@ import {
 import { flushDrinksQueue } from '@/data/drinksQueue';
 import { flushDeleteDrinksQueue } from '@/data/deleteDrinksQueue';
 import { flushUpdateDrinksQueue } from '@/data/updateDrinksQueue';
-import { installPubRatingsSync, restorePubRatings } from '@/data/pubRatingsSync';
+import { restorePubRatings } from '@/data/pubRatingsSync';
 import { installPubFavoritesSync, restorePubFavorites } from '@/data/pubFavoritesSync';
 import { flushPubFavoritesQueue } from '@/data/pubFavoritesQueue';
 import { installPubAmenitiesSync, restorePubAmenities } from '@/data/pubAmenitiesSync';
@@ -381,14 +381,6 @@ export default function RootLayout() {
     void onboardingDecisionPromise.finally(() => {
       void useReleaseStore.getState().checkForUpdate();
     });
-  }, []);
-
-  useEffect(() => {
-    // Install the personal-rating push subscriber once for the process lifetime:
-    // it diffs every store change into a queued upsert/delete. Kept separate from
-    // the flush effect so it is set up exactly once.
-    const unsubscribeRatings = installPubRatingsSync();
-    return unsubscribeRatings;
   }, []);
 
   useEffect(() => {

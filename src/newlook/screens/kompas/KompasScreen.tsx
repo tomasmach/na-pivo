@@ -241,6 +241,7 @@ function MapMode({ k, name, onCompass, beside = false }: { k: Kompas; name: Name
     trackUiInteraction('map_locate');
     st.set({ mapView: 'okoli' });
     if (k.map.permissionState !== 'granted') {
+      mapRef.current?.centerOnFix();
       await k.map.requestPermission();
       return;
     }

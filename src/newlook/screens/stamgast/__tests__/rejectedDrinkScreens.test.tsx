@@ -23,6 +23,7 @@ const mockRouter = { push: jest.fn(), back: jest.fn(), dismissTo: jest.fn(), can
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams.current,
+  useFocusEffect: jest.fn(),
 }));
 jest.mock('@/newlook/navigation', () => ({ nvBack: jest.fn() }));
 jest.mock('@/newlook/components/Icon', () => ({ Icon: () => null }));
@@ -44,7 +45,6 @@ jest.mock('@/newlook/screens/stamgast/PubVerdict', () => ({ PubVerdictSection: (
 jest.mock('@/myBeers/drinkEdits', () => ({ fixSessionDrink: jest.fn(() => true), deleteSessionDrink: jest.fn(() => true), renameSessionDrinks: jest.fn() }));
 jest.mock('@/newlook/screens/stamgast/placeStore', () => ({
   useCountPlace: () => null,
-  useBackfillPick: () => null,
 }));
 jest.mock('@/data/statsClient', () => ({ fetchMyStats: jest.fn(async () => null) }));
 jest.mock('@/data/uxTelemetry', () => ({ trackUiInteraction: jest.fn() }));

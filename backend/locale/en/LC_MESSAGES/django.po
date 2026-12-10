@@ -866,8 +866,8 @@ msgstr "Three large beers clinking"
 msgid "Otevřít v appce"
 msgstr "Open in the app"
 
-msgid "Když se nic nestane, nainstaluj nebo aktualizuj Na pivo a klepni znovu."
-msgstr "If nothing happens, install or update Na pivo and tap again."
+msgid "Po instalaci nebo aktualizaci se sem vrať a klepni na Otevřít v appce."
+msgstr "After you install or update Na pivo, come back here and tap Open in the app."
 
 msgid "Přidej se k partě | Na pivo"
 msgstr "Join the crew | Na pivo"
@@ -5656,3 +5656,6 @@ msgstr "A half litre under half the national median, now under %(floor)s CZK, I 
 #, python-format
 msgid "%(first)s–%(last)s z %(total)s"
 msgstr "%(first)s–%(last)s of %(total)s"
+
+msgid "Je tu teď narváno. Zkus stránku za chvíli načíst znovu."
+msgstr "It's packed in here right now. Try reloading the page in a moment."

@@ -6,7 +6,7 @@ export const commonCs = {
   tabMapa: 'Mapa',
   tabVycep: 'Výčep',
   tabStamgast: 'Štamgast',
-  tabPiva: 'Piva',
+  tabPiva: 'Žebříčky',
   tabParta: 'Parta',
   close: 'Zavřít',
   stepUp: 'Přidat',

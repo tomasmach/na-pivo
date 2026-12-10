@@ -1,8 +1,10 @@
 import React from 'react';
-import { Linking } from 'react-native';
+import { Linking, Share } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import TestRenderer, { act } from 'react-test-renderer';
 
-import { fetchFriendsDashboard, updateFriendSettings } from '@/data/friendsClient';
+import { fetchFriendInviteCode, fetchFriendsDashboard, updateFriendSettings } from '@/data/friendsClient';
+import { trackUiInteraction } from '@/data/uxTelemetry';
 import { t } from '@/i18n';
 
 import { usePartaStore } from '../../parta/partaStore';
@@ -45,7 +47,8 @@ jest.mock('@/newlook/components/chrome', () => {
 jest.mock('@/newlook/ui/store', () => ({ dialog: jest.fn(), toast: jest.fn() }));
 jest.mock('@/data/socialAuth', () => ({ isAppleSignInSupported: () => true, isGoogleSignInConfigured: () => true }));
 jest.mock('react-native-qrcode-svg', () => () => null);
-jest.mock('expo-clipboard', () => ({}));
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));
+jest.mock('@/data/uxTelemetry', () => ({ trackUiInteraction: jest.fn() }));
 jest.mock('expo-location', () => ({}));
 jest.mock('expo-image-picker', () => ({}));
 jest.mock('expo-calendar/legacy', () => ({}));
@@ -147,6 +150,35 @@ describe('ghost mode in Správa party', () => {
     await act(async () => ghostToggle(renderer).props.onChange(true));
     expect(ghostToggle(renderer).props.value).toBe(false);
     expect(usePartaStore.getState().dashboard?.settings.ghostMode).toBe(false);
+  });
+});
+
+describe('invite link in Správa party', () => {
+  it('counts a shared invite and a copied link apart', async () => {
+    const link = 'https://na-pivo.cz/p/Ab3xK9_pQ2sT';
+    (trackUiInteraction as jest.Mock).mockClear();
+    (fetchFriendsDashboard as jest.Mock).mockResolvedValue({ friends: [], outgoingRequests: [], settings: { ghostMode: false } });
+    (fetchFriendInviteCode as jest.Mock).mockResolvedValueOnce({ code: 'Ab3xK9_pQ2sT', url: '', webUrl: link, expiresAt: '' });
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
+    let renderer: any;
+    await act(async () => {
+      renderer = TestRenderer.create(<SpravaPartyScreen />);
+    });
+    const press = async (label: string) => {
+      const [button] = renderer.root.findAll((n: any) => n.props.accessibilityRole === 'button' && n.props.accessibilityLabel === label);
+      await act(async () => button.props.onPress());
+    };
+
+    await press(t.nv.profil.parta.share);
+    expect(share).toHaveBeenCalledWith({ message: t.friends.shareMessage(link) });
+
+    await press(t.nv.profil.parta.copyLink);
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith(link);
+    expect((trackUiInteraction as jest.Mock).mock.calls).toEqual([
+      ['friend_invite_share', 'share'],
+      ['friend_invite_copy', 'share'],
+    ]);
+    share.mockRestore();
   });
 });
 

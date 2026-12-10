@@ -209,7 +209,6 @@ function writeServerSettings(settings: AccountSettings, pending: Partial<Account
   const server = { ...settings };
   for (const key of Object.keys(pending) as (keyof AccountSettings)[]) delete server[key];
   const store = useSettingsStore.getState();
-  if (server.mode) store.setMode(server.mode);
   if (server.maxDistanceKm !== undefined) store.setMaxDistanceKm(server.maxDistanceKm);
   if (server.priceCurrency) store.setPriceCurrency(server.priceCurrency);
   if (typeof server.hapticEnabled === 'boolean') store.setHapticEnabled(server.hapticEnabled);

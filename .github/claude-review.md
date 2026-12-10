@@ -71,8 +71,8 @@ and the PR description from `pr.json`.
   and delete during a flush, replay idempotency, pending edits in other sections
   and explicit empty or false values.
 - **Accounts**: anonymous claim, logout, deletion, interrupted login, restart.
-  Trace `privateAccountBoundary`, `clearLocalPrivateAccountData`, stores and
-  in-flight requests. Old-account work must not come back or upload under the
+  Trace `clearLocalPrivateAccountData`, the queues' account-switch guards,
+  stores and in-flight requests. Old-account work must not come back or upload under the
   next account. Cleanup must still work while writes are frozen.
 - **Stale async results**: a late response, timeout or background task must not
   override a newer user choice (push opt-out, consent, reminders, location

@@ -24,13 +24,14 @@ import { usePaneWidth } from '../../duo/pane';
 import { StatusCard } from '../../components/StatusCard';
 import { Ticket } from '../../components/forms';
 import { Icon, type IconName } from '../../components/Icon';
-import { Button, Card, IconButton, Person, Press, Row, SectionTitle, Stack, T, Tile, Toggle } from '../../components/ui';
+import { Button, Card, IconButton, Person, Press, Row, SectionTitle, Spinner, Stack, T, Tile, Toggle } from '../../components/ui';
 import { toast } from '../../ui/store';
 import { fadeIn } from '../../motion';
 import { C, SCREEN_X, s } from '../../theme';
 import { lastTogetherLabel, personInitial, personName, planTime, planTitle, ticketDay } from './partaModel';
 import { CheerButton } from './cheer';
 import { usePartaStore } from './partaStore';
+import { useSendFriendInvite } from './friendInvite';
 import { endPing, respondToPlan } from './planActions';
 import { PartaPhotoStrip } from './PartaPhotos';
 import { useRefreshWhileOpen } from './useRefreshWhileOpen';
@@ -230,6 +231,7 @@ export function PartaScreen() {
   const onPlansScroll = useTabHeaderScroll('parta-pozvanky');
   const { book } = useBook();
   const duo = useIsDuo();
+  const invite = useSendFriendInvite();
 
   useFocusEffect(
     useCallback(() => {
@@ -306,6 +308,15 @@ export function PartaScreen() {
   // The page a selection opened stays the selection while pages pile on top of it.
   const openPage = useDetailPages('parta')[0];
 
+  const inviteButton = (
+    <Button
+      label={t.nv.parta.sendInvite}
+      icon={invite.busy ? undefined : 'share'}
+      leading={invite.busy ? <Spinner color={C.white} /> : undefined}
+      kind="raised"
+      onPress={() => void invite.send()}
+    />
+  );
   const invitationsTitle = (
     <SectionTitle title={t.nv.parta.invitations} action={plansList.length ? t.nv.parta.plan : undefined} onAction={() => router.push('/nv/nova-pozvanka')} />
   );
@@ -509,6 +520,7 @@ export function PartaScreen() {
           <Button label={t.nv.parta.pingPartyShort} icon="bell-ring" height={44} style={{ paddingHorizontal: 16 }} onPress={() => router.push('/nv/cinknout')} />
           <IconButton icon="user-plus" label={t.nv.parta.addA11y} onPress={() => router.push('/nv/sprava-party')} />
         </TabHeader>
+        {inviteButton}
         {failed && dashboard ? (
           <Press onPress={() => void load()} style={[s.row, { gap: 10, paddingHorizontal: 4 }]}>
             <Icon name="wifi-off" size={16} color={C.muted} />
@@ -543,6 +555,7 @@ export function PartaScreen() {
           <Button label={t.nv.parta.pingPartyShort} icon="bell-ring" height={44} style={{ paddingHorizontal: 16 }} onPress={() => router.push('/nv/cinknout')} />
           <IconButton icon="user-plus" label={t.nv.parta.addA11y} onPress={() => router.push('/nv/sprava-party')} />
         </TabHeader>
+        {inviteButton}
         {failed && dashboard ? (
           <Press onPress={() => void load()} style={[s.row, { gap: 10, paddingHorizontal: 4 }]}>
             <Icon name="wifi-off" size={16} color={C.muted} />

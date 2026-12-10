@@ -32,7 +32,7 @@ import { fadeIn } from '../../motion';
 import { C, SCREEN_X, s } from '../../theme';
 import { distanceLabel, weekRows } from './format';
 import { GRAY_MAP } from './NvMap';
-import { openPubVerdict, verdictLabel } from '../stamgast/PubVerdict';
+import { openPubVerdict, PubStars, pubRatingSummary } from '../stamgast/PubVerdict';
 import { RegularsRow } from './Regulars';
 import { nvPubParams, showOnKompas, useKompasState } from './state';
 import { usePubDetails, useParamPub, useRecentPosition } from './usePubPage';
@@ -87,23 +87,22 @@ function Line({ title, sub, value, last, valueColor = C.white }: { title: string
 
 function VisitLine({ pubKey, name, visitCount, lastVisitedAt }: { pubKey: string; name: string; visitCount: number; lastVisitedAt: string }) {
   const router = useRouter();
-  const verdict = usePubRatingsStore((st) => st.ratings[pubKey]?.verdict);
+  const rating = usePubRatingsStore((st) => st.ratings[pubKey]);
   const title = L().visits(visitCount, dateTimeFormat({ day: 'numeric', month: 'numeric' }).format(new Date(lastVisitedAt)));
+  const summary = pubRatingSummary(rating);
   return (
     <Press onPress={() => openPubVerdict(router, pubKey, name, title)} accessibilityRole="button" style={[s.row, { minHeight: TAP_ROW_HEIGHT, gap: 12 }]}>
       <View style={[s.fill, { gap: 2 }]}>
         <T s={16} w={600}>
           {title}
         </T>
-        <T s={14} c={C.muted}>
-          {verdict ? t.pubDetail.privateVerdict(verdictLabel(verdict)) : L().onlyForYou}
-        </T>
+        {rating?.stars && summary ? (
+          <T s={14} c={C.muted} numberOfLines={1}>
+            {summary}
+          </T>
+        ) : null}
       </View>
-      {verdict ? (
-        <View style={[s.center, { width: 36, height: 36, borderRadius: 18 }, verdict === 'like' ? { backgroundColor: C.yellowTint, borderWidth: 1, borderColor: C.yellowStrong } : { backgroundColor: C.control }]}>
-          <Icon name={verdict === 'like' ? 'thumbs-up' : 'thumbs-down'} size={16} color={verdict === 'like' ? C.yellow : C.muted} />
-        </View>
-      ) : null}
+      <PubStars stars={rating?.stars} />
       <Icon name="chevron-right" size={16} color={C.muted} />
     </Press>
   );

@@ -7,6 +7,9 @@ import HopIcon from 'lucide-react-native/icons/hop';
 import CircleUserIcon from 'lucide-react-native/icons/circle-user';
 import PointerIcon from 'lucide-react-native/icons/pointer';
 import TicketIcon from 'lucide-react-native/icons/ticket';
+import ReceiptTextIcon from 'lucide-react-native/icons/receipt-text';
+import Volume2Icon from 'lucide-react-native/icons/volume-2';
+import VolumeXIcon from 'lucide-react-native/icons/volume-x';
 import EyeIcon from 'lucide-react-native/icons/eye';
 import MapIcon from 'lucide-react-native/icons/map';
 import ToggleRightIcon from 'lucide-react-native/icons/toggle-right';
@@ -29,6 +32,8 @@ import UsersIcon from 'lucide-react-native/icons/users';
 import UserIcon from 'lucide-react-native/icons/user';
 import QrCodeIcon from 'lucide-react-native/icons/qr-code';
 import UserPlusIcon from 'lucide-react-native/icons/user-plus';
+import StoreIcon from 'lucide-react-native/icons/store';
+import ArrowDownWideNarrowIcon from 'lucide-react-native/icons/arrow-down-wide-narrow';
 import HouseIcon from 'lucide-react-native/icons/house';
 import CircleQuestionMarkIcon from 'lucide-react-native/icons/circle-question-mark';
 import XIcon from 'lucide-react-native/icons/x';
@@ -151,6 +156,9 @@ const ICONS = {
   'circle-user': CircleUserIcon,
   'pointer': PointerIcon,
   'ticket': TicketIcon,
+  'receipt-text': ReceiptTextIcon,
+  'volume-2': Volume2Icon,
+  'volume-x': VolumeXIcon,
   'eye': EyeIcon,
   'map': MapIcon,
   'toggle-right': ToggleRightIcon,
@@ -174,6 +182,8 @@ const ICONS = {
   'qr-code': QrCodeIcon,
   'user-plus': UserPlusIcon,
   'house': HouseIcon,
+  'store': StoreIcon,
+  'arrow-down-wide-narrow': ArrowDownWideNarrowIcon,
   'circle-question-mark': CircleQuestionMarkIcon,
   'x': XIcon,
   'plus': PlusIcon,

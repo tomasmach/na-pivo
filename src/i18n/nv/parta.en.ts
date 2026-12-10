@@ -9,6 +9,7 @@ export const partaEn: Strings['nv']['parta'] = {
   tabBadgeA11y: (n: number) => `Crew, ${n} new`,
   add: 'Add',
   addA11y: 'Add to crew',
+  sendInvite: 'Send an invite',
   loading: 'Loading…',
   loadFailed: 'Your crew did not come through.',
   retry: 'Try again',

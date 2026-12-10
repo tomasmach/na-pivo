@@ -1,7 +1,7 @@
 appId: ${MAESTRO_APP_ID}
 name: Host approval and cancellation protect the exact event address
 # Not rewritten for the new look yet: still drives the removed screens.
-# critical and full skip it; see ../../COVERAGE.md.
+# critical and full skip it.
 tags: [critical, full, legacy-ui]
 ---
 - runFlow:

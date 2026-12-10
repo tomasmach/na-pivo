@@ -57,7 +57,6 @@ function runSessionChange<T>(task: () => Promise<T>): Promise<T> {
 export type AuthProvider = 'email' | 'google' | 'apple';
 
 export interface AccountSettings {
-  mode?: 'nearest' | 'surprise';
   maxDistanceKm?: number | null;
   priceCurrency?: 'CZK' | 'EUR';
   hapticEnabled?: boolean;
@@ -195,7 +194,6 @@ interface RawAccount {
   has_avatar?: boolean;
   hide_pub_names?: boolean;
   settings?: {
-    mode?: string;
     max_distance_km?: number | null;
     price_currency?: string;
     haptic_enabled?: boolean;
@@ -264,7 +262,6 @@ function parseSettings(data: RawAccount): AccountSettings | undefined {
   // Older account responses expose this preference at the top level.
   if (!data.settings && typeof data.hide_pub_names !== 'boolean') return undefined;
   return {
-    mode: raw.mode === 'nearest' || raw.mode === 'surprise' ? raw.mode : undefined,
     maxDistanceKm:
       typeof raw.max_distance_km === 'number' || raw.max_distance_km === null
         ? raw.max_distance_km

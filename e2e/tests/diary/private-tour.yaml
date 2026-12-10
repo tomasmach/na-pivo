@@ -1,7 +1,7 @@
 appId: ${MAESTRO_APP_ID}
 name: Private offline tour retains its completed journey and counted beer
 # Not rewritten for the new look yet: still drives the removed screens.
-# critical and full skip it; see ../../COVERAGE.md.
+# critical and full skip it.
 tags: [critical, full, diary, legacy-ui]
 ---
 - runFlow: flows/start.flow

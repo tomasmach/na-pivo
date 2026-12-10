@@ -56,7 +56,6 @@ export interface AccountSession {
 }
 
 export interface AccountPreferences {
-  mode?: 'nearest' | 'surprise';
   maxDistanceKm?: number | null;
   priceCurrency?: 'CZK' | 'EUR';
   hapticEnabled?: boolean;
@@ -108,7 +107,6 @@ interface AccountMeResponse {
   device_id?: string;
   hide_pub_names?: boolean;
   settings?: {
-    mode?: string;
     max_distance_km?: number | null;
     price_currency?: string;
     haptic_enabled?: boolean;
@@ -174,7 +172,6 @@ function chainAbortSignal(signal?: AbortSignal): {
 
 function preferencesFromResponse(data: AccountMeResponse): AccountPreferences {
   const settings = data.settings ?? {};
-  const mode = settings.mode === 'surprise' || settings.mode === 'nearest' ? settings.mode : undefined;
   const priceCurrency =
     settings.price_currency === 'EUR' || settings.price_currency === 'CZK'
       ? settings.price_currency
@@ -183,7 +180,6 @@ function preferencesFromResponse(data: AccountMeResponse): AccountPreferences {
   const preferences: AccountPreferences = {
     hidePubNames: (settings.hide_pub_names ?? data.hide_pub_names) === true,
   };
-  if (mode) preferences.mode = mode;
   if (typeof settings.max_distance_km === 'number' || settings.max_distance_km === null) {
     preferences.maxDistanceKm = settings.max_distance_km;
   }
@@ -731,9 +727,6 @@ export async function fetchAccountPreferences(
 
 function preferencesWire(preferences: Partial<AccountPreferences>): Record<string, unknown> {
   const body: Record<string, unknown> = {};
-  if (preferences.mode === 'nearest' || preferences.mode === 'surprise') {
-    body.compass_mode = preferences.mode;
-  }
   if (
     typeof preferences.maxDistanceKm === 'number' ||
     preferences.maxDistanceKm === null
@@ -765,7 +758,6 @@ function validPreferencesPatch(raw: unknown): Partial<AccountPreferences> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const value = raw as Record<string, unknown>;
   const patch: Partial<AccountPreferences> = {};
-  if (value.mode === 'nearest' || value.mode === 'surprise') patch.mode = value.mode;
   if (value.maxDistanceKm === null || (typeof value.maxDistanceKm === 'number' && Number.isFinite(value.maxDistanceKm))) {
     patch.maxDistanceKm = value.maxDistanceKm;
   }

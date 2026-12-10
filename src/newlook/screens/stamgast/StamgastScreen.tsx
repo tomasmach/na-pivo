@@ -14,16 +14,19 @@ import { cancelQueuedPubBroadcasts } from '@/data/friendsQueue';
 import { trackClientEvent } from '@/data/telemetryClient';
 import { normalizeBeerName } from '@/data/communityHours';
 import { trackUiInteraction } from '@/data/uxTelemetry';
-import { normalizeDrinkType } from '@/drinks/drinkTypes';
+import { isContextPubKey, normalizeDrinkType } from '@/drinks/drinkTypes';
 import { useNowTick } from '@/friends/useNowTick';
-import { beerCountLabel, formatVolume, t } from '@/i18n';
+import { beerCountLabel, t } from '@/i18n';
 import { useHomeTransitStore } from '@/stores/homeTransitStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import {
   drinkingDayKey,
   resumableSession,
   sessionCount,
+  sessionDayKey,
+  sessionLastActivityMs,
   sessionTotalCzk,
+  tonightSittings,
   useTallyStore,
   type TallyDrink,
   type TallySession,
@@ -53,7 +56,6 @@ import { joinNames, personInitial } from '../parta/partaModel';
 import { useTablemates } from '../parta/tablemates';
 import { DiaryView } from './DiaryView';
 import { drinkActions } from './EveningSheets';
-import { nightsOf } from './eveningData';
 import { durationLabel, nameStatesDegree, servingLine } from './stamgastFormat';
 import { OUTSIDE_ICON, currentCountPlace, useCountPlace, useCountPlaceHost, useNvPlaceStore } from './placeStore';
 
@@ -212,12 +214,68 @@ function groupDrinks(drinks: readonly TallyDrink[]): DrinkGroup[] {
   return [...groups.values()];
 }
 
-function lastBeerOf(session: TallySession | null): TallyDrink | undefined {
-  const drinks = session?.drinks ?? [];
-  for (let i = drinks.length - 1; i >= 0; i--) {
-    if (normalizeDrinkType(drinks[i].drinkType) === 'beer') return drinks[i];
+function DrinkGroupRow({ group, inPub, done = false, onPress, children }: { group: DrinkGroup; inPub: boolean; done?: boolean; onPress: () => void; children?: React.ReactNode }) {
+  const priceCurrency = useSettingsStore((st) => st.priceCurrency);
+  const sub = [servingLine(group.latest, inPub), group.totalCzk !== null ? formatPrice(group.totalCzk, priceCurrency) : null].filter(Boolean).join(' · ');
+  return (
+    <Animated.View entering={fadeIn} style={[s.row, { height: 68, gap: 12 }]}>
+      <Press
+        accessibilityRole="button"
+        accessibilityLabel={t.nv.stamgast.drinkRowA11y(group.latest.beerName, group.count)}
+        onPress={onPress}
+        style={[s.row, s.fill, { gap: 12 }]}
+      >
+        <Tile icon={normalizeDrinkType(group.latest.drinkType) === 'beer' ? 'beer' : 'circle-dot'} color={done ? C.muted : undefined} />
+        <View style={[s.fill, { gap: 2 }]}>
+          <T s={15} w={600} c={done ? C.text2 : undefined} numberOfLines={1}>
+            {group.latest.beerName}
+          </T>
+          {sub ? (
+            <T s={13} c={C.muted} numberOfLines={1}>
+              {sub}
+            </T>
+          ) : null}
+        </View>
+        {done ? (
+          <T s={15} w={600} c={C.muted}>
+            {`${group.count}×`}
+          </T>
+        ) : null}
+      </Press>
+      {children}
+    </Animated.View>
+  );
+}
+
+function SittingLabel({ name, done = false }: { name: string; done?: boolean }) {
+  return (
+    <View style={[s.row, { gap: 4, paddingTop: 6 }]}>
+      <T s={13} w={700} c={C.muted} numberOfLines={1} style={{ flexShrink: 1 }}>
+        {name}
+      </T>
+      {done ? (
+        <T s={13} w={700} c={C.muted}>
+          {t.nv.stamgast.sittingDone}
+        </T>
+      ) : null}
+    </View>
+  );
+}
+
+function latestBeer(sittings: readonly TallySession[]) {
+  let latest: { drink: TallyDrink; sitting: TallySession; ms: number } | undefined;
+  for (const sitting of sittings) {
+    for (const drink of sitting.drinks) {
+      const ms = Date.parse(drink.at);
+      if (normalizeDrinkType(drink.drinkType) !== 'beer' || !Number.isFinite(ms)) continue;
+      if (!latest || ms >= latest.ms) latest = { drink, sitting, ms };
+    }
   }
-  return undefined;
+  return latest;
+}
+
+function lastBeerOf(session: TallySession | null): TallyDrink | undefined {
+  return session ? latestBeer([session])?.drink : undefined;
 }
 
 function TourTab({ tabSpace }: { tabSpace: number }) {
@@ -333,14 +391,19 @@ function CounterView() {
   const key = place ? placeKey(place) : null;
   const session = key && current?.pubKey === key ? current : null;
   const inPub = place?.kind === 'pub';
-  const count = sessionCount(session);
-  const spent = sessionTotalCzk(session);
+  const night = useMemo(() => tonightSittings(current, history, now), [current, history, now]);
+  const earlier = useMemo(() => night.filter((sitting) => sitting !== session).reverse(), [night, session]);
+  const count = night.reduce((sum, sitting) => sum + sessionCount(sitting), 0);
+  const spent = night.reduce((sum, sitting) => sum + sessionTotalCzk(sitting), 0);
+  const nightClosed = night.length > 0 && !(current && current.drinks.length > 0);
+  const closedAtMs = nightClosed ? Math.max(...night.map((sitting) => Date.parse(sitting.closedAt ?? '') || sessionLastActivityMs(sitting))) : 0;
+  const hereCount = sessionCount(session);
   const groups = useMemo(() => groupDrinks(session?.drinks ?? []), [session]);
   const lastBeer = lastBeerOf(session);
   const repeat = repeatOf(lastBeer);
-  const resumable = key && count === 0 ? resumableSession(current, history, key, now) : null;
+  const resumable = key && hereCount === 0 ? resumableSession(current, history, key, now) : null;
   const sittingMinutes = session ? Math.max(0, Math.round((now - Date.parse(session.startedAt)) / 60000)) : 0;
-  const company = useTablemates(inPub && session ? key : null, count, now);
+  const company = useTablemates(inPub && session ? key : null, hereCount, now);
 
   const openPlace = () => {
     trackUiInteraction('counter_place_open');
@@ -394,9 +457,11 @@ function CounterView() {
 
   const finish = () => {
     trackUiInteraction('counter_finish_open');
-    const live = useTallyStore.getState().current;
+    const { current: live, history: past } = useTallyStore.getState();
     if (!live || live.drinks.length === 0) {
-      toast({ kind: 'info', title: copy.nothingYet, icon: 'beer' });
+      const closed = tonightSittings(live, past, now).at(-1);
+      if (closed) router.push({ pathname: '/nv/uctenka', params: { day: sessionDayKey(closed) } });
+      else toast({ kind: 'info', title: copy.nothingYet, icon: 'beer' });
       return;
     }
     const day = drinkingDayKey(new Date(live.startedAt));
@@ -420,17 +485,21 @@ function CounterView() {
     : place?.kind === 'outside'
       ? t.counter.outsideLabel(place.context)
       : place?.pub.name ?? copy.placeUnknown;
-  const stickerShown = !!session && nudges.stickerFor === session.clientId && count >= 3;
+  const stickerShown = !!session && nudges.stickerFor === session.clientId && hereCount >= 3;
+  const sittingName = (sitting: TallySession) => (hidePubNames && !isContextPubKey(sitting.pubKey) ? t.nv.common.secretPub : sitting.pubName);
   const tourBanner = nudges.tourBanner && run?.statuses[nudges.tourBanner.stopId] === 'visited' ? nudges.tourBanner : null;
 
   // A direct log gives its own impact; a second buzz from the button would double it.
   const logsDirectly = !!place && !resumable && !!repeat;
   const ctaLabel = !place || (!repeat && !resumable) ? copy.logBeer : resumable ? t.counter.resumeEvening : copy.oneMore;
+  const nightLast = lastBeer ? null : latestBeer(night);
   const ctaSub = resumable
     ? t.counter.resumeSub(beerCountLabel(sessionCount(resumable)))
     : lastBeer
-      ? [lastBeer.beerName, lastBeer.volumeMl ? formatVolume(lastBeer.volumeMl) : null].filter(Boolean).join(' · ')
-      : undefined;
+      ? [lastBeer.beerName, copy.lastBeerAt(formatClock(new Date(lastBeer.at)))].join(' · ')
+      : nightLast
+        ? copy.lastBeerElsewhere(formatClock(new Date(nightLast.drink.at)), sittingName(nightLast.sitting))
+        : undefined;
 
   return (
     <View style={{ flex: 1 }}>
@@ -451,16 +520,20 @@ function CounterView() {
         </View>
         <View style={{ alignItems: 'center', gap: 4 }}>
           <Animated.View key={count} entering={fadeIn} exiting={fadeOut}>
-            <D s={120} lh={1} c={C.yellow} style={{ letterSpacing: -2 }} accessibilityLabel={copy.tonightA11y(count)}>
+            <D s={120} lh={1} c={nightClosed ? C.muted : C.yellow} style={{ letterSpacing: -2 }} accessibilityLabel={copy.tonightA11y(count)}>
               {String(count)}
             </D>
           </Animated.View>
           <T s={17} w={600} c={C.text2}>
-            {atFriend && friendHome ? copy.atFriend(count) : copy.tonight(count)}
+            {atFriend && friendHome && !earlier.length ? copy.atFriend(count) : copy.tonight(count)}
           </T>
           <View style={[s.row, { gap: 28, paddingTop: 8 }]}>
             {atFriend ? null : <Stat value={formatPrice(spent, priceCurrency)} label={copy.statSpent} />}
-            <Stat value={durationLabel(sittingMinutes)} label={copy.statTable} />
+            {nightClosed ? (
+              <Stat value={formatClock(new Date(closedAtMs))} label={copy.statClosed} />
+            ) : (
+              <Stat value={durationLabel(sittingMinutes)} label={copy.statTable} />
+            )}
             <Stat value={promile} label={profile ? copy.statEstimate : copy.statEstimateSetup} color={profile ? C.white : C.yellow} onPress={() => router.push('/nv/odhad')} />
           </View>
           {company.length ? (
@@ -476,10 +549,14 @@ function CounterView() {
           <QuickAction icon="plus" label={copy.quickOther} onPress={openAddDrink} />
           <QuickAction icon="bell-ring" label={copy.quickPing} onPress={() => router.push('/nv/cinknout')} />
           <QuickAction icon="camera" label={copy.quickPhoto} onPress={() => router.push('/nv/do-denicku')} />
-          <QuickAction icon="circle-check" label={copy.quickDone} onPress={finish} />
+          {nightClosed ? (
+            <QuickAction icon="receipt-text" label={copy.quickReceipt} onPress={finish} />
+          ) : (
+            <QuickAction icon="circle-check" label={copy.quickDone} onPress={finish} />
+          )}
         </View>
         {atFriend ? <FriendEveningCard /> : null}
-        {session && count > 0 && !atFriend ? <TransitCard session={session} /> : null}
+        {session && hereCount > 0 && !atFriend ? <TransitCard session={session} /> : null}
         <View style={{ backgroundColor: C.card, borderRadius: 24, paddingTop: 4, paddingHorizontal: 16, paddingBottom: 8 }}>
           <View style={[s.row, { height: 50 }]}>
             <T s={16} w={700}>
@@ -487,28 +564,15 @@ function CounterView() {
             </T>
           </View>
           {session && groups.length ? (
-            groups.map((g) => {
-              const sub = [servingLine(g.latest, inPub), g.totalCzk !== null ? formatPrice(g.totalCzk, priceCurrency) : null].filter(Boolean).join(' · ');
-              return (
-                <Animated.View key={g.key} entering={fadeIn} style={[s.row, { height: 68, gap: 12 }]}>
-                  <Press
-                    accessibilityRole="button"
-                    accessibilityLabel={copy.drinkRowA11y(g.latest.beerName, g.count)}
-                    onPress={() => drinkActions(router, nightsOf([session])[0].day, session.startedAt, g.latest, { removeDrink: removeCountedDrink })}
-                    style={[s.row, s.fill, { gap: 12 }]}
-                  >
-                    <Tile icon={normalizeDrinkType(g.latest.drinkType) === 'beer' ? 'beer' : 'circle-dot'} />
-                    <View style={[s.fill, { gap: 2 }]}>
-                      <T s={15} w={600} numberOfLines={1}>
-                        {g.latest.beerName}
-                      </T>
-                      {sub ? (
-                        <T s={13} c={C.muted} numberOfLines={1}>
-                          {sub}
-                        </T>
-                      ) : null}
-                    </View>
-                  </Press>
+            <>
+              {earlier.length ? <SittingLabel name={placeName} /> : null}
+              {groups.map((g) => (
+                <DrinkGroupRow
+                  key={g.key}
+                  group={g}
+                  inPub={inPub}
+                  onPress={() => drinkActions(router, sessionDayKey(session), session.startedAt, g.latest, { removeDrink: removeCountedDrink })}
+                >
                   <View style={[s.row, { gap: 4 }]}>
                     <IconButton icon="minus" iconSize={20} color={C.text2} testID="counter-row-minus" label={copy.removeOneA11y(g.latest.beerName)} onPress={() => removeOne(g)} />
                     <D s={24} c={C.yellow} accessibilityElementsHidden importantForAccessibility="no" style={{ minWidth: 26, textAlign: 'center' }}>
@@ -516,10 +580,19 @@ function CounterView() {
                     </D>
                     <IconButton icon="plus" iconSize={20} color={C.text2} haptic={false} testID="counter-row-plus" label={copy.addOneA11y(g.latest.beerName)} onPress={() => addAnother(g.latest)} />
                   </View>
-                </Animated.View>
-              );
-            })
-          ) : (
+                </DrinkGroupRow>
+              ))}
+            </>
+          ) : null}
+          {earlier.map((sitting) => (
+            <View key={sitting.clientId}>
+              <SittingLabel name={sittingName(sitting)} done={sitting.archivedReason === 'manual'} />
+              {groupDrinks(sitting.drinks).map((g) => (
+                <DrinkGroupRow key={g.key} group={g} inPub={!isContextPubKey(sitting.pubKey)} done onPress={() => drinkActions(router, sessionDayKey(sitting), sitting.startedAt, g.latest)} />
+              ))}
+            </View>
+          ))}
+          {(session && groups.length) || earlier.length ? null : (
             <T s={14} c={C.muted} style={{ paddingVertical: 14 }}>
               {copy.tonightEmpty}
             </T>
@@ -580,7 +653,7 @@ function CounterView() {
               </T>
             </View>
             <View style={[s.fill, { gap: 2 }]}>
-              <T s={15} w={700}>{copy.stickerTitle(count)}</T>
+              <T s={15} w={700}>{copy.stickerTitle(hereCount)}</T>
               <T s={12} c={C.muted}>
                 {copy.stickerSub}
               </T>

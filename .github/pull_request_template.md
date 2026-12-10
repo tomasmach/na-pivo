@@ -17,7 +17,7 @@
 
 - [ ] This pull request targets `dev`, not `main`
 - [ ] This is a focused change and contains no credentials or personal data
-- [ ] User-facing copy is Czech; code and comments are English
+- [ ] Code and comments are English
 - [ ] Released API clients still work, or I documented the migration path
 - [ ] I checked the offline, privacy and operating cost impact where relevant
 
