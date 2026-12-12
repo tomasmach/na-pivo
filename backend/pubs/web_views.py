@@ -390,6 +390,7 @@ def home(request: HttpRequest) -> HttpResponse:
 
     lang = translation.get_language()
     today = timezone.localdate()
+    beer_year = request.GET.get("utm_campaign") == "beer-year"
     year = _year_in_beer(today)
     peak = max(year["months"]) or 1
     months = []
@@ -431,13 +432,15 @@ def home(request: HttpRequest) -> HttpResponse:
             "top_beers": top_beers,
             "structured_data": _home_structured_data(settings.PUBLIC_WEB_ORIGIN, lang),
             "og_image_url": f"{settings.PUBLIC_WEB_ORIGIN}{HOME_OG_PATH}",
-            **_stores("home"),
+            "beer_year": beer_year,
+            **_stores("beer-year" if beer_year else "home"),
         },
         title=gettext("Pivní deníček s kompasem na hospodu"),
         description=gettext(
             "Kompas ukáže nejbližší hospodu, na počítadle čárkuješ piva a parta hned ví, kde sedíš. Zdarma a bez reklam."
         ),
         section="home",
+        footer_campaign="beer-year" if beer_year else "web",
     )
     response.headers["Cache-Control"] = "public, max-age=600"
     return response

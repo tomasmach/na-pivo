@@ -115,6 +115,7 @@ export const UI_INTERACTION_TARGETS = [
   'community_request_decline',
   'community_cancel_event',
   'community_report',
+  'beer_year_share',
   'friend_invite_share',
   'friend_invite_copy',
   'friend_request_send',
@@ -152,10 +153,11 @@ export type UiInteractionAction = (typeof UI_INTERACTION_ACTIONS)[number];
 export function trackUiInteraction(
   target: UiInteractionTarget,
   action: UiInteractionAction = 'tap',
+  mode?: 'image' | 'link',
 ): void {
   void trackClientEvent({
     event: 'ui_interaction',
-    context: { target, action },
+    context: mode ? { target, action, mode } : { target, action },
   });
 }
 

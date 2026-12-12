@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { Linking, Share, type LayoutChangeEvent, type ViewInstance } from 'react-native';
+import { Linking, Platform, Share, type LayoutChangeEvent, type ViewInstance } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as MediaLibrary from 'expo-media-library';
 import * as Sharing from 'expo-sharing';
@@ -19,9 +19,14 @@ type ShareCopy = { inInstagram: string; copied: string; savedToPhotos: string; s
  * Turns the sticker under `ref` into a transparent PNG and hands it on:
  * clipboard for Instagram, the Photos library, or the system share sheet.
  */
-export function useStickerShare(copy: ShareCopy = t.nv.sdileni) {
+export function useStickerShare(
+  copy: ShareCopy = t.nv.sdileni,
+  onShare?: () => void,
+  sendImage?: (uri: string) => Promise<unknown>,
+) {
   const ref = useRef<ViewInstance>(null);
   const size = useRef<{ width: number; height: number } | null>(null);
+  const running = useRef(false);
   const [busy, setBusy] = useState(false);
 
   const onLayout = useCallback((event: LayoutChangeEvent) => {
@@ -35,20 +40,27 @@ export function useStickerShare(copy: ShareCopy = t.nv.sdileni) {
     [],
   );
 
+  const showError = useCallback(() => toast({ kind: 'error', title: copy.shareError, icon: 'info' }), [copy]);
+
   const run = useCallback(
     (job: () => Promise<void>) => {
-      if (busy) return;
+      if (running.current) return;
+      running.current = true;
       setBusy(true);
       job()
-        .catch(() => toast({ kind: 'error', title: copy.shareError, icon: 'info' }))
-        .finally(() => setBusy(false));
+        .catch(showError)
+        .finally(() => {
+          running.current = false;
+          setBusy(false);
+        });
     },
-    [busy, copy],
+    [showError],
   );
 
   const toInstagram = useCallback(
     () =>
       run(async () => {
+        onShare?.();
         await Clipboard.setImageAsync(await capture('base64'));
         try {
           await Linking.openURL(INSTAGRAM_STORY_URL);
@@ -57,21 +69,26 @@ export function useStickerShare(copy: ShareCopy = t.nv.sdileni) {
           toast({ kind: 'saved', title: copy.copied, icon: 'send' });
         }
       }),
-    [capture, copy, run],
+    [capture, copy, onShare, run],
   );
 
   const shareImage = useCallback(
     () =>
       run(async () => {
+        onShare?.();
         const uri = await capture('tmpfile');
         const fileUri = uri.startsWith('file://') ? uri : `file://${uri}`;
-        if (await Sharing.isAvailableAsync()) {
+        if (sendImage) {
+          // React Native on iOS can leave Share.share pending when a selected activity is cancelled.
+          if (Platform.OS === 'ios') void sendImage(fileUri).catch(showError);
+          else await sendImage(fileUri);
+        } else if (await Sharing.isAvailableAsync()) {
           await Sharing.shareAsync(fileUri, { mimeType: 'image/png', UTI: 'public.png' });
         } else {
           await Share.share({ url: fileUri, message: '' });
         }
       }),
-    [capture, run],
+    [capture, onShare, run, sendImage, showError],
   );
 
   const saveToPhotos = useCallback(

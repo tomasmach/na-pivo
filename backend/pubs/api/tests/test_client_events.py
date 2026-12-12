@@ -837,3 +837,12 @@ def test_a_batch_outside_the_limits_is_refused(client, events):
 
     assert resp.status_code == status.HTTP_400_BAD_REQUEST
     assert ClientEvent.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_each_beer_year_share_keeps_its_image_mode(client):
+    context = {"target": "beer_year_share", "action": "share", "mode": "image"}
+    event = {"event": "ui_interaction", "context": context}
+    response = client.post("/v1/client-events", data={"events": [event, event]}, format="json")
+    assert response.status_code == status.HTTP_202_ACCEPTED
+    assert list(ClientEvent.objects.values_list("context", flat=True)) == [context, context]

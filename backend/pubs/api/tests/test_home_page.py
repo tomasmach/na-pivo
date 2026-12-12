@@ -217,3 +217,15 @@ def test_home_phones_are_sharp_on_retina_and_keep_their_box(client):
     for path, size in (("/web/home-phones-720.webp", (720, 740)), ("/web/home-phones.webp", (1440, 1480))):
         response = client.get(re.search(rf'({re.escape(path)}\?v=\w+)', picture).group(1))
         assert response.status_code == 200 and Image.open(BytesIO(response.content)).size == size
+
+
+@pytest.mark.parametrize(("link", "home", "heading"), [("/rok", "/", "Pivní rok 2026"), ("/year", "/en", "Beer year 2026")])
+def test_beer_year_link_tags_the_landing_page_and_all_store_links(client, link, home, heading):
+    response = client.get(link, follow=True)
+    assert response.redirect_chain == [(f"{home}?utm_campaign=beer-year", 302)]
+    html = response.content.decode()
+    hero = html.split("</section>", 1)[0]
+    assert heading in hero
+    assert "ct=web-beer-year" in hero and "utm_campaign%3Dbeer-year" in hero
+    assert "ct=web-web" not in html and "utm_campaign%3Dweb" not in html
+    assert "beer-year" not in client.get(home + "?utm_campaign=another").content.decode()

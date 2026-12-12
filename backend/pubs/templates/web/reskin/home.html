@@ -7,11 +7,20 @@
 {% block content %}
 <section class="rs-hero" aria-labelledby="hero-title">
   <div class="rs-hero__copy">
-    <p class="rs-eyebrow">{% translate "Pivní deníček pro tebe a partu" %}</p>
-    <h1 class="rs-hero__title" id="hero-title">{% translate "Kolik piv," %}<br>{% translate "kde a s kým." %}</h1>
-    <p class="rs-hero__lead">{% translate "Pivo zapíšeš jedním klepnutím u stolu, zbytek dopočítám já. Deník, partu a statistiky teď otevřeš i na webu." %}</p>
+    {% if beer_year %}
+      <h1 class="rs-hero__title" id="hero-title">{% translate "Pivní rok 2026" %}</h1>
+      <p class="rs-hero__lead">{% translate "Zapisuj si piva do deníku. Na konci roku uvidíš, kolik jich bylo, kde a s kým." %}</p>
+    {% else %}
+      <p class="rs-eyebrow">{% translate "Pivní deníček pro tebe a partu" %}</p>
+      <h1 class="rs-hero__title" id="hero-title">{% translate "Kolik piv," %}<br>{% translate "kde a s kým." %}</h1>
+      <p class="rs-hero__lead">{% translate "Pivo zapíšeš jedním klepnutím u stolu, zbytek dopočítám já. Deník, partu a statistiky teď otevřeš i na webu." %}</p>
+    {% endif %}
     <div class="rs-actions">
-      <a class="np-btn np-btn--l np-btn--primary" href="{% web_url "web-diary" %}">{% translate "Otevřít na webu" %}{% icon "arrow-right" "np-icon--s" %}</a>
+      {% if beer_year %}
+        <strong>{% translate "Stáhni si appku. Je zdarma a bez reklam." %}</strong>
+      {% else %}
+        <a class="np-btn np-btn--l np-btn--primary" href="{% web_url "web-diary" %}">{% translate "Otevřít na webu" %}{% icon "arrow-right" "np-icon--s" %}</a>
+      {% endif %}
       {% include "web/reskin/_stores.html" %}
     </div>
   </div>

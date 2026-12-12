@@ -5159,6 +5159,12 @@ msgid_plural "%(n)s hodnocení"
 msgstr[0] "%(n)s rating"
 msgstr[1] "%(n)s ratings"
 
+msgid "Pivní rok 2026"
+msgstr "Beer year 2026"
+
+msgid "Zapisuj si piva do deníku. Na konci roku uvidíš, kolik jich bylo, kde a s kým."
+msgstr "Log your beers in the diary. At the end of the year, see how many you had, where and with whom."
+
 msgid "Kolik piv,"
 msgstr "How many beers,"
 

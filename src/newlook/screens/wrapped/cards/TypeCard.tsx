@@ -1,15 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { t as tr } from '@/i18n';
 
-import { Icon } from '../../../components/Icon';
-import { Button, Press } from '../../../components/ui';
-import { useStickerShare } from '../../sdileni/useStickerShare';
 import { Label, STORY_H, STORY_W } from '../Label';
-import { Appear, burst, Kicker, Specks, W, WText } from '../parts';
+import { Appear, burst, Kicker, Specks } from '../parts';
 import { ease, mix, pendulum, seg, shake, useHapticMarks, useSoundMarks } from '../timeline';
+import { WrappedShareActions, useWrappedShare } from '../WrappedShareActions';
 import type { CardProps } from './shared';
 
 const SLAP_AT = 60;
@@ -22,7 +20,7 @@ const SHEEN_W = 110;
 export type TypeCardProps = CardProps & { pub: string | null; beer: string | null };
 
 export function TypeCard({ data, t, index, count, pub, beer }: TypeCardProps) {
-  const { ref: shareRef, onLayout: onShareLayout, busy, toInstagram, shareImage, saveToPhotos } = useStickerShare(tr.nv.wrapped.shareSheet);
+  const { ref: shareRef, onLayout: onShareLayout, ...actions } = useWrappedShare();
   const [box, setBox] = useState({ w: 0, h: 0 });
   const k = Math.min(box.w / STORY_W, box.h / STORY_H);
   useHapticMarks(t, [IMPACT], 'hit');
@@ -91,23 +89,7 @@ export function TypeCard({ data, t, index, count, pub, beer }: TypeCardProps) {
         ) : null}
       </View>
       <Appear t={t} start={IMPACT + 620} duration={320} dy={10}>
-        <Button
-          label={tr.nv.wrapped.shareSheet.story}
-          icon="share"
-          disabled={busy}
-          onPress={Platform.OS === 'ios' ? toInstagram : shareImage}
-          testID="wrapped-share-story"
-        />
-        <Press
-          haptic
-          disabled={busy}
-          onPress={saveToPhotos}
-          accessibilityRole="button"
-          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, marginTop: 6 }}
-        >
-          <Icon name="download" size={18} color={W.paper} />
-          <WText style={{ fontFamily: 'SofiaSans-SemiBold', fontSize: 16, color: W.paper }}>{tr.nv.wrapped.shareSheet.save}</WText>
-        </Press>
+        <WrappedShareActions {...actions} testID="wrapped-share-story" />
       </Appear>
     </Animated.View>
   );
