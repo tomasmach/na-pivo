@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import { t as tr } from '@/i18n';
@@ -7,13 +7,12 @@ import { useHidePubNames } from '@/newlook/hiddenPubNames';
 import { useAccountStore } from '@/stores/accountStore';
 
 import { Sheet } from '../../components/overlays';
-import { Button } from '../../components/ui';
-import { useStickerShare } from '../sdileni/useStickerShare';
 import { StoryFrame } from './Frame';
 import { STORY_H, STORY_W } from './Label';
 import { wrappedCards, type WrappedCardKind } from './model';
 import { useTimeline } from './timeline';
 import { shownWrapped } from './useWrapped';
+import { WrappedShareActions, useWrappedShare } from './WrappedShareActions';
 
 const PREVIEW = 0.5;
 
@@ -23,7 +22,7 @@ export function WrappedShareSheet() {
   const accountId = useAccountStore((st) => st.session?.accountId ?? null);
   const secret = useHidePubNames();
   const t = useTimeline(true);
-  const { ref: shareRef, onLayout: onShareLayout, busy, toInstagram, shareImage, saveToPhotos } = useStickerShare(tr.nv.wrapped.shareSheet);
+  const { ref: shareRef, onLayout: onShareLayout, ...actions } = useWrappedShare();
   const data = shownWrapped(accountId);
   const cards = data ? wrappedCards(data) : [];
   const kind = cards.find((c) => c === card) as WrappedCardKind | undefined;
@@ -44,17 +43,7 @@ export function WrappedShareSheet() {
           </View>
         </View>
       ) : null}
-      <Button
-        label={tr.nv.wrapped.shareSheet.story}
-        icon="share"
-        disabled={busy || !kind}
-        onPress={Platform.OS === 'ios' ? toInstagram : shareImage}
-        testID="wrapped-sheet-story"
-      />
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Button flex label={tr.nv.wrapped.shareSheet.save} icon="download" kind="raised" disabled={busy || !kind} onPress={saveToPhotos} />
-        {Platform.OS === 'ios' ? <Button flex label={tr.nv.wrapped.shareSheet.more} icon="send" kind="raised" disabled={busy || !kind} onPress={shareImage} /> : null}
-      </View>
+      <WrappedShareActions {...actions} busy={actions.busy || !kind} testID="wrapped-sheet-story" />
     </Sheet>
   );
 }

@@ -35,6 +35,8 @@ handler500 = "pubs.web.pages.server_error"
 urlpatterns = [
     path("", home, name="home"),
     path("en", home, {"lang": "en"}, name="home-en"),
+    path("rok", RedirectView.as_view(url="/?utm_campaign=beer-year"), name="beer-year"),
+    path("year", RedirectView.as_view(url="/en?utm_campaign=beer-year"), name="beer-year-en"),
     path("robots.txt", robots_txt, name="robots-txt"),
     # Instagram lowercases links and TestFlight join codes are case-sensitive.
     path("beta", RedirectView.as_view(url="https://testflight.apple.com/join/FjDRJYPh"), name="beta"),

@@ -635,6 +635,7 @@ _CLIENT_EVENT_INTERACTION_TARGETS = {
     "community_cancel_event",
     "community_report",
     "friend_follow",
+    "beer_year_share",
     "friend_invite_share",
     "friend_invite_copy",
     "friend_request_send",

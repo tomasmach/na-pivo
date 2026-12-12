@@ -83,7 +83,7 @@ export const wrappedEn: typeof wrappedCs = {
     pub: 'PUB',
     beer: 'BEER',
     brand: 'NA PIVO',
-    web: 'na-pivo.cz',
+    web: 'na-pivo.cz/year',
     names: {
       'na-jedno': 'JUST ONE',
       partak: 'BUDDY',
@@ -104,6 +104,7 @@ export const wrappedEn: typeof wrappedCs = {
     },
   },
   shareSheet: {
+    message: (web: string) => `My beer year 2026. Get Na pivo https://${web}`,
     story: 'Share to story',
     save: 'Save image',
     more: 'Send elsewhere',

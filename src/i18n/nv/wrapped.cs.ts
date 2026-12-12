@@ -103,7 +103,7 @@ export const wrappedCs = {
     pub: 'HOSPODA',
     beer: 'PIVO',
     brand: 'NA PIVO',
-    web: 'na-pivo.cz',
+    web: 'na-pivo.cz/rok',
     names: {
       'na-jedno': 'NA JEDNO',
       partak: 'PARŤÁK',
@@ -124,6 +124,7 @@ export const wrappedCs = {
     },
   },
   shareSheet: {
+    message: (web: string) => `Můj pivní rok 2026. Stáhni si Na pivo https://${web}`,
     story: 'Sdílet do story',
     save: 'Uložit obrázek',
     more: 'Poslat jinam',
