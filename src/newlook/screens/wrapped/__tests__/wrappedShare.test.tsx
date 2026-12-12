@@ -18,10 +18,11 @@ jest.mock('@/compass/permissions', () => ({}));
 jest.mock('@/newlook/components/ui', () => ({}));
 jest.mock('@/newlook/ui/store', () => ({ toast: jest.fn() }));
 
-let share: ReturnType<typeof useWrappedShare>;
+const share = React.createRef<ReturnType<typeof useWrappedShare>>();
 
 function Card() {
-  share = useWrappedShare();
+  const actions = useWrappedShare();
+  React.useImperativeHandle(share, () => actions);
   return null;
 }
 
@@ -34,15 +35,15 @@ it('shares one PNG with its localized caption per tap and excludes saves', async
   await act(async () => { TestRenderer.create(<Card />); });
   jest.mocked(Share.share).mockReturnValueOnce(new Promise(() => {}));
   await act(async () => {
-    share.shareImage();
-    share.shareImage();
+    share.current!.shareImage();
+    share.current!.shareImage();
   });
   expect(Share.share).toHaveBeenCalledTimes(1);
   expect(Share.share).toHaveBeenCalledWith({ url: 'file:///mock-capture.png', message: expect.stringContaining('https://na-pivo.cz/rok') });
-  expect(share.busy).toBe(false);
-  await act(async () => share.toInstagram());
+  expect(share.current!.busy).toBe(false);
+  await act(async () => share.current!.toInstagram());
   expect(Linking.openURL).toHaveBeenCalledWith('instagram://story-camera');
-  await act(async () => share.saveToPhotos());
+  await act(async () => share.current!.saveToPhotos());
   expect(trackClientEvent).toHaveBeenCalledTimes(2);
   expect(trackClientEvent).toHaveBeenCalledWith({
     event: 'ui_interaction',
@@ -54,7 +55,7 @@ it('passes both the image and English link to the Android share module', async (
   jest.replaceProperty(Platform, 'OS', 'android');
   jest.replaceProperty(t.nv, 'wrapped', wrappedEn);
   await act(async () => { TestRenderer.create(<Card />); });
-  await act(async () => share.shareImage());
+  await act(async () => share.current!.shareImage());
   expect(mockSend).toHaveBeenCalledWith('file:///mock-capture.png', expect.stringContaining('https://na-pivo.cz/year'));
   expect(trackClientEvent).toHaveBeenCalledTimes(1);
 });
