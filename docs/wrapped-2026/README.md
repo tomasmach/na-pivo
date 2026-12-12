@@ -109,10 +109,11 @@ Karta má plnou výšku obrazovky. Pod status barem je lišta stories (segmenty 
 
 ### 7 · Typ a sdílení
 
-- Náhled obrázku do story, pod ním žluté tlačítko `Sdílet do story` a tiché `Uložit obrázek`.
-- Obrázek do story je etiketa 1080 × 1920: hlavička `PIVNÍ ROK 2026` a `Č. 7/7`, `MŮJ TYP`, název typu přes celou šířku etikety (velikost podle délky názvu), heslo, kresba typu nad rastrem, tabulka `PIV`, `VEČERŮ`, `HOSPODA`, `PIVO` a pata `NA PIVO` / `na-pivo.cz`. Řádky hospoda a pivo chybí, když karta 3 nebo 4 chyběla.
-- Sdílení použije stávající `useStickerShare` (`src/newlook/screens/sdileni/useStickerShare.ts`): na iOS schránka a `instagram://story-camera`, na Androidu systémové sdílení, všude Fotky.
-- Karty 1 až 6 sdílí ikona v liště. Otevře sheet s náhledem obrázku 1080 × 1920: hotová karta bez animace, nahoře `PIVNÍ ROK 2026` a `NA PIVO`, dole `na-pivo.cz`, okraje mimo pruhy, které v story zakrývá Instagram.
+- Pod náhledem obrázku je žluté tlačítko `Sdílet do story`, pod ním `Uložit obrázek` a na iOS ještě `Poslat jinam`.
+- Obrázek do story je etiketa 1080 × 1920: hlavička `PIVNÍ ROK 2026` a `Č. 7/7`, `MŮJ TYP`, název typu přes celou šířku etikety (velikost podle délky názvu), heslo, kresba typu nad rastrem, tabulka `PIV`, `VEČERŮ`, `HOSPODA`, `PIVO` a pata `NA PIVO` / `na-pivo.cz/rok` (anglicky `na-pivo.cz/year`). Řádky hospoda a pivo chybí, když karta 3 nebo 4 chyběla.
+- Na iOS vložíš do story obrázek ze schránky. Přes "Poslat jinam" na iOS a systémové sdílení na Androidu předá appka obrázek i text s odkazem. Cílová aplikace může text vynechat. Všechny karty jde uložit do Fotek.
+- Odkazy `/rok` a `/year` otevřou český nebo anglický web s kampaní `beer-year`. Web nečte osobní výsledky. Každý pokus o sdílení zaznamená appka jako `ui_interaction` s `target=beer_year_share`, `action=share` a `mode=image`. Uložení obrázku se nepočítá.
+- Karty 1 až 6 sdílí ikona v liště. Otevře sheet s náhledem obrázku 1080 × 1920: hotová karta bez animace, nahoře `PIVNÍ ROK 2026` a `NA PIVO`, dole stejná adresa jako na etiketě, okraje mimo pruhy, které v story zakrývá Instagram.
 
 ## Typy
 

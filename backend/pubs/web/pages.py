@@ -210,6 +210,7 @@ def render_page(
     indexable: bool = True,
     follow: bool = False,
     canonical_params: dict | None = None,
+    footer_campaign: str = "web",
     with_map: bool = False,
     canonical_noindex: bool = False,
 ) -> HttpResponse:
@@ -246,8 +247,8 @@ def render_page(
         # Pages that are only out of the index still get a share preview.
         "shareable": indexable or (follow and status == 200),
         "account": _account_card(getattr(request, "web_account", None)),
-        "app_store_url": app_store_url("web"),
-        "play_store_url": play_store_url("web"),
+        "app_store_url": app_store_url(footer_campaign),
+        "play_store_url": play_store_url(footer_campaign),
         "privacy_url": web_reverse("web-privacy", lang),
         "terms_url": web_reverse("web-terms", lang),
         "search_query": request.GET.get("q", "")[:120] if section == "search" else "",
