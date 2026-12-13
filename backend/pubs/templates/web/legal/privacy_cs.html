@@ -1,7 +1,7 @@
-{% load web %}{# Legal text: change a word only together with the date under the heading. #}
+{% load web %}
 <article class="pp-legal__doc">
   <h1 class="np-h1">Zásady ochrany osobních údajů</h1>
-  <p class="pp-legal__updated">Poslední aktualizace: 14. listopadu 2026</p>
+  <p class="pp-legal__updated">Poslední aktualizace: 13. prosince 2026</p>
   <details class="pp-legal__contents">
     <summary class="pp-select__bar">Obsah{% icon "chevron-down" %}</summary>
     <nav aria-label="Obsah dokumentu">{% include "web/legal/privacy_cs_toc.html" %}</nav>
@@ -87,19 +87,22 @@
   <h3>Dosah hospod</h3>
   <p>Abychom mohli hospodám ukázat, kolik lidí je v Na pivo vidí, počítáme u každé hospody, kolikrát se její špendlík objevil na mapě, kolikrát někdo otevřel její detail a kolikrát klepl na navigaci. Aplikace k tomu posílá jen označení hospody a akci, vaši polohu ne. Aby se jeden člověk nepočítal dvakrát, server si 90 dní pamatuje, který účet hospodu daný den viděl. Ukládá k tomu jen otisk účtu, který z účtu umí spočítat pouze náš server. Potom zůstanou jen souhrnná čísla, která nikoho neoznačují. Se smazáním účtu otisky smažeme. Hospodám ukazujeme jen souhrnná čísla.</p>
 
+  <h3 id="report">Report čepu pro pivovary</h3>
+  <p>Když projevíte zájem o report, uložíme název pivovaru, vaše jméno, e-mail, čas odeslání a případnou poznámku. Údaje použijeme jen k domluvě o reportu. Kontakt vedeme odděleně od účtu v aplikaci. O smazání nám můžete kdykoli napsat. Do statistik webu počítáme nové zájemce bez jejich kontaktních údajů.</p>
+
   <h3>Návštěvnost webu</h3>
-  <p>Web na-pivo.cz u každé stránky počítá, kolikrát ji někdo otevřel a kolikrát odtud klepl na odkaz do App Store nebo Google Play. U stránky hospody počítá i klepnutí na navigaci. K tomu si zapíše, odkud návštěvník přišel (třeba z vyhledávače, ze sociální sítě nebo z jiného webu, u odkazu i název toho webu a kampaň uvedenou v odkazu), v jakém jazyce stránku četl a jestli má iPhone, Android, nebo jiné zařízení. Web nepoužívá cookies a neukládá IP adresu ani nic jiného, podle čeho by šlo návštěvníka poznat. Kolikrát se web ukázal ve výsledcích vyhledávání Google a na jaké dotazy, zjišťujeme ve službě Google Search Console. Ta nám dává jen souhrnná čísla, žádné údaje o konkrétních lidech.</p>
+  <p>Web na-pivo.cz u každé stránky počítá, kolikrát ji někdo otevřel a kolikrát odtud klepl na odkaz do App Store nebo Google Play. U stránky hospody počítá i klepnutí na navigaci. K tomu si zapíše, odkud návštěvník přišel (třeba z vyhledávače, ze sociální sítě nebo z jiného webu, u odkazu i název toho webu a kampaň uvedenou v odkazu), v jakém jazyce stránku četl a jestli má iPhone, Android, nebo jiné zařízení. Měření návštěvnosti nepoužívá cookies a neukládá IP adresu ani nic jiného, podle čeho by šlo návštěvníka poznat. Kolikrát se web ukázal ve výsledcích vyhledávání Google a na jaké dotazy, zjišťujeme ve službě Google Search Console. Ta nám dává jen souhrnná čísla, žádné údaje o konkrétních lidech.</p>
 
   <h3>Co NEsbíráme</h3>
   <ul>
-    <li>Přihlášení je nepovinné; e-mail ani jméno nesbíráme, dokud si dobrovolně nevytvoříte účet.</li>
+    <li>K používání aplikace bez přihlášení nepotřebujeme vaše jméno ani e-mail.</li>
     <li>Nepoužíváme reklamní SDK, externí analytické nástroje ani sledování napříč aplikacemi či weby.</li>
     <li>Neukládáme průběžnou historii vaší polohy, GPS body ani trasu pohybu.</li>
     <li>Kontakty, fotogalerii ani jiná data z telefonu nečteme; k fotce se dostaneme jen tehdy, když ji sami vyberete nebo vyfotíte.</li>
   </ul>
 
   <h2 id="pouziti">Jak data používáme</h2>
-  <p>Zpracovávaná data slouží výhradně k fungování aplikace:</p>
+  <p>Údaje z aplikace používáme k těmto účelům:</p>
   <ul>
     <li><strong>Poloha a pohybové senzory</strong> – nalezení hospod v okolí, směrová šipka, mapa a volitelné hospodské připomínky.</li>
     <li><strong>Anonymní účet zařízení</strong> – odlišení jednotlivých zařízení bez osobní registrace.</li>
@@ -161,7 +164,7 @@
     <li><strong>přenositelnost</strong> údajů,</li>
     <li><strong>vznést námitku</strong> proti zpracování.</li>
   </ul>
-  <p>V aplikaci si můžete vyžádat e-mailem export hlavního obsahu svého účtu (deník, návštěvy, hodnocení, profil, sociální data) a účet i data <a href="{% web_url "web-delete-account" %}">smazat</a>. U anonymního používání má vaše instalace na našem serveru dočasný účet zařízení pod náhodným UUID – k němu se synchronizuje Pivní deník a další obsah, ale bez přihlášení neznáme vaše jméno ani e-mail. S jakýmkoli dalším dotazem nebo požadavkem se ozvěte na kontakt uvedený níže.</p>
+  <p>V aplikaci si můžete vyžádat e-mailem export hlavního obsahu svého účtu (deník, návštěvy, hodnocení, profil, sociální data) a účet i data <a href="{% web_url "web-delete-account" %}">smazat</a>. U anonymního používání má vaše instalace na našem serveru dočasný účet zařízení pod náhodným UUID – k němu se synchronizuje Pivní deník a další obsah, ale k tomuto účtu nepřiřazujeme vaše jméno ani e-mail. S jakýmkoli dalším dotazem nebo požadavkem se ozvěte na kontakt uvedený níže.</p>
 
   <h2 id="deti">Děti</h2>
   <p>Aplikace není určena dětem. Vzhledem k tématu (vyhledávání hospod) je určena dospělým uživatelům a vědomě nesbíráme žádné údaje o dětech.</p>

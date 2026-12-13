@@ -5659,3 +5659,79 @@ msgstr "%(first)s–%(last)s of %(total)s"
 
 msgid "Je tu teď narváno. Zkus stránku za chvíli načíst znovu."
 msgstr "It's packed in here right now. Try reloading the page in a moment."
+
+msgid "Jste pivovar? Report čepu"
+msgstr "Run a brewery? See the tap report"
+
+msgid "Pro pivovary"
+msgstr "For breweries"
+
+msgid "Měsíční report čepu pro pivovary"
+msgstr "Monthly tap report for breweries"
+
+msgid "Kde čepují vaše pivo, kde přibylo nebo zmizelo a kolik stojí půllitr v jednotlivých krajích. Podívejte se na ukázku z dat Na pivo."
+msgstr "See which pubs serve your beer, where it went on or off tap and what a half litre costs by region. Explore a sample using Na pivo data."
+
+msgid "Měsíční report čepu"
+msgstr "Monthly tap report"
+
+msgid "Chystám pro pivovary přehled ze zápisů lidí v Na pivo. Uvidíte, kde vaše pivo čepují, kde za poslední měsíc přibylo na čepu a odkud zmizelo."
+msgstr "I’m putting together a report for breweries using contributions from Na pivo users. See which pubs serve your beer and where it went on or off tap in the past month."
+
+msgid "Cenu půllitru porovnáte s mediánem v každém kraji a zjistíte, kde si lidé zapsali nejvíc vašich piv."
+msgstr "Compare the price of a half litre with the median in each region and see where people logged the most of your beer."
+
+#, python-format
+msgid "Ukázka k %(day)s"
+msgstr "Sample as of %(day)s"
+
+msgid "Značka celkem"
+msgstr "Brand total"
+
+#, python-format
+msgid "Počítám piva potvrzená za posledních %(fresh_days)s dní aspoň ve %(min_pubs)s hospodách."
+msgstr "Includes beers confirmed in at least %(min_pubs)s pubs in the last %(fresh_days)s days."
+
+#, python-format
+msgid "Obvyklá cena půllitru (%(beer)s)"
+msgstr "Typical price per half litre (%(beer)s)"
+
+#, python-format
+msgid "%(price)s Kč"
+msgstr "%(price)s CZK"
+
+msgid "Málo cen"
+msgstr "Too few prices"
+
+msgid "Kde značku čepuje nejvíc hospod"
+msgstr "Regions with the most pubs serving this brand"
+
+msgid "Pro ukázku zatím nemám dost potvrzených čepů."
+msgstr "I don’t have enough confirmed taps for a sample yet."
+
+msgid "Díky za zájem."
+msgstr "Thanks for your interest."
+
+msgid "Ozvu se vám e-mailem."
+msgstr "I’ll be in touch by email."
+
+msgid "Máte zájem o report?"
+msgstr "Interested in the report?"
+
+msgid "Z této adresy už přišlo několik žádostí. Zkuste to prosím za hodinu."
+msgstr "Several requests have already come from this address. Please try again in an hour."
+
+msgid "Název pivovaru"
+msgstr "Brewery name"
+
+msgid "Poznámka (nepovinná)"
+msgstr "Note (optional)"
+
+msgid "E-mail použiju jen k domluvě o reportu."
+msgstr "I’ll only use your email to discuss the report."
+
+msgid "Odesílám…"
+msgstr "Sending…"
+
+msgid "Mám zájem o report"
+msgstr "I’m interested in the report"

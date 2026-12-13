@@ -20,6 +20,7 @@ from .models import (
     BeerBrand,
     BeerProduct,
     BeerProductMergeAudit,
+    BreweryInterest,
     CanonicalPub,
     ClientEvent,
     ContentReport,
@@ -764,6 +765,13 @@ class PubReachDailyAdmin(_ImmutableAdmin, PubsAdmin):
             "report_url": reverse("admin:pubs_pubreachdaily_report"),
         }
         return TemplateResponse(request, "admin/pubs/pub_reach_report.html", context)
+
+
+@admin.register(BreweryInterest)
+class BreweryInterestAdmin(_ReadOnlyAdmin, PubsAdmin):
+    list_display = ("brewery", "name", "email", "created_at")
+    readonly_fields = ("created_at",)
+    ordering = ("-created_at",)
 
 
 @admin.register(WebStatsDaily)

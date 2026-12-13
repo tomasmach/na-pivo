@@ -32,6 +32,7 @@ from pubs.web.auth_views import (
     reset_password,
 )
 from pubs.web.beer_index import beer_index, beer_index_og
+from pubs.web.breweries import breweries
 from pubs.web.delete_account_views import delete_account, delete_account_confirm
 from pubs.web.diary_views import diary, log_beer, night, profile
 from pubs.web.invite_views import plan_invite, plan_invite_calendar, plan_invite_og
@@ -79,6 +80,7 @@ urlpatterns = [
 
     *bilingual("pivni-index", "en/beer-index", beer_index, "web-beer-index"),
 
+    *bilingual("pro-pivovary", "en/for-breweries", breweries, "web-breweries"),
     *bilingual("o-appce", "en/about", about, "web-about"),
     *bilingual("pivni-index/og.png", "en/beer-index/og.png", beer_index_og, "beer-index-og"),
 

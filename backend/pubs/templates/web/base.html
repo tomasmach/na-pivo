@@ -36,6 +36,6 @@
 <a class="np-skip np-btn np-btn--primary" href="#{{ main_id|default:"obsah" }}">{% translate "Přeskočit na obsah" %}</a>
 {% block shell %}{% endblock %}
 {% block scripts %}{% endblock %}
-<script src="{% asset "stats.js" %}" defer></script>
+{% if not skip_stats %}<script src="{% asset "stats.js" %}" defer></script>{% endif %}
 </body>
 </html>

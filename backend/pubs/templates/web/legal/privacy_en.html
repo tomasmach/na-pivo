@@ -1,7 +1,7 @@
-{% load web %}{# Legal text: change a word only together with the date under the heading. #}
+{% load web %}
 <article class="pp-legal__doc">
   <h1 class="np-h1">Privacy Policy</h1>
-  <p class="pp-legal__updated">Last updated: 14 November 2026</p>
+  <p class="pp-legal__updated">Last updated: 13 December 2026</p>
   <p class="pp-legal__updated">This is an English translation for convenience. The Czech version is the binding one.</p>
   <details class="pp-legal__contents">
     <summary class="pp-select__bar">Contents{% icon "chevron-down" %}</summary>
@@ -88,19 +88,22 @@
   <h3>Pub reach</h3>
   <p>So we can show pubs how many people see them in Na pivo, we count for each pub how often its pin appeared on the map, how often someone opened its page and how often someone tapped navigation. The app sends only which pub it was and the action, not your location. So that one person is not counted twice, the server remembers for 90 days which account saw the pub on a given day. It stores only a fingerprint of the account that only our server can compute from the account. After that only totals remain, and they identify nobody. Deleting your account deletes the fingerprints. Pubs only ever see totals.</p>
 
+  <h3 id="report">Tap report for breweries</h3>
+  <p>When you register interest in the report, we store the brewery name, your name and email address, the submission time and any note you include. We use these details only to discuss the report with you. We keep them separate from your app account. You can contact us at any time to request deletion. Website statistics count new enquiries without including contact details.</p>
+
   <h3>Website traffic</h3>
-  <p>For every page of the na-pivo.cz website we count how many times someone opened it and how many times someone tapped a link to the App Store or Google Play there. On a pub page we also count navigation taps. Along with that we note where the visitor came from (for example a search engine, a social network or another website; for a link, also the name of that website and the campaign stated in the link), the language of the page and whether it is an iPhone, an Android phone or another device. The website uses no cookies and stores no IP address or anything else that could recognise a visitor. How often the website appeared in Google search results, and for which searches, we learn from Google Search Console. It gives us only totals, no data about individual people.</p>
+  <p>For every page of the na-pivo.cz website we count how many times someone opened it and how many times someone tapped a link to the App Store or Google Play there. On a pub page we also count navigation taps. Along with that we note where the visitor came from (for example a search engine, a social network or another website; for a link, also the name of that website and the campaign stated in the link), the language of the page and whether it is an iPhone, an Android phone or another device. Traffic measurement uses no cookies and stores no IP address or anything else that could recognise a visitor. How often the website appeared in Google search results, and for which searches, we learn from Google Search Console. It gives us only totals, no data about individual people.</p>
 
   <h3>What we do NOT collect</h3>
   <ul>
-    <li>Signing in is optional; we collect neither an email address nor a name until you voluntarily create an account.</li>
+    <li>You can use the app without signing in or providing your name or email address.</li>
     <li>We use no advertising SDKs, no external analytics tools and no tracking across apps or websites.</li>
     <li>We do not store a continuous history of your location, GPS points or your movement route.</li>
     <li>We do not read your contacts, your photo library or other data on your phone; we only get to a photo when you pick it or take it yourself.</li>
   </ul>
 
   <h2 id="pouziti">How we use data</h2>
-  <p>The data we process serves only to run the app:</p>
+  <p>We use data from the app for the following purposes:</p>
   <ul>
     <li><strong>Location and motion sensors</strong>: finding pubs nearby, the direction arrow, the map and the optional pub reminders.</li>
     <li><strong>Anonymous device account</strong>: telling individual devices apart without personal registration.</li>
@@ -162,7 +165,7 @@
     <li><strong>data portability</strong>,</li>
     <li><strong>object</strong> to the processing.</li>
   </ul>
-  <p>In the app you can request an export of the main content of your account by email (diary, visits, ratings, profile, social data) and also <a href="{% web_url "web-delete-account" %}">delete</a> the account and its data. When you use the app anonymously, your installation has a temporary device account on our server under a random UUID. The Beer Diary and other content sync to it, but without you signing in we know neither your name nor your email address. With any other question or request, get in touch at the contact address below.</p>
+  <p>In the app you can request an export of the main content of your account by email (diary, visits, ratings, profile, social data) and also <a href="{% web_url "web-delete-account" %}">delete</a> the account and its data. When you use the app anonymously, your installation has a temporary device account on our server under a random UUID. The Beer Diary and other content sync to it, but we do not associate your name or email address with that device account. With any other question or request, get in touch at the contact address below.</p>
 
   <h2 id="deti">Children</h2>
   <p>The app is not meant for children. Given the subject (finding pubs) it is meant for adult users and we knowingly collect no data about children.</p>

@@ -92,6 +92,7 @@
 .np-crumbs { margin-bottom: 40px; }
 .rs-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); align-items: start; gap: 48px; }
 .rs-head__main { display: grid; justify-items: start; gap: 20px; min-width: 0; }
+.rs-brewery { padding-block: 13px; margin-block: -13px; text-decoration: underline; text-underline-offset: 3px; }
 .rs-head__main .np-h1 { max-width: 900px; overflow-wrap: anywhere; }
 .rs-h1--long { font-size: 64px; }
 .rs-head__stats { align-items: flex-start; margin-top: 12px; }
