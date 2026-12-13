@@ -26,6 +26,7 @@
       {% for stat in head_stats %}{% include "web/components/stat.html" with value=stat.value label=stat.label sub=stat.sub %}{% endfor %}
     </div>
     {% endif %}
+    {% if kind == "brand" and day %}<a class="np-small np-muted rs-brewery" referrerpolicy="origin" href="{% web_url "web-breweries" %}">{% translate "Jste pivovar? Report čepu" %}</a>{% endif %}
   </div>
 </section>
 

@@ -1,0 +1,42 @@
+{% extends "web/public.html" %}
+{% load i18n web %}
+{% block stylesheet %}{% stylesheet "public-pages.css" %}{% endblock %}
+{% block content %}
+{% include "web/components/breadcrumbs.html" %}
+<div class="brewery">
+  <div>
+    <header class="np-page-head">
+      <h1 class="np-h1">{% translate "Měsíční report čepu" %}</h1>
+      <p class="np-lead">{% translate "Chystám pro pivovary přehled ze zápisů lidí v Na pivo. Uvidíte, kde vaše pivo čepují, kde za poslední měsíc přibylo na čepu a odkud zmizelo." %}</p>
+      <p class="np-lead">{% translate "Cenu půllitru porovnáte s mediánem v každém kraji a zjistíte, kde si lidé zapsali nejvíc vašich piv." %}</p>
+    </header>
+    {% if sample %}
+    <section aria-labelledby="sample">
+      <div class="brewery__heading">
+        <h2 class="np-h2" id="sample">{{ sample.brand }}</h2>
+        <span class="np-muted">{% blocktranslate with day=sample.day|timed %}Ukázka k {{ day }}{% endblocktranslate %}</span>
+      </div>
+      <div class="np-list">
+        {% translate "Značka celkem" as brand_label %}
+        {% blocktranslate asvar scope %}Počítám piva potvrzená za posledních {{ fresh_days }} dní aspoň ve {{ min_pubs }} hospodách.{% endblocktranslate %}
+        {% include "web/components/row.html" with title=brand_label meta=scope value=brand_pubs only %}
+        {% include "web/components/row.html" with title=sample.beer.name value=beer_pubs only %}
+        {% blocktranslate with beer=sample.beer.name asvar price_label %}Obvyklá cena půllitru ({{ beer }}){% endblocktranslate %}
+        {% if sample.beer.median %}{% blocktranslate with price=sample.beer.median asvar price_text %}{{ price }} Kč{% endblocktranslate %}{% else %}{% translate "Málo cen" as price_text %}{% endif %}
+        {% include "web/components/row.html" with title=price_label value=price_text only %}
+      </div>
+      {% if regions %}
+      <h3 class="np-title">{% translate "Kde značku čepuje nejvíc hospod" %}</h3>
+      <ul class="brewery__regions" role="list">
+        {% for name,count in regions %}<li>{{ name }} <strong>({{ count }})</strong></li>{% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+    {% else %}
+    <p class="np-muted">{% translate "Pro ukázku zatím nemám dost potvrzených čepů." %}</p>
+    {% endif %}
+  </div>
+  {% include "web/components/brewery_form.html" %}
+</div>
+{% endblock %}
+{% block scripts %}{% if not sent %}<script src="{% asset "breweries.js" %}" defer></script>{% endif %}{% endblock %}

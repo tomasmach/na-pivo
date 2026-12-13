@@ -10,7 +10,7 @@
   <span class="np-ranges">{% for range in ranges %}<a{% if range.from == start and range.to == end %} class="np-active"{% endif %} href="?from={{ range.from|date:"Y-m-d" }}&amp;to={{ range.to|date:"Y-m-d" }}">posledních {{ range.days }} dní</a>{% endfor %}</span>
 </form>
 <p>Období {{ start|date:"j. n. Y" }} až {{ end|date:"j. n. Y" }}. {% if report.first_day %}Web měřím od {{ report.first_day|date:"j. n. Y" }}.{% endif %}
-Web nic neukládá o návštěvníkovi (žádné cookies, IP adresa ani otisk prohlížeče), takže počítá návštěvy, ne lidi. Boti se nepočítají.</p>
+Webová analytika nic neukládá o návštěvníkovi (žádné cookies, IP adresa ani otisk prohlížeče), takže počítá návštěvy, ne lidi. Boti se nepočítají.</p>
 
 <div class="ws-grid">
 <div>
@@ -68,7 +68,7 @@ Web nic neukládá o návštěvníkovi (žádné cookies, IP adresa ani otisk pr
 
 <h2>Stránky</h2>
 <table class="ws-table"><thead><tr><th>Stránka</th><th class="ws-num">Otevření</th><th class="ws-num">Příchody</th><th class="ws-num">Z vyhledávačů</th><th class="ws-num">App Store</th><th class="ws-num">Google Play</th><th class="ws-num">Do storu na 100</th></tr></thead><tbody>
-{% for row in report.pages %}<tr><td>{{ row.label }}</td><td class="ws-num">{{ row.views }}</td><td class="ws-num">{{ row.entrances }}</td><td class="ws-num">{{ row.search }}</td><td class="ws-num">{{ row.store_ios }}</td><td class="ws-num">{{ row.store_android }}</td><td class="ws-num">{{ row.store_rate|default_if_none:"–" }}</td></tr>{% empty %}<tr><td colspan="7">Nic.</td></tr>{% endfor %}
+{% for row in report.pages %}<tr><td>{{ row.label }}{% if row.key == "web-breweries" %}<br>Noví zájemci o report čepu ({{ row.brewery_interest }}){% endif %}</td><td class="ws-num">{{ row.views }}</td><td class="ws-num">{{ row.entrances }}</td><td class="ws-num">{{ row.search }}</td><td class="ws-num">{{ row.store_ios }}</td><td class="ws-num">{{ row.store_android }}</td><td class="ws-num">{{ row.store_rate|default_if_none:"–" }}</td></tr>{% empty %}<tr><td colspan="7">Nic.</td></tr>{% endfor %}
 </tbody></table>
 
 <h2>Nejčtenější hospody, piva, města a trasy</h2>

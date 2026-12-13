@@ -14,7 +14,7 @@
     </form>
     <div class="np-header__actions">
       {% include "web/components/public_account.html" %}
-      <a class="np-btn np-btn--primary" href="{% web_url "home" %}">{% translate "Stáhnout appku" %}</a>
+      <a class="np-btn{% if not quiet_download %} np-btn--primary{% endif %}" href="{% web_url "home" %}">{% translate "Stáhnout appku" %}</a>
     </div>
     <div class="np-header__menu">
       {% if page.account %}<a class="np-header__me" href="{% web_url "web-diary" %}" aria-label="{% translate "Deník" %}">{% include "web/components/avatar.html" with name=page.account.name src=page.account.avatar_url ring=True %}</a>{% endif %}
@@ -29,7 +29,7 @@
       </nav>
       <div class="np-header__mobile-actions">
         {% include "web/components/public_account.html" with mobile=True %}
-        <a class="np-btn np-btn--primary" href="{% web_url "home" %}">{% translate "Stáhnout appku" %}</a>
+        <a class="np-btn{% if not quiet_download %} np-btn--primary{% endif %}" href="{% web_url "home" %}">{% translate "Stáhnout appku" %}</a>
       </div>
       <a class="np-btn np-btn--ghost" href="#" data-menu-close>{% icon "x" "np-icon--s" %}{% translate "Zavřít" %}</a>
     </div>

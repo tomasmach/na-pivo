@@ -183,8 +183,8 @@ def test_sitemap_lists_both_languages_of_every_page(client, settings):
     root = ElementTree.fromstring(response.content)
     urls = {url.findtext("s:loc", namespaces=ns): url for url in root.findall("s:url", ns)}
     pages = ("/", "/en", "/ceny", "/en/prices", "/hospody", "/en/pubs", "/zebricky", "/en/rankings")
-    # No tour is published yet, so /trasy is not listed.
     pages += ("/novinky", "/en/news", "/pivni-index", "/en/beer-index", "/o-appce", "/en/about")
+    pages += ("/pro-pivovary", "/en/for-breweries")
     pages += ("/ochrana-soukromi", "/en/privacy", "/podminky", "/en/terms")
     assert set(urls) == {f"https://na-pivo.cz{path}" for path in pages}
     alternates = {

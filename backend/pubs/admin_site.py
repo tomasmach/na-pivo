@@ -24,6 +24,7 @@ SECTIONS = [
     ("Pivo", [
         ("beerproduct", "Piva", "sports_bar"),
         ("beerbrand", "Pivovary", "factory"),
+        ("breweryinterest", "Zájemci o report čepu", "mail"),
     ]),
     ("Čísla", [
         ("webstatsdaily", "Web analytika", "bar_chart"),

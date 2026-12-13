@@ -388,3 +388,22 @@ a.tr-stop__name:hover { text-decoration: underline; }
   .pp-toolbar { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
   .pp-toolbar > .pp-more { order: -1; align-self: flex-start; }
 }
+
+.brewery {
+  display: grid; grid-template-columns: minmax(0, 620px) minmax(340px, 460px);
+  align-items: start; justify-content: space-between; gap: 64px; margin-top: 32px;
+}
+.brewery__heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.brewery .np-row { --np-row-inset: 0; padding-inline: 0; }
+.brewery .np-row__value { font-size: 32px; }
+.brewery .np-title { margin-top: 20px; }
+.brewery__regions { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 0; margin: 10px 0 0; list-style: none; color: var(--np-text-2); }
+.brewery__regions strong { color: var(--np-white); }
+.brewery textarea { padding-block: 12px; resize: vertical; }
+.brewery #kontakt { scroll-margin-top: 24px; }
+@media (max-width: 960px) {
+  .brewery { grid-template-columns: minmax(0, 620px); gap: 40px; margin-top: 20px; }
+  .brewery .np-lead { font-size: 16px; }
+  .brewery .np-row { min-height: 52px; }
+  .brewery .np-row__value { font-size: 26px; }
+}
