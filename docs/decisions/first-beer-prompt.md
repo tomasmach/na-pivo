@@ -8,7 +8,7 @@ Kdo nainstaluje appku poprvé a nemá zapsané žádné pivo, vidí po úvodu na
 
 ## Měření
 
-`ui_interaction` s `target = first_beer_prompt` a akcí `shown` (pokaždé, když se karta na mapě objeví, i víckrát za spuštění appky; měření bere první), `tap` nebo `decline`. Zapsané pivo je `DrinkLog` účtu. Bez sítě se události ztratí jako všechna ostatní telemetrie.
+`ui_interaction` s `target = first_beer_prompt` a akcí `shown` (jednou po každém vykreslení karty, jakmile je mapa v popředí; za spuštění appky jich může přijít víc a měření bere první), `tap` nebo `decline`. Zapsané pivo je `DrinkLog` účtu. Bez sítě se události ztratí jako všechna ostatní telemetrie.
 
 Události odcházejí v dávkách po 15 s, takže pivo zapsané hned po ťuknutí může na server dorazit dřív než `shown`. Proto okno začíná 5 minut před prvním `shown`. Po přihlášení do staršího účtu se události anonymního účtu přesunou k němu, proto se nepočítá účet, který měl pivo už před tímto oknem.
 

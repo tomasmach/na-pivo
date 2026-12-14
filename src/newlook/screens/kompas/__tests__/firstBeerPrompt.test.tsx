@@ -136,6 +136,12 @@ test('an install that is not fresh never sees it', () => {
   expect(trackUiInteraction).not.toHaveBeenCalledWith('first_beer_prompt', 'shown');
 });
 
+test('a fresh install still in the onboarding does not see it yet', () => {
+  useOnboardingStore.setState({ completed: false, firstBeerPrompt: true });
+  expect(texts(render())).not.toContain(K().firstBeerTitle);
+  expect(trackUiInteraction).not.toHaveBeenCalledWith('first_beer_prompt', 'shown');
+});
+
 test('closing it keeps it closed', () => {
   useOnboardingStore.setState({ completed: true, firstBeerPrompt: true });
   const root = render();

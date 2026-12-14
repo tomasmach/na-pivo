@@ -17,7 +17,7 @@ import { useCounterSegment } from '../stamgast/counterSegment';
 
 /** Owed after the onboarding until the first drink lands here or on the account. */
 export function useFirstBeerPrompt(): boolean {
-  const owed = useOnboardingStore((st) => st.firstBeerPrompt);
+  const owed = useOnboardingStore((st) => st.firstBeerPrompt && st.completed);
   const logged = useTallyStore((st) => (st.current?.drinks.length ?? 0) > 0 || st.history.some((session) => session.drinks.length > 0));
   const onAccount = useAccountStore((st) => (st.profile?.stats?.totalBeers ?? 0) > 0);
   const done = logged || onAccount;
