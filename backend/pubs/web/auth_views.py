@@ -326,6 +326,13 @@ def logout(request: HttpRequest) -> HttpResponse:
     return HttpResponseRedirect(web_reverse("home"))
 
 
+def back_to_sign_in(request: HttpRequest, next_url: str | None, lang: str) -> HttpResponse:
+    """The sign-in page with a fresh CSRF token, for a Google or Apple start that cannot go on."""
+
+    next_url = safe_next(request, next_url)
+    return HttpResponseRedirect(web_reverse("web-login", lang) + (f"?{urlencode({'next': next_url})}" if next_url else ""))
+
+
 def _oauth_redirect_uri(provider: str) -> str:
     return f"{settings.PUBLIC_WEB_ORIGIN}{reverse('web-oauth-return', kwargs={'provider': provider})}"
 
@@ -341,8 +348,7 @@ def oauth_start(request: HttpRequest, provider: str) -> HttpResponse:
     if provider not in _PROVIDERS or not _client_id(provider):
         raise Http404
     if request.method != "POST":
-        next_url = safe_next(request, request.GET.get("next"))
-        return HttpResponseRedirect(web_reverse("web-login") + (f"?{urlencode({'next': next_url})}" if next_url else ""))
+        return back_to_sign_in(request, request.GET.get("next"), request.web_lang)
     if "start" not in request.POST:
         return _oauth_finish(request, provider)
     if _over_limit(request, "auth"):

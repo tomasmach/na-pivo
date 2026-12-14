@@ -223,7 +223,8 @@ def render_page(
     canonical and hreflang addresses, which otherwise drop the query string.
     ``with_map=True`` lets the page load the street map of ``web/components/map.html``.
     ``canonical_noindex=True`` keeps the canonical on a page out of the index: a search within a list
-    points at the list itself. A 429 or 5xx page has no footer and reads nothing from the database.
+    points at the list itself. A 429 or 5xx page reads nothing from the database: its footer leaves out
+    the cities and beers and its menu the tours.
     ``form_redirects_to`` lists the origins a form of the page may lead to through a redirect.
     """
 
