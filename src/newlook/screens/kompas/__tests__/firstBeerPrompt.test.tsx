@@ -119,7 +119,7 @@ afterEach(() => {
 });
 
 test('right after the onboarding the map offers the first beer and one tap opens the counter', () => {
-  useOnboardingStore.getState().complete();
+  useOnboardingStore.setState({ completed: true, firstBeerPrompt: true });
   const root = render();
 
   expect(texts(root)).toContain(K().firstBeerTitle);
@@ -130,14 +130,14 @@ test('right after the onboarding the map offers the first beer and one tap opens
   expect(trackUiInteraction).toHaveBeenCalledWith('first_beer_prompt', 'tap');
 });
 
-test('an install that went through the onboarding before never sees it', () => {
+test('an install that is not fresh never sees it', () => {
   useOnboardingStore.setState({ completed: true, firstBeerPrompt: false });
   expect(texts(render())).not.toContain(K().firstBeerTitle);
   expect(trackUiInteraction).not.toHaveBeenCalledWith('first_beer_prompt', 'shown');
 });
 
 test('closing it keeps it closed', () => {
-  useOnboardingStore.getState().complete();
+  useOnboardingStore.setState({ completed: true, firstBeerPrompt: true });
   const root = render();
 
   press(root, t.nv.common.close);
@@ -147,7 +147,7 @@ test('closing it keeps it closed', () => {
 });
 
 test('the first logged drink retires it, even after that drink is removed', () => {
-  useOnboardingStore.getState().complete();
+  useOnboardingStore.setState({ completed: true, firstBeerPrompt: true });
   const root = render();
   expect(texts(root)).toContain(K().firstBeerTitle);
 
@@ -164,13 +164,13 @@ test('the first logged drink retires it, even after that drink is removed', () =
 });
 
 test('signing in to an account that already has beers does not offer the first one', () => {
-  useOnboardingStore.getState().complete();
+  useOnboardingStore.setState({ completed: true, firstBeerPrompt: true });
   useAccountStore.setState({ profile: { stats: { totalBeers: 3 } } as AccountProfile });
   expect(texts(render())).not.toContain(K().firstBeerTitle);
 });
 
 test('asking for location comes first, a refused location or an empty area gives way to it', () => {
-  useOnboardingStore.getState().complete();
+  useOnboardingStore.setState({ completed: true, firstBeerPrompt: true });
   mockKompas.current = kompas('undetermined');
   const asking = render();
   expect(texts(asking)).toContain(K().mapLocationAsk);

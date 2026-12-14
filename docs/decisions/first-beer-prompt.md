@@ -1,14 +1,14 @@
 # Výzva k prvnímu pivu na Kompasu
 
-Kdo projde úvodem a nemá zapsané žádné pivo, vidí na mapě nad kartou hospody kartu „Zapiš první pivo“. Ťuknutí otevře Štamgasta s počítadlem. Karta zmizí po prvním zapsaném nápoji, po křížku, nebo když se člověk přihlásí do účtu, který už piva má. Instalace, které úvod prošly dřív, ji nikdy neuvidí.
+Kdo nainstaluje appku poprvé a nemá zapsané žádné pivo, vidí po úvodu na mapě nad kartou hospody kartu „Zapiš první pivo“. Ťuknutí otevře Štamgasta s počítadlem. Karta zmizí po prvním zapsaném nápoji, po křížku, nebo když se člověk přihlásí do účtu, který už piva má. Stávající instalace ji nikdy neuvidí, ani když jim appka úvod ukáže poprvé.
 
 - Proč: v týdnu 7. až 13. 12. 2026 zapsalo pivo 71 ze 194 nových účtů. Kdo zapsal, otevřel počítadlo v 66 případech ze 71, kdo nezapsal, jen ve 42 ze 123. Nezapisující končili hlavně na Kompasu.
 - Jedna nabídka naráz: přednost má žádost o polohu a hláška, že filtr nic nenašel. Odmítnutá poloha a prázdné okolí kartu pustí.
-- Stav nese `firstBeerPrompt` v `useOnboardingStore`.
+- Stav nese `firstBeerPrompt` v `useOnboardingStore`. Zapne ho jen rozhodnutí o úvodu pro novou instalaci, takže přežije i přerušený úvod.
 
 ## Měření
 
-`ui_interaction` s `target = first_beer_prompt` a akcí `shown` (jednou za spuštění appky, kdy je karta na mapě vidět), `tap` nebo `decline`. Zapsané pivo je `DrinkLog` účtu. Bez sítě se události ztratí jako všechna ostatní telemetrie.
+`ui_interaction` s `target = first_beer_prompt` a akcí `shown` (pokaždé, když se karta na mapě objeví, i víckrát za spuštění appky; měření bere první), `tap` nebo `decline`. Zapsané pivo je `DrinkLog` účtu. Bez sítě se události ztratí jako všechna ostatní telemetrie.
 
 Události odcházejí v dávkách po 15 s, takže pivo zapsané hned po ťuknutí může na server dorazit dřív než `shown`. Proto okno začíná 5 minut před prvním `shown`. Po přihlášení do staršího účtu se události anonymního účtu přesunou k němu, proto se nepočítá účet, který měl pivo už před tímto oknem.
 
@@ -20,7 +20,7 @@ WITH seen AS (
   GROUP BY account_id
 ), fresh AS (
   SELECT * FROM seen WHERE NOT EXISTS (
-    SELECT 1 FROM pubs_drinklog d WHERE d.account_id = seen.account_id
+    SELECT 1 FROM pubs_drinklog d WHERE d.account_id = seen.account_id AND d.drink_type = 'beer'
       AND d.created_at < seen.seen_at - INTERVAL '5 minutes')
 )
 SELECT

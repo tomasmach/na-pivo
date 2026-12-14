@@ -47,9 +47,9 @@ interface OnboardingState {
    *  Other launch surfaces (e.g. the pub-reminder explainer) stay quiet for
    *  this entire session, not just while the pager route is open. In-memory. */
   firstLaunchSession: boolean;
-  /** Kompas still owes the "log your first beer" prompt: set when the
-   *  onboarding ends, cleared by the first logged drink or a dismissal, so a
-   *  grandfathered or already updated install never sees it. Persisted. */
+  /** Kompas still owes the "log your first beer" prompt: set only for a
+   *  fresh install, cleared by the first logged drink or a dismissal, so an
+   *  existing install never sees it. Persisted. */
   firstBeerPrompt: boolean;
 
   /** Resolve whether to show the onboarding this launch. Never throws. */
@@ -87,7 +87,7 @@ export const useOnboardingStore = create<OnboardingState>()(
           const entries = await AsyncStorage.multiGet(EXISTING_INSTALL_KEYS);
           const existingInstall = entries.some(([, value]) => value != null);
           if (!existingInstall) {
-            set({ decision: 'show', pendingShow: true, firstLaunchSession: true });
+            set({ decision: 'show', pendingShow: true, firstLaunchSession: true, firstBeerPrompt: true });
             return;
           }
 
@@ -109,7 +109,7 @@ export const useOnboardingStore = create<OnboardingState>()(
         }
       },
 
-      complete: () => set({ completed: true, pendingShow: false, decision: 'hide', firstBeerPrompt: true }),
+      complete: () => set({ completed: true, pendingShow: false, decision: 'hide' }),
       closeFirstBeerPrompt: () => set({ firstBeerPrompt: false }),
     }),
     {

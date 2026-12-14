@@ -42,6 +42,7 @@ describe('useOnboardingStore.decide', () => {
     expect(useOnboardingStore.getState().decision).toBe('show');
     expect(useOnboardingStore.getState().completed).toBe(false);
     expect(useOnboardingStore.getState().firstLaunchSession).toBe(true);
+    expect(useOnboardingStore.getState().firstBeerPrompt).toBe(true);
   });
 
   it('grandfathers in a signed-in existing install', async () => {
@@ -74,6 +75,8 @@ describe('useOnboardingStore.decide', () => {
       expect(useOnboardingStore.getState().decision).toBe('show');
       expect(useOnboardingStore.getState().completed).toBe(false);
       expect(useOnboardingStore.getState().pendingShow).toBe(true);
+      useOnboardingStore.getState().complete();
+      expect(useOnboardingStore.getState().firstBeerPrompt).toBe(false);
     },
   );
 
