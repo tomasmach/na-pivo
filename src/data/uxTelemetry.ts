@@ -124,6 +124,7 @@ export const UI_INTERACTION_TARGETS = [
   'photo_contest_vote',
   'counter_contest_nudge_open',
   'counter_contest_nudge_dismiss',
+  'first_beer_prompt',
   'night_publish',
   'night_unpublish',
   'night_react',
@@ -145,6 +146,7 @@ export const UI_INTERACTION_ACTIONS = [
   'accept',
   'decline',
   'load_more',
+  'shown',
 ] as const;
 
 export type UiInteractionAction = (typeof UI_INTERACTION_ACTIONS)[number];

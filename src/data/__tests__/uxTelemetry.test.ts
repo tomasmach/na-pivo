@@ -1,5 +1,13 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
 import { telemetrySessionGeneration, trackClientEvent } from '../telemetryClient';
-import { trackRepeatedUiInteraction, trackUiInteraction } from '../uxTelemetry';
+import {
+  UI_INTERACTION_ACTIONS,
+  UI_INTERACTION_TARGETS,
+  trackRepeatedUiInteraction,
+  trackUiInteraction,
+} from '../uxTelemetry';
 
 jest.mock('../telemetryClient', () => ({
   telemetrySessionGeneration: jest.fn(() => 0),
@@ -22,6 +30,18 @@ it('tracks only a typed target and action', () => {
       action: 'submit',
     },
   });
+});
+
+it('only uses targets and actions the server keeps', () => {
+  const serializers = readFileSync(join(__dirname, '../../../backend/pubs/api/serializers.py'), 'utf8');
+  const server = (name: string) => {
+    const block = serializers.match(new RegExp(`${name} = \\{([\\s\\S]*?)\\n\\}`))?.[1] ?? '';
+    return new Set([...block.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]));
+  };
+  const targets = server('_CLIENT_EVENT_INTERACTION_TARGETS');
+  const actions = server('_CLIENT_EVENT_INTERACTION_ACTIONS');
+  expect(UI_INTERACTION_TARGETS.filter((name) => !targets.has(name))).toEqual([]);
+  expect(UI_INTERACTION_ACTIONS.filter((name) => !actions.has(name))).toEqual([]);
 });
 
 it('folds a burst of repeated taps into one event per target with the tap count', () => {
