@@ -297,7 +297,7 @@ function MapMode({ k, name, onCompass, beside = false }: { k: Kompas; name: Name
         onPub={onPub}
         onCity={setCityKey}
         onRegion={k.map.loadRegion}
-        onPan={notice === 'askLocation' || notice === 'deniedLocation' ? () => st.set({ browsingWithoutLocation: true }) : undefined}
+        onPan={mapNoticeNow === 'askLocation' || mapNoticeNow === 'deniedLocation' ? () => st.set({ browsingWithoutLocation: true }) : undefined}
         // Clears the tallest pub card, the one with last week's beers, so the Google logo stays whole.
         bottomPadding={tabSpace + 160 + firstBeerSpace}
         coveredTop={insets.top + 104}

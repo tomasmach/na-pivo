@@ -8,7 +8,9 @@ Kdo projde úvodem a nemá zapsané žádné pivo, vidí na mapě nad kartou hos
 
 ## Měření
 
-`ui_interaction` s `target = first_beer_prompt` a akcí `shown` (jednou za zobrazení Kompasu), `tap` nebo `decline`. Zapsané pivo je `DrinkLog` účtu. Bez sítě se události ztratí jako všechna ostatní telemetrie.
+`ui_interaction` s `target = first_beer_prompt` a akcí `shown` (jednou za spuštění appky, kdy je karta na mapě vidět), `tap` nebo `decline`. Zapsané pivo je `DrinkLog` účtu. Bez sítě se události ztratí jako všechna ostatní telemetrie.
+
+Události odcházejí v dávkách po 15 s, takže pivo zapsané hned po ťuknutí může na server dorazit dřív než `shown`. Proto okno začíná 5 minut před prvním `shown`. Po přihlášení do staršího účtu se události anonymního účtu přesunou k němu, proto se nepočítá účet, který měl pivo už před tímto oknem.
 
 ```sql
 WITH seen AS (
@@ -16,14 +18,19 @@ WITH seen AS (
   WHERE event = 'ui_interaction' AND context->>'target' = 'first_beer_prompt'
     AND context->>'action' = 'shown' AND account_id IS NOT NULL
   GROUP BY account_id
+), fresh AS (
+  SELECT * FROM seen WHERE NOT EXISTS (
+    SELECT 1 FROM pubs_drinklog d WHERE d.account_id = seen.account_id
+      AND d.created_at < seen.seen_at - INTERVAL '5 minutes')
 )
 SELECT
   COUNT(*) AS seen,
   COUNT(*) FILTER (WHERE EXISTS (
-    SELECT 1 FROM pubs_clientevent c WHERE c.account_id = seen.account_id AND c.event = 'ui_interaction'
+    SELECT 1 FROM pubs_clientevent c WHERE c.account_id = fresh.account_id AND c.event = 'ui_interaction'
       AND c.context->>'target' = 'first_beer_prompt' AND c.context->>'action' = 'tap')) AS tapped,
   COUNT(*) FILTER (WHERE EXISTS (
-    SELECT 1 FROM pubs_drinklog d WHERE d.account_id = seen.account_id AND d.drink_type = 'beer'
-      AND d.created_at < seen.seen_at + INTERVAL '24 hours')) AS beer_within_24h
-FROM seen;
+    SELECT 1 FROM pubs_drinklog d WHERE d.account_id = fresh.account_id AND d.drink_type = 'beer'
+      AND d.created_at >= fresh.seen_at - INTERVAL '5 minutes'
+      AND d.created_at < fresh.seen_at + INTERVAL '24 hours')) AS beer_within_24h
+FROM fresh;
 ```

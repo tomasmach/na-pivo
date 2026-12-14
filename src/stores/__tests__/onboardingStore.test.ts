@@ -88,6 +88,7 @@ describe('useOnboardingStore.decide', () => {
 
     expect(useOnboardingStore.getState().decision).toBe('hide');
     expect(useOnboardingStore.getState().completed).toBe(true);
+    expect(useOnboardingStore.getState().firstBeerPrompt).toBe(false);
   });
 
   it('does not persist a decision when the existing install sign-in state is unavailable', async () => {
