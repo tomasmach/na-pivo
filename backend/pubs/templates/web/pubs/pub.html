@@ -53,7 +53,7 @@
       <a class="np-btn np-btn--primary np-btn--block np-btn--l np-on-desktop" href="{{ page.app_store_url }}">{% icon "apple-logo" %}App Store</a>
       <a class="np-btn np-btn--block np-btn--l np-on-desktop" href="{{ page.play_store_url }}">{% icon "google-play-logo" %}Google Play</a>
       {% if page.account %}<a class="np-btn np-btn--block np-btn--l" href="{% web_url "web-log-beer" %}?hospoda={{ pub.cache_key|urlencode:"" }}&amp;n={{ pub.name|urlencode:"" }}">{% icon "plus" %}{% translate "Zapsat pivo" %}</a>
-      {% else %}<a class="np-btn np-btn--block np-btn--l" href="{{ login_url }}">{% icon "log-in" %}{% translate "Přihlásit se na webu" %}</a>{% endif %}
+      {% else %}<a class="np-btn np-btn--block np-btn--l" href="{{ login_url }}" rel="nofollow">{% icon "log-in" %}{% translate "Přihlásit se na webu" %}</a>{% endif %}
     </section>
 
     {% if days %}<section class="np-card np-pub-hours np-pub__hours">

@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import secrets
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from django.conf import settings
 from django.http import (
@@ -53,6 +53,7 @@ _PROVIDERS = {
         "response_type": "code id_token",
     },
 }
+_PROVIDER_ORIGINS = tuple(f"https://{urlsplit(config['authorize']).netloc}" for config in _PROVIDERS.values())
 
 
 def _client_id(provider: str) -> str:
@@ -164,10 +165,10 @@ def _render_auth(
         },
         title=titles[mode],
         status=status,
-        # Nobody searches for a login form; its links still lead on.
         indexable=False,
         follow=True,
         with_map=True,
+        form_redirects_to=_PROVIDER_ORIGINS,
     )
 
 
@@ -325,17 +326,30 @@ def logout(request: HttpRequest) -> HttpResponse:
     return HttpResponseRedirect(web_reverse("home"))
 
 
+def back_to_sign_in(request: HttpRequest, next_url: str | None, lang: str) -> HttpResponse:
+    """The sign-in page with a fresh CSRF token, for a Google or Apple start that cannot go on."""
+
+    next_url = safe_next(request, next_url)
+    return HttpResponseRedirect(web_reverse("web-login", lang) + (f"?{urlencode({'next': next_url})}" if next_url else ""))
+
+
 def _oauth_redirect_uri(provider: str) -> str:
     return f"{settings.PUBLIC_WEB_ORIGIN}{reverse('web-oauth-return', kwargs={'provider': provider})}"
 
 
 @web_page
 def oauth_start(request: HttpRequest, provider: str) -> HttpResponse:
-    """GET sends the browser to Google or Apple; POST finishes the sign-in."""
+    """The sign-in page's button posts ``start`` here and goes on to Google or Apple; the return page's POST finishes.
+
+    Only that POST, with the CSRF token of the sign-in page, leaves for the provider. A crawler that
+    follows a link gets the sign-in page: from 13 December 2026 one started some 24 000 sign-ins.
+    """
 
     if provider not in _PROVIDERS or not _client_id(provider):
         raise Http404
-    if request.method == "POST":
+    if request.method != "POST":
+        return back_to_sign_in(request, request.GET.get("next"), request.web_lang)
+    if "start" not in request.POST:
         return _oauth_finish(request, provider)
     if _over_limit(request, "auth"):
         return _too_many(request, "login", {})
@@ -344,7 +358,7 @@ def oauth_start(request: HttpRequest, provider: str) -> HttpResponse:
         "provider": provider,
         "state": state,
         "nonce": nonce,
-        "next": safe_next(request, request.GET.get("next")) or "",
+        "next": safe_next(request, request.POST.get("next")) or "",
         "lang": request.web_lang,
     }
     config = _PROVIDERS[provider]

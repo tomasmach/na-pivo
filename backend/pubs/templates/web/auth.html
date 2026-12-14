@@ -29,10 +29,11 @@
           <a class="np-segment__item" href="{{ register_url }}{% if next %}?next={{ next|urlencode }}{% endif %}"{% if mode == "register" %} aria-current="page"{% endif %}>{% translate "Registrovat" %}</a>
         </nav>
         {% if social.apple or social.google %}
-          <div class="np-auth__social">
-            {% if social.apple %}<a class="np-btn np-btn--light np-btn--l np-btn--block" href="{% web_url "web-oauth" provider="apple" %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% icon "apple-logo" "np-icon--s" %}{% translate "Pokračovat přes Apple" %}</a>{% endif %}
-            {% if social.google %}<a class="np-btn np-btn--l np-btn--block" href="{% web_url "web-oauth" provider="google" %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% icon "google-logo" "np-icon--s" %}{% translate "Pokračovat přes Google" %}</a>{% endif %}
-          </div>
+          <form class="np-auth__social" method="post">
+            {% csrf_token %}<input type="hidden" name="start" value="1">{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+            {% if social.apple %}<button class="np-btn np-btn--light np-btn--l np-btn--block" type="submit" formaction="{% web_url "web-oauth" provider="apple" %}">{% icon "apple-logo" "np-icon--s" %}{% translate "Pokračovat přes Apple" %}</button>{% endif %}
+            {% if social.google %}<button class="np-btn np-btn--l np-btn--block" type="submit" formaction="{% web_url "web-oauth" provider="google" %}">{% icon "google-logo" "np-icon--s" %}{% translate "Pokračovat přes Google" %}</button>{% endif %}
+          </form>
           <p class="np-divider">{% translate "nebo e-mailem" %}</p>
         {% endif %}
       {% endif %}

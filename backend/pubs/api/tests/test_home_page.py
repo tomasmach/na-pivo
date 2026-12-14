@@ -156,7 +156,15 @@ def test_robots_lets_crawlers_in_and_points_to_the_sitemap(client, settings):
     assert response.status_code == 200
     assert response["Content-Type"] == "text/plain; charset=utf-8"
     everyone, data_crawlers, _ = response.content.decode().split("\n\n")
-    assert everyone.splitlines() == ["User-agent: *", "Disallow: /v1/", "Disallow: /admin/"]
+    assert everyone.splitlines() == [
+        "User-agent: *",
+        "Disallow: /v1/",
+        "Disallow: /admin/",
+        "Disallow: /prihlaseni",
+        "Disallow: /en/login",
+        "Disallow: /registrace",
+        "Disallow: /en/register",
+    ]
     assert "User-agent: GPTBot" in data_crawlers and "User-agent: CCBot" in data_crawlers
     assert data_crawlers.splitlines()[-2:] == ["Allow: /llms.txt", "Disallow: /"] and "Googlebot" not in data_crawlers
     assert response.content.decode().endswith("Sitemap: https://na-pivo.cz/sitemap.xml\n")

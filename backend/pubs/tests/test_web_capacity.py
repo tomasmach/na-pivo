@@ -16,11 +16,13 @@ from django.test import AsyncClient
 from pubs.web import capacity, pubs_data
 from pubs.web.assets import asset_url, stylesheet_name
 
+CRAWLER = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1"
 
-async def _get(path: str):
-    # Like Django's ASGI handler: every request runs its sync code in a thread of its own.
+
+async def _get(path: str, user_agent: str = ""):
     async with ThreadSensitiveContext():
-        return await AsyncClient().get(path)
+        return await AsyncClient().get(path, headers={"User-Agent": user_agent})
 
 
 @pytest.fixture
@@ -111,3 +113,36 @@ async def test_a_client_that_hangs_up_keeps_its_place_until_its_connection_is_ba
     with pytest.raises(asyncio.CancelledError):
         await gone
     assert (await _get("/hospody")).status_code == 200
+
+
+@pytest.mark.django_db(transaction=True)
+async def test_one_user_agent_past_its_share_gets_a_429_and_everyone_else_still_gets_in(settings, monkeypatch):
+    settings.WEB_PAGE_CONCURRENCY = 2
+    settings.WEB_PAGE_SOURCE_CONCURRENCY = 1
+    settings.WEB_PAGE_QUEUE_SECONDS = 1
+    reached, finish = threading.Event(), threading.Event()
+    original = pubs_data.cities_by_size
+
+    def slow():
+        if not reached.is_set():
+            reached.set()
+            finish.wait(5)
+        return original()
+
+    monkeypatch.setattr(pubs_data, "cities_by_size", slow)
+    crawling = asyncio.ensure_future(_get("/hospody", CRAWLER))
+    assert await asyncio.to_thread(reached.wait, 5)
+
+    waiting = asyncio.ensure_future(_get("/hospoda/u-kocoura-u2fkbfqw", CRAWLER))
+    await asyncio.sleep(0.05)
+    visitor = await _get("/hospody", PHONE)
+    assert not waiting.done()
+    more = await waiting
+    finish.set()
+
+    assert (await crawling).status_code == 200
+    assert more.status_code == 429
+    assert more["Retry-After"] == "30" and more["Cache-Control"] == "no-store"
+    assert "Je tu teď narváno" in more.content.decode()
+    assert visitor.status_code == 200
+    assert capacity._this_worker().sources == {}

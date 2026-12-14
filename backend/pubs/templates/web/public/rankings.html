@@ -93,7 +93,7 @@
       <p>{% translate "V appce ji ohodnotíš rovnou u stolu. Do žebříčku se tvoje známka propíše do hodiny." %}</p>
       <div class="pp-cta__actions">
         <a class="np-btn" href="{% web_url "home" %}">{% icon "smartphone" "np-icon--s" %}{% translate "Stáhnout appku" %}</a>
-        {% if not page.account %}<a class="np-btn np-btn--ghost" href="{% web_url "web-login" %}">{% translate "nebo se přihlas" %}</a>{% endif %}
+        {% if not page.account %}<a class="np-btn np-btn--ghost" href="{% web_url "web-login" %}" rel="nofollow">{% translate "nebo se přihlas" %}</a>{% endif %}
       </div>
     </section>
   </aside>
