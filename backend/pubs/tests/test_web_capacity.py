@@ -22,7 +22,7 @@ PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.
 
 async def _get(path: str, user_agent: str = ""):
     async with ThreadSensitiveContext():
-        return await AsyncClient(headers={"User-Agent": user_agent}).get(path)
+        return await AsyncClient().get(path, headers={"User-Agent": user_agent})
 
 
 @pytest.fixture
