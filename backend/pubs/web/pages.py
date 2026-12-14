@@ -40,15 +40,15 @@ _OG_LOCALES = {"cs": "cs_CZ", "en": "en_US"}
 MAP_TILES = "https://tiles.openfreemap.org"
 
 
-def _csp(with_map: bool = False) -> str:
-    # Uploaded avatars are served from the API origin.
-    api = urlsplit(settings.PUBLIC_API_ORIGIN)
-    images = f"'self' data: {api.scheme}://{api.netloc}" if api.netloc else "'self' data:"
+def _csp(with_map: bool = False, form_redirects_to: tuple[str, ...] = ()) -> str:
+    avatars = urlsplit(settings.PUBLIC_API_ORIGIN)
+    images = f"'self' data: {avatars.scheme}://{avatars.netloc}" if avatars.netloc else "'self' data:"
     connect = f"'self' {MAP_TILES}" if with_map else "'self'"
+    forms = " ".join(("'self'", *form_redirects_to))
     return (
         "default-src 'none'; style-src 'self'; font-src 'self'; "
         f"img-src {images}; script-src 'self'; connect-src {connect}; "
-        "manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+        f"manifest-src 'self'; form-action {forms}; base-uri 'none'; frame-ancestors 'none'"
     )
 
 
@@ -212,6 +212,7 @@ def render_page(
     canonical_params: dict | None = None,
     with_map: bool = False,
     canonical_noindex: bool = False,
+    form_redirects_to: tuple[str, ...] = (),
 ) -> HttpResponse:
     """Render a page of the public or signed-in shell.
 
@@ -222,10 +223,12 @@ def render_page(
     canonical and hreflang addresses, which otherwise drop the query string.
     ``with_map=True`` lets the page load the street map of ``web/components/map.html``.
     ``canonical_noindex=True`` keeps the canonical on a page out of the index: a search within a list
-    points at the list itself.
+    points at the list itself. A 429 or 5xx page has no footer and reads nothing from the database.
+    ``form_redirects_to`` lists the origins a form of the page may lead to through a redirect.
     """
 
     lang = translation.get_language() if translation.get_language() in LANGS else "cs"
+    with_footer = status < 500 and status != 429
     alternates = _alternates(request)
     origin = settings.PUBLIC_WEB_ORIGIN
     kept = f"?{urlencode(canonical_params)}" if canonical_params else ""
@@ -251,15 +254,14 @@ def render_page(
         "privacy_url": web_reverse("web-privacy", lang),
         "terms_url": web_reverse("web-terms", lang),
         "search_query": request.GET.get("q", "")[:120] if section == "search" else "",
-        # Called by the template, so only pages with the public footer read it; the 500 page never does.
-        "footer": (lambda: _footer(lang)) if status < 500 else None,
-        "tours": (lambda: _footer_data()["tours"]) if status < 500 else False,
+        "footer": (lambda: _footer(lang)) if with_footer else None,
+        "tours": (lambda: _footer_data()["tours"]) if with_footer else False,
     }
     response = render(request, template, {"page": page, **(context or {})}, status=status)
     if not indexable:
         response.headers["X-Robots-Tag"] = "noindex, follow" if follow and status == 200 else "noindex, nofollow"
-    if with_map:
-        response.headers["Content-Security-Policy"] = _csp(with_map=True)
+    if with_map or form_redirects_to:
+        response.headers["Content-Security-Policy"] = _csp(with_map, form_redirects_to)
     return response
 
 

@@ -188,7 +188,13 @@ DB_POOL_MAX_IDLE: float = float(os.environ.get("DB_POOL_MAX_IDLE", "60"))
 WEB_PAGE_CONCURRENCY: int = min(
     max(1, int(os.environ.get("WEB_PAGE_CONCURRENCY", DB_POOL_MAX_SIZE // 4))), max(1, DB_POOL_MAX_SIZE - 1)
 )
-# Seconds a web request waits for one of those places before it gets a 503 with Retry-After.
+# Of those places, how many requests with one User-Agent hold at once. Half by default, so a crawler
+# from thousands of addresses leaves the other half to everyone else.
+WEB_PAGE_SOURCE_CONCURRENCY: int = min(
+    max(1, int(os.environ.get("WEB_PAGE_SOURCE_CONCURRENCY", WEB_PAGE_CONCURRENCY // 2))), WEB_PAGE_CONCURRENCY
+)
+# Seconds a web request waits for its places. Past them it gets Retry-After with a 429 when its
+# User-Agent holds all of its share, otherwise with a 503.
 WEB_PAGE_QUEUE_SECONDS: float = float(os.environ.get("WEB_PAGE_QUEUE_SECONDS", "5"))
 
 if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":

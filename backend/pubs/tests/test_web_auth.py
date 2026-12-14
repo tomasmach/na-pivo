@@ -273,12 +273,46 @@ def fake_providers(monkeypatch, settings):
 
 
 def _start(client: Client, provider: str, next_url: str = "") -> dict:
-    response = client.get(f"/prihlaseni/{provider}" + (f"?next={next_url}" if next_url else ""))
+    client.get("/prihlaseni" + (f"?next={next_url}" if next_url else ""))
+    data = {"start": "1", "csrfmiddlewaretoken": client.cookies["csrftoken"].value}
+    response = client.post(f"/prihlaseni/{provider}", {**data, "next": next_url} if next_url else data)
     assert response.status_code == 302
     query = parse_qs(urlsplit(response["Location"]).query)
     assert query["response_mode"] == ["form_post"]
     assert query["redirect_uri"] == [f"https://na-pivo.cz/prihlaseni/{provider}/navrat"]
     return {"state": query["state"][0], "nonce": query["nonce"][0]}
+
+
+@pytest.mark.parametrize(
+    ("path", "target"),
+    [
+        ("/prihlaseni/google?next=/hospoda/u-tygra-u2fkbnhu", "/prihlaseni?next=%2Fhospoda%2Fu-tygra-u2fkbnhu"),
+        ("/prihlaseni/apple", "/prihlaseni"),
+        ("/en/login/google", "/en/login"),
+        ("/en/login/apple?next=https://example.com/", "/en/login"),
+    ],
+)
+def test_a_crawler_following_a_sign_in_link_stays_on_the_site(fake_providers, path, target):
+    client = Client(enforce_csrf_checks=True)
+
+    response = client.get(path)
+
+    assert response.status_code == 302 and response["Location"] == target
+    assert "np_oauth" not in client.session
+
+
+def test_the_google_and_apple_buttons_post_with_the_sign_in_page_token(fake_providers):
+    client = Client(enforce_csrf_checks=True)
+    response = client.get("/prihlaseni?next=/piva")
+    html = response.content.decode()
+
+    assert 'formaction="/prihlaseni/google"' in html and 'formaction="/prihlaseni/apple"' in html
+    assert 'href="/prihlaseni/google' not in html and 'href="/prihlaseni/apple' not in html
+    assert 'name="start"' in html and 'name="next" value="/piva"' in html
+    assert "form-action 'self' https://accounts.google.com https://appleid.apple.com;" in response["Content-Security-Policy"]
+    assert Client(enforce_csrf_checks=True).post("/prihlaseni/google", {"start": "1"}).status_code == 403
+    assert _start(client, "google", "/piva")["state"]
+    assert client.session["np_oauth"]["next"] == "/piva"
 
 
 def test_google_sign_in_goes_through_the_api_verification(fake_providers):

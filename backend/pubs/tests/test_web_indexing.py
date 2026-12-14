@@ -76,6 +76,29 @@ def test_robots_lets_ai_search_in_and_keeps_training_crawlers_out_but_for_llms_t
         assert robots.can_fetch(agent, f"{ORIGIN}/llms.txt"), agent
 
 
+def test_robots_keeps_crawlers_off_sign_in_and_on_pubs_and_beers(client):
+    robots = RobotFileParser()
+    robots.parse(client.get("/robots.txt").content.decode().splitlines())
+
+    for agent in ("Googlebot", "SeznamBot", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0"):
+        for path in ("/prihlaseni", "/prihlaseni?next=/hospoda/u-tygra-u2fkbnhu", "/prihlaseni/google",
+                     "/prihlaseni/apple", "/registrace", "/en/login", "/en/login/google", "/en/login/apple",
+                     "/en/register"):
+            assert not robots.can_fetch(agent, f"{ORIGIN}{path}"), (agent, path)
+        for path in ("/", "/hospody/praha", "/hospoda/u-tygra-u2fkbnhu", "/en/pub/u-tygra-u2fkbnhu", "/pivo/pilsner-12",
+                     "/sitemap.xml", "/p/abc"):
+            assert robots.can_fetch(agent, f"{ORIGIN}{path}"), (agent, path)
+
+
+def test_sign_in_pages_stay_out_of_the_index_and_public_pages_do_not_vouch_for_them(client):
+    for path in ("/prihlaseni", "/registrace", "/en/login", "/en/register"):
+        assert client.get(path)["X-Robots-Tag"].startswith("noindex"), path
+    html = client.get("/zebricky").content.decode()
+
+    assert 'href="/prihlaseni" rel="nofollow"' in html
+    assert re.search(r'href="/prihlaseni"(?! rel="nofollow")', html) is None
+
+
 def test_llms_txt_lets_ai_search_quote_with_a_link_and_forbids_training(client):
     text = client.get("/llms.txt").content.decode()
 
