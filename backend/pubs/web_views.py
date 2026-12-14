@@ -1364,12 +1364,16 @@ DATA_CRAWLERS = (
 
 
 def robots_txt(_request: HttpRequest) -> HttpResponse:
-    """Search engines and AI search may read every page; training and data crawlers only llms.txt."""
+    """Search engines and AI search may read every page but sign-in; training and data crawlers only llms.txt.
+
+    The sign-in and registration paths also cover their Google and Apple buttons and every ``?next=``.
+    """
 
     lines = [
         "User-agent: *",
         "Disallow: /v1/",
         "Disallow: /admin/",
+        *(f"Disallow: {web_reverse(name, lang)}" for name in ("web-login", "web-register") for lang in ("cs", "en")),
         "",
         *(f"User-agent: {name}" for name in DATA_CRAWLERS),
         "Allow: /llms.txt",
