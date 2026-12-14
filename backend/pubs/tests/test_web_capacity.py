@@ -119,7 +119,7 @@ async def test_a_client_that_hangs_up_keeps_its_place_until_its_connection_is_ba
 async def test_one_user_agent_past_its_share_gets_a_429_and_everyone_else_still_gets_in(settings, monkeypatch):
     settings.WEB_PAGE_CONCURRENCY = 2
     settings.WEB_PAGE_SOURCE_CONCURRENCY = 1
-    settings.WEB_PAGE_QUEUE_SECONDS = 0.05
+    settings.WEB_PAGE_QUEUE_SECONDS = 1
     reached, finish = threading.Event(), threading.Event()
     original = pubs_data.cities_by_size
 
@@ -133,8 +133,11 @@ async def test_one_user_agent_past_its_share_gets_a_429_and_everyone_else_still_
     crawling = asyncio.ensure_future(_get("/hospody", CRAWLER))
     assert await asyncio.to_thread(reached.wait, 5)
 
-    more = await _get("/hospoda/u-kocoura-u2fkbfqw", CRAWLER)
+    waiting = asyncio.ensure_future(_get("/hospoda/u-kocoura-u2fkbfqw", CRAWLER))
+    await asyncio.sleep(0.05)
     visitor = await _get("/hospody", PHONE)
+    assert not waiting.done()
+    more = await waiting
     finish.set()
 
     assert (await crawling).status_code == 200

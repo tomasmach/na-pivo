@@ -310,9 +310,25 @@ def test_the_google_and_apple_buttons_post_with_the_sign_in_page_token(fake_prov
     assert 'href="/prihlaseni/google' not in html and 'href="/prihlaseni/apple' not in html
     assert 'name="start"' in html and 'name="next" value="/piva"' in html
     assert "form-action 'self' https://accounts.google.com https://appleid.apple.com;" in response["Content-Security-Policy"]
-    assert Client(enforce_csrf_checks=True).post("/prihlaseni/google", {"start": "1"}).status_code == 403
     assert _start(client, "google", "/piva")["state"]
     assert client.session["np_oauth"]["next"] == "/piva"
+
+
+def test_a_button_without_the_sign_in_page_token_leads_back_to_a_fresh_sign_in_page(fake_providers):
+    crawler = Client(enforce_csrf_checks=True)
+    blind = crawler.post("/en/login/apple", {"start": "1", "next": "/en/my-beers"})
+    assert blind.status_code == 302 and blind["Location"] == "/en/login?next=%2Fen%2Fmy-beers"
+    assert "np_oauth" not in crawler.session
+
+    client = Client(enforce_csrf_checks=True)
+    page = client.get("/prihlaseni").content.decode()
+    stale = page.split('name="csrfmiddlewaretoken" value="')[1].split('"')[0]
+    client.cookies.pop("csrftoken")
+    client.post("/prihlaseni/google/navrat", {"state": "x", "error": "access_denied"})
+    again = client.post("/prihlaseni/google", {"start": "1", "next": "/piva", "csrfmiddlewaretoken": stale})
+
+    assert again.status_code == 302 and again["Location"] == "/prihlaseni?next=%2Fpiva"
+    assert _start(client, "google", "/piva")["state"]
 
 
 def test_google_sign_in_goes_through_the_api_verification(fake_providers):
