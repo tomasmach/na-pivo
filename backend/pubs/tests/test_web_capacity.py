@@ -160,15 +160,16 @@ async def test_one_user_agent_past_its_share_gets_a_429_and_everyone_else_still_
 
 @pytest.mark.django_db(transaction=True)
 async def test_a_burst_of_desktop_chrome_gets_its_429_at_once_and_everyone_else_still_gets_in(settings, monkeypatch):
+    # One place per browser: SQLite locks a table when two pages of the test write at once.
     settings.WEB_PAGE_CONCURRENCY = 5
-    settings.WEB_PAGE_SOURCE_CONCURRENCY = 2
+    settings.WEB_PAGE_SOURCE_CONCURRENCY = 1
     settings.WEB_PAGE_QUEUE_SECONDS = 30
-    running_and_waiting = 2 + 2
+    running_and_waiting = 1 + 1
     finish, calls = threading.Event(), itertools.count()
     original = pubs_data.cities_by_size
 
     def slow():
-        if next(calls) < 2:
+        if next(calls) < 1:
             finish.wait(30)
         return original()
 
