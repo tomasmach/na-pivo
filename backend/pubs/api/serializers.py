@@ -644,6 +644,7 @@ _CLIENT_EVENT_INTERACTION_TARGETS = {
     "photo_contest_vote",
     "counter_contest_nudge_open",
     "counter_contest_nudge_dismiss",
+    "first_beer_prompt",
     "night_publish",
     "night_unpublish",
     "night_react",
@@ -666,6 +667,7 @@ _CLIENT_EVENT_INTERACTION_ACTIONS = {
     "accept",
     "decline",
     "load_more",
+    "shown",
 }
 # Values, not just key names. `drink_type` and `place_context` mirror
 # DrinkLog's choices; anything else is dropped rather than stored, so a beer

@@ -6144,8 +6144,23 @@ class PubReachVisitor(models.Model):
         return f"PubReachVisitor({self.cache_key} {self.day} {self.metric})"
 
 
+class BreweryInterest(models.Model):
+    brewery = models.CharField("Pivovar", max_length=150)
+    name = models.CharField("Jméno", max_length=150)
+    email = models.EmailField("E-mail", unique=True)
+    note = models.TextField("Poznámka", max_length=1000, blank=True)
+    created_at = models.DateTimeField("Odesláno", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Zájemce o report čepu"
+        verbose_name_plural = "Zájemci o report čepu"
+
+    def __str__(self) -> str:
+        return self.brewery
+
+
 class WebStatsDaily(models.Model):
-    """Views of na-pivo.cz pages and taps on the store links on one Prague day.
+    """Page views, store taps and new brewery enquiries on one Prague day.
 
     Only the page, its language, where the visit came from, the campaign of the
     link and the kind of device are counted. ``path`` is kept for public content
@@ -6158,6 +6173,7 @@ class WebStatsDaily(models.Model):
         VIEW = "view", "Zobrazení stránky"
         STORE_IOS = "store_ios", "Klik na App Store"
         STORE_ANDROID = "store_android", "Klik na Google Play"
+        BREWERY_INTEREST = "brewery_interest", "Zájem o report čepu"
 
     day = models.DateField(db_index=True, verbose_name="Den")
     page = models.CharField(max_length=48, verbose_name="Stránka")

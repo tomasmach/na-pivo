@@ -55,6 +55,7 @@ PAGE_LABELS = {
     "web-tour": "Trasa",
     "web-beer-index": "Pivní index",
     "web-about": "O appce",
+    "web-breweries": "Pro pivovary",
     "web-search": "Hledání",
     "web-privacy": "Ochrana soukromí",
     "web-terms": "Podmínky",
@@ -165,7 +166,7 @@ def record(hit: Hit) -> None:
 
 
 def _empty() -> dict:
-    return {"views": 0, "entrances": 0, "search": 0, "google": 0, "store_ios": 0, "store_android": 0}
+    return {"views": 0, "entrances": 0, "search": 0, "google": 0, "store_ios": 0, "store_android": 0, "brewery_interest": 0}
 
 
 def _add(bucket: dict, metric: str, source: str, n: int) -> None:
@@ -181,6 +182,8 @@ def _add(bucket: dict, metric: str, source: str, n: int) -> None:
         bucket["store_ios"] += n
     elif metric == STORE_ANDROID:
         bucket["store_android"] += n
+    elif metric == WebStatsDaily.Metric.BREWERY_INTEREST:
+        bucket["brewery_interest"] += n
 
 
 def _finish(bucket: dict) -> dict:

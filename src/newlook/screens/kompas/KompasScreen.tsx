@@ -30,6 +30,7 @@ import { toast } from '../../ui/store';
 import { DURATION, enter, enterTiming, exitTiming, fadeIn, fadeOutTiming, layoutMove, riseIn } from '../../motion';
 import { C, SCREEN_X, s, shadow } from '../../theme';
 import { Dial } from './Dial';
+import { FirstBeerPrompt, useFirstBeerPrompt } from './FirstBeerPrompt';
 import { distanceLabel, formatDistance, hoursNow } from './format';
 import { NvMap, type NvMapHandle } from './NvMap';
 import { BookTab } from '../../duo/BookTab';
@@ -68,6 +69,7 @@ function summaryLine(k: Kompas): string {
 }
 
 export type MapNotice = 'askLocation' | 'deniedLocation' | 'noResults' | 'empty';
+const NOTICES_OVER_FIRST_BEER = new Set<MapNotice>(['askLocation', 'noResults']);
 
 export function mapNotice(k: Kompas, browsingWithoutLocation: boolean): MapNotice | null {
   if (k.target) return null;
@@ -218,7 +220,12 @@ function MapMode({ k, name, onCompass, beside = false }: { k: Kompas; name: Name
   const showPubBeers = useSettingsStore((s) => s.showPubBeers);
   const layersDot = st.mapView !== 'okoli' || !showPubBeers || st.onlyDrunk;
   const city = k.map.visitedCities.find((c) => c.key === cityKey) ?? k.map.visitedCities[0];
-  const notice = st.mapView === 'stopy' || beside ? null : mapNotice(k, st.browsingWithoutLocation);
+  const firstBeerOwed = useFirstBeerPrompt();
+  const mapNoticeNow = st.mapView === 'stopy' || beside ? null : mapNotice(k, st.browsingWithoutLocation);
+  const firstBeer = firstBeerOwed && st.mapView !== 'stopy' && !beside && !(mapNoticeNow && NOTICES_OVER_FIRST_BEER.has(mapNoticeNow));
+  const notice = firstBeer ? null : mapNoticeNow;
+  const [firstBeerHeight, setFirstBeerHeight] = useState(0);
+  const firstBeerSpace = firstBeer ? firstBeerHeight + 8 : 0;
 
   const beerFilter = st.filters.beerBrand;
   const activeChip = st.mapView === 'stopy' ? L().chipTraces : st.onlyDrunk ? L().chipOnlyDrunk : beerFilter?.label ?? null;
@@ -273,7 +280,7 @@ function MapMode({ k, name, onCompass, beside = false }: { k: Kompas; name: Name
 
   // The map buttons sit just above whatever card is showing, or above the tab bar when none is.
   const beers = target?.kind === 'pub' && !name.secret ? (k.beersByPub?.get(target.key) ?? 0) : 0;
-  const cardSpace = st.mapView === 'stopy' ? (city ? 160 : 0) : target && !beside ? (collapsed ? 64 : beers ? 180 : 160) : notice ? 160 : 0;
+  const cardSpace = (st.mapView === 'stopy' ? (city ? 160 : 0) : target && !beside ? (collapsed ? 64 : beers ? 180 : 160) : notice ? 160 : 0) + firstBeerSpace;
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       {/* The map runs on under the iPhone Duo's side column, like the system's maps; only its controls keep clear. */}
@@ -290,9 +297,9 @@ function MapMode({ k, name, onCompass, beside = false }: { k: Kompas; name: Name
         onPub={onPub}
         onCity={setCityKey}
         onRegion={k.map.loadRegion}
-        onPan={notice === 'askLocation' || notice === 'deniedLocation' ? () => st.set({ browsingWithoutLocation: true }) : undefined}
+        onPan={mapNoticeNow === 'askLocation' || mapNoticeNow === 'deniedLocation' ? () => st.set({ browsingWithoutLocation: true }) : undefined}
         // Clears the tallest pub card, the one with last week's beers, so the Google logo stays whole.
-        bottomPadding={tabSpace + 160}
+        bottomPadding={tabSpace + 160 + firstBeerSpace}
         coveredTop={insets.top + 104}
         coveredRight={bleed}
       />
@@ -406,9 +413,10 @@ function MapMode({ k, name, onCompass, beside = false }: { k: Kompas; name: Name
         <GlassButton icon="locate-fixed" label={L().myLocation} onPress={() => void locate()} />
       </Animated.View>
 
-      <View style={{ position: 'absolute', left: 12, right: 12, bottom: tabSpace + 4 }}>
+      <View style={{ position: 'absolute', left: 12, right: 12, bottom: tabSpace + 4, gap: 8 }}>
         {/* The card is already there when the tab opens; it only rises in when it shows up later. */}
         <LayoutAnimationConfig skipEntering>
+          {firstBeer ? <FirstBeerPrompt onLayout={(e) => setFirstBeerHeight(e.nativeEvent.layout.height)} /> : null}
           {st.mapView === 'stopy' && city ? (
             <Animated.View entering={riseIn} style={[{ backgroundColor: C.yellow, borderRadius: 26, paddingTop: 20, paddingHorizontal: 16, paddingBottom: 16, gap: 14 }]}>
               <Grabber />

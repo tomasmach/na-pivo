@@ -1,0 +1,29 @@
+{% load i18n web %}
+<section id="kontakt" aria-labelledby="contact-title">
+  {% if sent %}
+  <div class="np-stack" role="status" tabindex="-1" autofocus>
+    <h2 class="np-h2" id="contact-title">{% translate "Díky za zájem." %}</h2>
+    <p class="np-lead">{% translate "Ozvu se vám e-mailem." %}</p>
+  </div>
+  {% else %}
+  <form class="np-form" method="post" action="{% web_url "web-breweries" %}#kontakt">
+    {% csrf_token %}
+    <h2 class="np-h2" id="contact-title">{% translate "Máte zájem o report?" %}</h2>
+    {% if wait %}<p role="alert" class="np-alert">{% translate "Z této adresy už přišlo několik žádostí. Zkuste to prosím za hodinu." %}</p>{% endif %}
+    <label hidden>Website<input name="website" autocomplete="off" tabindex="-1"></label>
+    {% translate "Název pivovaru" as brewery_label %}
+    {% translate "Jméno" as name_label %}
+    {% translate "E-mail" as email_label %}
+    {% include "web/components/field.html" with name="brewery" label=brewery_label value=form.brewery.value error=form.brewery.errors.0 autocomplete="organization" required=True maxlength=150 only %}
+    {% include "web/components/field.html" with name="name" label=name_label value=form.name.value error=form.name.errors.0 autocomplete="name" required=True maxlength=150 only %}
+    {% include "web/components/field.html" with name="email" label=email_label value=form.email.value error=form.email.errors.0 autocomplete="email" type="email" required=True maxlength=254 only %}
+    <div class="np-field">
+      <label class="np-field__label" for="f-note">{% translate "Poznámka (nepovinná)" %}</label>
+      <textarea class="np-input" id="f-note" name="note" rows="3" maxlength="1000"{% if form.note.errors %} aria-invalid="true" aria-describedby="f-note-error"{% endif %}>{{ form.note.value|default_if_none:"" }}</textarea>
+      {% if form.note.errors %}<p class="np-field__error" id="f-note-error">{{ form.note.errors.0 }}</p>{% endif %}
+    </div>
+    <p class="np-small np-muted">{% translate "E-mail použiju jen k domluvě o reportu." %} <a class="np-link" href="{{ page.privacy_url }}#report">{% translate "Ochrana soukromí" %}</a></p>
+    <button class="np-btn np-btn--primary np-btn--l" type="submit" data-pending="{% translate "Odesílám…" %}">{% translate "Mám zájem o report" %}</button>
+  </form>
+  {% endif %}
+</section>

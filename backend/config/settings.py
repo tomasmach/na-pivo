@@ -803,6 +803,7 @@ REST_FRAMEWORK = {
         # One beacon per pub page view and per navigation tap on the web.
         "web_reach": "60/min",
         "web_stats": "120/min",
+        "brewery_interest": "5/hour",
         "ops_live": "10/min",
         "push_devices": PUSH_DEVICES_THROTTLE_RATE,
         "friends": FRIENDS_THROTTLE_RATE,
