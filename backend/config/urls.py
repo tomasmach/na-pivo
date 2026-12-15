@@ -5,12 +5,12 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.generic import RedirectView
-from django.views.static import serve
 
 from pubs.admin_queue import queue_view
 from pubs.models import BeerPage
 from pubs.profile_pages import public_profile_page
 from pubs.pub_web_views import pub_share_landing
+from pubs.web.assets import admin_asset
 from pubs.web.routes import bilingual
 from pubs.web.sitemap import sitemap_file, sitemap_index
 from pubs.web_views import (
@@ -102,7 +102,7 @@ if settings.ENABLE_DJANGO_ADMIN:
     urlpatterns += [
         path("admin/fronta/", admin.site.admin_view(queue_view), name="admin_queue"),
         path("admin/", admin.site.urls),
-        re_path(r"^static/(?P<path>.*)$", serve, {"document_root": settings.STATIC_ROOT}),
+        re_path(r"^static/(?P<path>.*)$", admin_asset),
     ]
 
 # In DEBUG (local dev + the test suite) Django serves user-uploaded avatars from

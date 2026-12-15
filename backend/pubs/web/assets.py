@@ -13,7 +13,9 @@ import re
 from compression import zstd
 from pathlib import Path
 
-from django.http import HttpRequest, HttpResponse, HttpResponseNotFound
+from django.conf import settings
+from django.http import Http404, HttpRequest, HttpResponse, HttpResponseNotFound
+from django.views.static import serve
 
 ROOT = Path(__file__).resolve().parent.parent / "static" / "pubs" / "web"
 _CONTENT_TYPES = {
@@ -120,3 +122,12 @@ def web_asset(request: HttpRequest, filename: str) -> HttpResponse:
     response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
+
+
+def admin_asset(request: HttpRequest, path: str) -> HttpResponse:
+    """A stylesheet or script of the admin from ``STATIC_ROOT``. A missing one skips the 404 page like ``web_asset``."""
+
+    try:
+        return serve(request, path, document_root=settings.STATIC_ROOT)
+    except Http404:
+        return HttpResponseNotFound()
