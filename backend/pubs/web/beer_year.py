@@ -349,4 +349,6 @@ def beer_year_og(request: HttpRequest) -> HttpResponse:
 
 
 def sitemap_paths() -> list[str]:
-    return [web_reverse("web-beer-year", "cs")]
+    """The page once it shows a year; while it waits it is noindex."""
+
+    return [web_reverse("web-beer-year", "cs")] if BeerYear.objects.filter(year=YEAR, data__isnull=False).exists() else []
