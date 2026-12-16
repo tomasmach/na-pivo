@@ -332,7 +332,6 @@ a.rs-tile:hover { background: var(--np-control); }
   .rs-profile .rs-stores .np-btn { flex: 1; padding: 0 12px; }
 }
 
-/* Pivní rok celého Česka (/pivni-rok-2026) */
 .by-head { display: grid; gap: 16px; margin-bottom: 48px; }
 .by-head__title { max-width: 980px; font-size: 104px; line-height: 0.92; }
 .by-head__summary { max-width: 68ch; color: var(--np-text-2); font-size: 20px; line-height: 1.55; }

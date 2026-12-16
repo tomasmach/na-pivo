@@ -9,7 +9,7 @@ import json
 import re
 import uuid
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -97,11 +97,9 @@ def _friday_crowd(people: People, pub: dict, count: int = 4) -> list[str]:
 def test_year_counts_the_drinking_day_like_the_personal_recap(people):
     lokal = _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1")
     tokens = _friday_crowd(people, lokal, count=6)
-    # After midnight still belongs to New Year's Eve 2026; before 4:00 on 1 January to 2025.
     for token in tokens[:3]:
         people.beer(token, _at("2027-01-01", 2), lokal)
     people.beer(tokens[0], _at("2026-01-01", 3), lokal)
-    # Written three months late, the app flags it as suspect.
     people.beer(tokens[1], _at("2026-06-01"), lokal, posted=_at("2026-09-01"))
     gone = people.join()
     people.beer(gone, _at("2026-10-02", 21), lokal)
@@ -126,17 +124,14 @@ def test_year_counts_the_drinking_day_like_the_personal_recap(people):
 @pytest.mark.django_db
 def test_a_beer_pub_or_city_shows_only_with_enough_people_and_nobody_dominating(people):
     lokal = _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1")
-    # Another business in the same map cell: its two guests are not Lokál's.
     tygr = _pub("U Zlatého tygra", 50.09, 14.42, "Praha 1")
     cap = _pub("U Čápa", 49.19, 16.6, "Brno")
     regular = _pub("Hospoda Na Rohu", 49.83, 18.29, "Ostrava")
     tokens = _friday_crowd(people, lokal, count=6)
     for token in tokens[:2]:
         people.beer(token, _at("2026-11-27"), tygr)
-    # Two people only: Svijany and U Čápa stay off the page.
     for token in tokens[:2]:
         people.beer(token, _at("2026-11-06"), cap, name="Svijanský Máz 11°")
-    # Three people, but one of them wrote most of it: Na Rohu and Ostrava stay off the page.
     for minutes in (0, 20, 40):
         people.beer(tokens[2], _at("2026-11-13", 18) + timedelta(minutes=minutes), regular)
     for token in tokens[3:5]:
@@ -151,7 +146,6 @@ def test_a_beer_pub_or_city_shows_only_with_enough_people_and_nobody_dominating(
     ]
     assert year["top_beer"]["name"] == "Pilsner Urquell"
     assert [(pub["name"], pub["city"], pub["beers"]) for pub in year["top_pubs"]] == [("Lokál Dlouhá", "Praha", 12)]
-    # Praha minus Lokál would be U Zlatého tygra's two beers.
     assert year["cities"] == []
     stored = json.dumps(year, ensure_ascii=False)
     for hidden in ("Svijan", "Čáp", "Brno", "Rohu", "Ostrava", "tygr", "Domácí"):
@@ -168,6 +162,32 @@ def test_a_hidden_month_takes_the_smallest_shown_one_along_so_the_year_total_can
 
     assert values == [None] * 10 + [6, None]
     assert beer_year._leader(months, values) == 10
+
+
+def test_the_best_day_stays_hidden_when_its_month_is_hidden():
+    days = [(person, date(2026, 1, 10), 1) for person in range(6)] + [(6, date(2026, 1, 20), 1)]
+    days += [(10 + person, date(2026, 2, 6 + person % 2), 1) for person in range(9)]
+    days += [(20, date(2026, 3, 5), 1)]
+
+    when = beer_year._when(days)
+
+    assert when["months"][:3] == [None, 9, None]
+    assert when["best_day"] is None
+
+
+@pytest.mark.django_db
+def test_a_pub_outside_the_shown_cities_hides_when_the_year_would_give_its_neighbour_away(people):
+    for index in range(3):
+        people.beer(people.join(), _at("2026-10-02"), _pub(f"Praha {index}", 50.08 + index / 100, 14.42, "Praha 2"))
+    brno = _pub("U Čápa", 49.19, 16.6, "Brno")
+    for _ in range(3):
+        people.beer(people.join(), _at("2026-10-02"), brno)
+    people.beer(people.join(), _at("2026-10-02"), _pub("Pod Špilberkem", 49.2, 16.6, "Brno"))
+
+    year = build_beer_year(now=_at("2026-12-16", 10))
+
+    assert [(city["name"], city["beers"]) for city in year["cities"]] == [("Praha", 3)]
+    assert year["top_pubs"] == []
 
 
 @pytest.mark.django_db
@@ -203,7 +223,6 @@ def test_page_reads_the_stored_year_and_never_the_drinks(client, people):
         assert client.get(URL).status_code == 200
 
     assert not [query for query in first.captured_queries if "pubs_drinklog" in query["sql"]]
-    # A warm page only counts the address against the shared page budget, like every public page.
     assert [query["sql"] for query in warm.captured_queries if "pubs_apiratelimitbucket" not in query["sql"]] == []
 
 

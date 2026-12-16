@@ -42,7 +42,6 @@ from pubs.web.words import plural
 from pubs.web_views import _MONTHS
 
 CAMPAIGN = "beer-year-cz"
-# A tally mark stands for this many beers, the smallest that keeps the drawing under this many marks.
 _TALLY_UNITS = (10, 100, 1000, 10_000, 100_000)
 _TALLY_MAX_MARKS = 150
 _TALLY_GROUPS_PER_ROW = 12

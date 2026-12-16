@@ -25,11 +25,8 @@ from pubs.identity import normalize_pub_name
 from pubs.models import Account, BeerPage, BeerYear, DrinkLog, PubPriceSnapshot
 
 YEAR = WRAPPED_YEAR
-# Fewer people than this behind a number, and the page does not show it.
 MIN_PEOPLE = 10
-# Nor when one of them wrote more than this share of it.
 MAX_ONE_PERSON_SHARE = 1 / 3
-# Below this many people in the whole year the page waits instead of showing a year.
 YEAR_MIN_PEOPLE = 100
 TOP_BEERS = 10
 TOP_CITIES = 10
@@ -125,7 +122,9 @@ def _when(days: list[tuple[int, date, int]]) -> dict:
     months = _chart(month)
     best_day = max(by_day, key=lambda day: (sum(by_day[day].values()), day), default=None)
     best = shown(by_day[best_day]) if best_day else None
-    if best is not None and months[best_day.month - 1] is not None:
+    if best is not None and months[best_day.month - 1] is None:
+        best = None
+    elif best is not None:
         (best,) = _hide_what_the_rest_gives_away(month[best_day.month - 1], [by_day[best_day]], [best])
     return {
         "weekdays": weekdays,
@@ -202,38 +201,47 @@ def _places(counted, year: Counter) -> dict:
     per_city: dict[str, Counter] = defaultdict(Counter)
     per_pub: dict[tuple[str, int], Counter] = defaultdict(Counter)
     pubs: dict[tuple[str, int], dict] = {}
+    city_of: dict[tuple[str, int], str] = {}
     for cache_key, rows in per_cell.items():
         listed = [pub for pub in by_cell.get(cache_key, ()) if _in_czechia(pub)]
         if not listed:
             continue
         slugs = Counter(pub["c"] for pub in listed if pub["c"])
-        city = per_city[slugs.most_common(1)[0][0]] if slugs else Counter()
+        slug = slugs.most_common(1)[0][0] if slugs else ""
+        city = per_city[slug] if slug else Counter()
         named: dict[str, int | None] = {}
         for name, account_id, n in rows:
             city[account_id] += n
             if name not in named:
                 named[name] = _pub_of(listed, name)
-            # Two businesses can share one cell: a beer is a pub's only under that pub's own name.
             if named[name] is not None and not listed[named[name]]["x"]:
                 per_pub[cache_key, named[name]][account_id] += n
                 pubs[cache_key, named[name]] = listed[named[name]]
+                city_of[cache_key, named[name]] = slug
     top_pubs = _top(year, per_pub, TOP_PUBS)
-    # A city's number minus its listed pubs is on the page too.
     candidates = {}
     for slug, people in per_city.items():
-        rest = people - sum((per_pub[key] for key in top_pubs if pubs[key]["c"] == slug), Counter())
+        rest = people - sum((per_pub[key] for key in top_pubs if city_of[key] == slug), Counter())
         if slug in data["cities"] and (not rest or shown(rest) is not None):
             candidates[slug] = people
+    cities = _top(year, candidates, TOP_CITIES)
+    outside = [key for key in top_pubs if city_of[key] not in cities]
+    kept = _hide_what_the_rest_gives_away(
+        year - sum((per_city[slug] for slug in cities), Counter()),
+        [per_pub[key] for key in outside],
+        [sum(per_pub[key].values()) for key in outside],
+    )
+    top_pubs = [key for key in top_pubs if key not in outside or kept[outside.index(key)] is not None]
     return {
         "cities": [
             {"slug": slug, "name": data["cities"][slug]["name"], "beers": sum(per_city[slug].values())}
-            for slug in _top(year, candidates, TOP_CITIES)
+            for slug in cities
         ],
         "top_pubs": [
             {
                 "key": key[0],
                 "name": pubs[key]["n"],
-                "city": data["cities"].get(pubs[key]["c"], {}).get("name", ""),
+                "city": data["cities"].get(city_of[key], {}).get("name", ""),
                 "beers": sum(per_pub[key].values()),
             }
             for key in top_pubs
