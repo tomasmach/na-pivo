@@ -1,0 +1,6 @@
+{% load i18n %}<ol class="rs-bars by-bars by-bars--{{ modifier }}" aria-label="{{ label }}">
+  {% for bar in bars %}<li class="rs-bars__month{% if bar.current %} is-top{% elif bar.future %} is-future{% elif bar.hidden %} is-hidden{% endif %}">
+    <svg class="rs-bars__bar" aria-hidden="true" focusable="false"><rect width="100%" height="{{ bar.height }}" y="{{ bar.top }}" rx="6"/>{% if bar.value %}<text x="50%" y="{{ bar.top }}" dy="-10" text-anchor="middle">{{ bar.value }}</text>{% elif bar.hidden %}<text x="50%" y="{{ bar.top }}" dy="-10" text-anchor="middle">–</text>{% endif %}</svg>
+    <span class="rs-bars__label">{{ bar.label }}{% if bar.value %}<span class="np-sr-only">: {{ bar.value }}</span>{% elif bar.hidden %}<span class="np-sr-only">: {% translate "skryto kvůli soukromí" %}</span>{% endif %}</span>
+  </li>{% endfor %}
+</ol>

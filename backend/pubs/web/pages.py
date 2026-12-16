@@ -213,6 +213,7 @@ def render_page(
     with_map: bool = False,
     canonical_noindex: bool = False,
     form_redirects_to: tuple[str, ...] = (),
+    store_campaign: str = "web",
 ) -> HttpResponse:
     """Render a page of the public or signed-in shell.
 
@@ -226,6 +227,7 @@ def render_page(
     points at the list itself. A 429 or 5xx page skips what its footer and menu would read from the
     database: the cities and beers of the footer and the tours of the menu.
     ``form_redirects_to`` lists the origins a form of the page may lead to through a redirect.
+    ``store_campaign`` tags the store links of the shell for a page with its own campaign.
     """
 
     lang = translation.get_language() if translation.get_language() in LANGS else "cs"
@@ -250,8 +252,8 @@ def render_page(
         # Pages that are only out of the index still get a share preview.
         "shareable": indexable or (follow and status == 200),
         "account": _account_card(getattr(request, "web_account", None)),
-        "app_store_url": app_store_url("web"),
-        "play_store_url": play_store_url("web"),
+        "app_store_url": app_store_url(store_campaign),
+        "play_store_url": play_store_url(store_campaign),
         "privacy_url": web_reverse("web-privacy", lang),
         "terms_url": web_reverse("web-terms", lang),
         "search_query": request.GET.get("q", "")[:120] if section == "search" else "",

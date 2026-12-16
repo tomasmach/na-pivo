@@ -4167,6 +4167,20 @@ class WrappedRank(models.Model):
         return f"WrappedRank({self.year} {self.measure} {self.subject})"
 
 
+class BeerYear(models.Model):
+    """Everyone's year of beers behind the public page /pivni-rok-<year>, rebuilt by ``refresh_beer_year``.
+
+    ``data`` holds only totals over many people (see ``pubs.beer_year``), never an account.
+    """
+
+    year = models.PositiveSmallIntegerField(unique=True)
+    computed_at = models.DateTimeField()
+    data = models.JSONField(null=True)
+
+    def __str__(self) -> str:
+        return f"BeerYear({self.year})"
+
+
 class BeerStyleVote(models.Model):
     """One account's answer to "Jaké je to pivo?" for a catalogue beer: its kind and degrees.
 
