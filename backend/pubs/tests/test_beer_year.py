@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import re
 import uuid
+from collections import Counter
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -95,58 +96,76 @@ def _friday_crowd(people: People, pub: dict, count: int = 4) -> list[str]:
 @pytest.mark.django_db
 def test_year_counts_the_drinking_day_like_the_personal_recap(people):
     lokal = _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1")
-    tokens = _friday_crowd(people, lokal)
+    tokens = _friday_crowd(people, lokal, count=6)
     # After midnight still belongs to New Year's Eve 2026; before 4:00 on 1 January to 2025.
-    people.beer(tokens[0], _at("2027-01-01", 2), lokal)
+    for token in tokens[:3]:
+        people.beer(token, _at("2027-01-01", 2), lokal)
     people.beer(tokens[0], _at("2026-01-01", 3), lokal)
     # Written three months late, the app flags it as suspect.
     people.beer(tokens[1], _at("2026-06-01"), lokal, posted=_at("2026-09-01"))
     gone = people.join()
     people.beer(gone, _at("2026-10-02", 21), lokal)
-    assert people.client.delete("/v1/account/me", HTTP_AUTHORIZATION=f"Bearer {gone}").status_code in (200, 202, 204)
+    assert people.client.delete("/v1/account/me", HTTP_AUTHORIZATION=f"Bearer {gone}").status_code == 204
 
     year = build_beer_year(now=_at("2026-12-16", 10))
 
-    assert year["people"] == 4
-    assert year["beers"] == 4 * 3 + 1
-    assert year["evenings"] == 4 * 2 + 1
+    assert year["people"] == 6
+    assert year["beers"] == 6 * 3 + 3
+    assert year["evenings"] == 6 * 2 + 3
     assert year["pubs"] == 1
     assert year["per_evening"] == 1.4
     assert year["through"] == "2026-12-16"
+    assert year["weekdays"][3:6] == [3, 6, 6]
     assert year["top_weekday"] == 4
-    assert year["weekdays"][4] == 4
-    assert year["months"][9] == 12
-    assert year["months"][11] is None
+    assert year["months"][9] == 18
+    assert year["months"][11] == 3
     assert year["top_month"] == 9
-    assert year["best_day"] == {"day": "2026-10-02", "beers": 8}
+    assert year["best_day"] == {"day": "2026-10-02", "beers": 12}
 
 
 @pytest.mark.django_db
-def test_a_beer_pub_city_or_month_shows_only_with_enough_people_and_nobody_dominating(people):
+def test_a_beer_pub_or_city_shows_only_with_enough_people_and_nobody_dominating(people):
     lokal = _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1")
+    # Another business in the same map cell: its two guests are not Lokál's.
+    tygr = _pub("U Zlatého tygra", 50.09, 14.42, "Praha 1")
     cap = _pub("U Čápa", 49.19, 16.6, "Brno")
     regular = _pub("Hospoda Na Rohu", 49.83, 18.29, "Ostrava")
     tokens = _friday_crowd(people, lokal)
+    for token in tokens[:2]:
+        people.beer(token, _at("2026-11-27"), tygr)
     # Two people only: Svijany and U Čápa stay off the page.
     for token in tokens[:2]:
         people.beer(token, _at("2026-11-06"), cap, name="Svijanský Máz 11°")
-    # Three people, but one of them wrote most of it: Na Rohu and Ostrava stay off the page.
+    # Three people, but one of them wrote most of it: Gambrinus, Na Rohu and Ostrava stay off the page.
     for token in tokens[1:4]:
-        people.beer(token, _at("2026-11-13", 18), regular)
-    for minute in range(0, 120, 20):
-        people.beer(tokens[1], _at("2026-11-13", 19, minute) + timedelta(days=7), regular)
-    # One person in March.
-    people.beer(tokens[0], _at("2026-03-05"))
+        people.beer(token, _at("2026-11-13", 18), regular, name="Gambrinus 10°")
+    for round_ in range(9):
+        people.beer(tokens[1], _at("2026-11-20", 17) + timedelta(minutes=20 * round_), regular, name="Gambrinus 10°")
 
     year = build_beer_year(now=_at("2026-12-16", 10))
 
-    assert [beer["name"] for beer in year["top_beers"]] == ["Pilsner Urquell", "Velkopopovický Kozel 11°"]
+    assert [(beer["name"], beer["beers"]) for beer in year["top_beers"]] == [
+        ("Pilsner Urquell", 10), ("Velkopopovický Kozel 11°", 4),
+    ]
+    # Gambrinus was written most, by one person mostly, so nothing may be called the most written beer.
+    assert year["top_beer"] is None
     assert [(pub["name"], pub["city"], pub["beers"]) for pub in year["top_pubs"]] == [("Lokál Dlouhá", "Praha", 8)]
-    assert [(city["name"], city["beers"]) for city in year["cities"]] == [("Praha", 8)]
-    assert year["months"][2] is None
-    assert year["months"][9] == 12
+    assert [(city["name"], city["beers"]) for city in year["cities"]] == [("Praha", 10)]
     stored = json.dumps(year, ensure_ascii=False)
-    assert "Svijan" not in stored and "Čáp" not in stored and "Rohu" not in stored and "Brno" not in stored
+    for hidden in ("Svijan", "Čáp", "Brno", "Gambrinus", "Rohu", "Ostrava", "tygr"):
+        assert hidden not in stored
+
+
+def test_a_hidden_month_takes_the_smallest_shown_one_along_so_the_year_total_cannot_give_it_away():
+    months = [Counter() for _ in range(12)]
+    months[2] = Counter({1: 1})
+    months[9] = Counter({2: 1, 3: 1, 4: 1})
+    months[10] = Counter({5: 2, 6: 2, 7: 2})
+
+    values = beer_year._chart(months)
+
+    assert values == [None] * 10 + [6, None]
+    assert beer_year._leader(months, values) == 10
 
 
 @pytest.mark.django_db
@@ -163,8 +182,7 @@ def test_too_few_people_store_no_year_and_the_page_waits(client, people):
 
 
 @pytest.mark.django_db
-def test_refresh_runs_at_most_every_three_hours(people):
-    _friday_crowd(people, _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1"))
+def test_refresh_runs_at_most_every_three_hours():
     now = _at("2026-12-16", 10)
 
     assert refresh_beer_year(now=now) is True
@@ -199,7 +217,7 @@ def test_page_quotes_the_year_and_sends_store_taps_to_its_campaign(client, peopl
     assert "Od 1. ledna do 16. prosince 2026 zapsalo v Na pivo 4 lidí dohromady 12 piv." in text
     assert "Na pivo vyrazili 8krát, piva padla v 1 hospodě a průměrná výprava měla 1,5 piva." in text
     assert "Nejvíc výprav připadlo na pátek a nejvíc piv padlo v říjnu." in text
-    assert "Nejčastěji si lidi zapsali Pilsner Urquell, 4 piva." in text
+    assert "Nejčastěji si lidi zapsali Pilsner Urquell, 8 piv." in text
     assert '<time datetime="2026-12-16">' in summary
     assert "<title>Pivní rok 2026 celého Česka | Na pivo</title>" in html
     assert 'href="https://apps.apple.com/cz/app/id6773790025?ct=web-beer-year-cz&amp;mt=8"' in html

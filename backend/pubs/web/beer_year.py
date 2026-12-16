@@ -169,8 +169,7 @@ def _summary(data: dict, lang: str) -> str:
                 "weekday": _weekdays()[weekday][2], "month": _in_month(month),
             }
         )
-    if data["top_beers"]:
-        beer = data["top_beers"][0]
+    if beer := data["top_beer"]:
         sentences.append(
             gettext("Nejčastěji si lidi zapsali %(beer)s, %(count)s.") % {"beer": beer["name"], "count": _beers(beer["beers"])}
         )

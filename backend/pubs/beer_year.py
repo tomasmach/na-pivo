@@ -64,8 +64,36 @@ def _drinking_days(counted) -> list[tuple[int, date, int]]:
     return [(account_id, day, n) for (account_id, day), n in days.items()]
 
 
+def _chart(groups: list[Counter]) -> list[int | None]:
+    """Each group's total, or None like ``shown``.
+
+    The year's total minus the shown groups gives away the hidden ones together, so while they would add up
+    to a number ``shown`` hides, the smallest shown groups hide with them.
+    """
+
+    values = [shown(people) for people in groups]
+    hidden: Counter = Counter()
+    for people, value in zip(groups, values, strict=True):
+        if value is None:
+            hidden.update(people)
+    for index in sorted((i for i, value in enumerate(values) if value is not None), key=lambda i: (values[i], i)):
+        if not hidden or shown(hidden) is not None:
+            break
+        hidden.update(groups[index])
+        values[index] = None
+    return values
+
+
+def _leader(groups: list[Counter], values: list[int | None]) -> int | None:
+    """The group with the most of all, when its number is shown: a hidden one at the top leaves no claim."""
+
+    totals = [sum(people.values()) for people in groups]
+    top = max(range(len(groups)), key=lambda i: (totals[i], -i))
+    return top if totals[top] and values[top] is not None else None
+
+
 def _when(days: list[tuple[int, date, int]]) -> dict:
-    """Weekday evenings, beers per month and the day with the most beers."""
+    """Weekday trips, beers per month and the day with the most beers."""
 
     weekday: list[Counter] = [Counter() for _ in range(7)]
     month: list[Counter] = [Counter() for _ in range(12)]
@@ -74,23 +102,20 @@ def _when(days: list[tuple[int, date, int]]) -> dict:
         weekday[day.weekday()][account_id] += 1
         month[day.month - 1][account_id] += n
         by_day[day][account_id] += n
-    weekdays = [shown(people) for people in weekday]
-    months = [shown(people) for people in month]
-    best = max(
-        ((day, total) for day, people in by_day.items() if (total := shown(people)) is not None),
-        key=lambda item: (item[1], item[0]),
-        default=None,
-    )
+    weekdays = _chart(weekday)
+    months = _chart(month)
+    best_day = max(by_day, key=lambda day: (sum(by_day[day].values()), day), default=None)
+    best = shown(by_day[best_day]) if best_day else None
     return {
         "weekdays": weekdays,
         "months": months,
-        "top_weekday": max((i for i, n in enumerate(weekdays) if n), key=lambda i: (weekdays[i], -i), default=None),
-        "top_month": max((i for i, n in enumerate(months) if n), key=lambda i: (months[i], -i), default=None),
-        "best_day": {"day": best[0].isoformat(), "beers": best[1]} if best else None,
+        "top_weekday": _leader(weekday, weekdays),
+        "top_month": _leader(month, months),
+        "best_day": {"day": best_day.isoformat(), "beers": best} if best else None,
     }
 
 
-def _top_beers(counted) -> list[dict]:
+def _top_beers(counted) -> dict:
     """The most written catalogue beers; a spelling the catalogue knows elsewhere counts to its beer."""
 
     rows = list(
@@ -105,23 +130,24 @@ def _top_beers(counted) -> list[dict]:
             product_by_name[_fold(beer_name)][product_key] += n
             if product_name:
                 names[product_key][product_name] += n
-    per_beer: dict[str, Counter] = defaultdict(Counter)
+    per_kind: dict[str, Counter] = defaultdict(Counter)
     for product_key, _, beer_name, account_id, n in rows:
         known = product_by_name.get(_fold(beer_name))
-        key = product_key or (known.most_common(1)[0][0] if known else "")
-        if key and names.get(key):
-            per_beer[key][account_id] += n
+        key = product_key or (known.most_common(1)[0][0] if known else f"name:{_fold(beer_name)}")
+        per_kind[key][account_id] += n
     beers = sorted(
-        ((key, total) for key, people in per_beer.items() if (total := shown(people)) is not None),
+        ((key, total) for key, people in per_kind.items() if key in names and (total := shown(people)) is not None),
         key=lambda item: (-item[1], item[0]),
     )[:TOP_BEERS]
     pages = set(
         BeerPage.objects.filter(kind=BeerPage.Kind.BEER, key__in=[key for key, _ in beers]).values_list("key", flat=True)
     )
-    return [
+    listed = [
         {"key": key, "name": names[key].most_common(1)[0][0], "beers": total, "page": key in pages}
         for key, total in beers
     ]
+    most = max(per_kind, key=lambda key: (sum(per_kind[key].values()), key), default=None)
+    return {"top_beers": listed, "top_beer": listed[0] if listed and listed[0]["key"] == most else None}
 
 
 def _in_czechia(pub: dict) -> bool:
@@ -137,8 +163,7 @@ def _places(counted) -> dict:
     by_cell: dict[str, list[dict]] = defaultdict(list)
     for pub in data["pubs"]:
         by_cell[pub["k"]].append(pub)
-    per_cell: dict[str, Counter] = defaultdict(Counter)
-    cell_names: dict[str, Counter] = defaultdict(Counter)
+    per_cell: dict[str, list[tuple[str, int, int]]] = defaultdict(list)
     for cache_key, name, account_id, n in (
         counted.filter(cache_key__isnull=False)
         .values_list("cache_key", "name", "account_id")
@@ -146,24 +171,32 @@ def _places(counted) -> dict:
         .order_by()
         .iterator(chunk_size=5000)
     ):
-        per_cell[cache_key][account_id] += n
-        cell_names[cache_key][name] += n
+        per_cell[cache_key].append((name, account_id, n))
 
     per_city: dict[str, Counter] = defaultdict(Counter)
     pubs = []
-    for cache_key, people in per_cell.items():
+    for cache_key, rows in per_cell.items():
         listed = [pub for pub in by_cell.get(cache_key, ()) if _in_czechia(pub)]
         if not listed:
             continue
         slugs = Counter(pub["c"] for pub in listed if pub["c"])
         if slugs:
-            per_city[slugs.most_common(1)[0][0]].update(people)
-        # Two businesses can share one cell: the beers are a pub's only under its own name.
-        written = cell_names[cache_key].most_common(1)[0][0]
-        pub = next((pub for pub in listed if names_match(pub["n"], written)), None)
-        if pub is not None and not pub["x"] and (total := shown(people)) is not None:
-            city = data["cities"].get(pub["c"])
-            pubs.append({"key": cache_key, "name": pub["n"], "city": city["name"] if city else "", "beers": total})
+            city_people = per_city[slugs.most_common(1)[0][0]]
+            for _, account_id, n in rows:
+                city_people[account_id] += n
+        # Two businesses can share one cell: a beer is a pub's only under the pub's own name.
+        per_pub: dict[int, Counter] = defaultdict(Counter)
+        named: dict[str, int | None] = {}
+        for name, account_id, n in rows:
+            if name not in named:
+                named[name] = next((i for i, pub in enumerate(listed) if names_match(pub["n"], name)), None)
+            if named[name] is not None:
+                per_pub[named[name]][account_id] += n
+        for index, people in per_pub.items():
+            pub = listed[index]
+            if not pub["x"] and (total := shown(people)) is not None:
+                city = data["cities"].get(pub["c"])
+                pubs.append({"key": cache_key, "name": pub["n"], "city": city["name"] if city else "", "beers": total})
     cities = sorted(
         (
             {"slug": slug, "name": data["cities"][slug]["name"], "beers": total}
@@ -223,7 +256,7 @@ def build_beer_year(year: int = YEAR, now: datetime | None = None) -> dict | Non
         "pubs": counted.aggregate(pubs=Count("cache_key", distinct=True))["pubs"],
         "per_evening": round(beers / evenings, 1),
         **_when(days),
-        "top_beers": _top_beers(counted),
+        **_top_beers(counted),
         **_places(counted),
         "prices": _prices(year),
     }
