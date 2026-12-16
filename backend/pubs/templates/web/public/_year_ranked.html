@@ -1,0 +1,8 @@
+{% load i18n web %}<ol class="rs-ranked by-ranked{% if columns %} by-ranked--columns{% endif %}" role="list">
+  {% for row in rows %}<li class="rs-ranked__row{% if row.url %} rs-row--link{% endif %}">
+    <span class="rs-ranked__rank" aria-hidden="true">{{ forloop.counter }}</span>
+    <span class="rs-ranked__who"><span class="rs-ranked__name">{% if row.url %}<a class="rs-row__link" href="{{ row.url }}">{{ row.label|default:row.name }}</a>{% else %}{{ row.label|default:row.name }}{% endif %}</span>{% if row.place %}<span class="rs-ranked__meta">{{ row.place }}</span>{% endif %}</span>
+    <span class="rs-ranked__price">{% if money %}{{ row.median }} {% translate "Kč" %}{% else %}{{ row.value }}{% endif %}</span>
+    {% if row.url %}<span class="rs-row__chevron">{% icon "chevron-right" "np-icon--s" %}</span>{% endif %}
+  </li>{% endfor %}
+</ol>

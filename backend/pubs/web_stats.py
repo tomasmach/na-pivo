@@ -54,6 +54,7 @@ PAGE_LABELS = {
     "web-tours": "Trasy",
     "web-tour": "Trasa",
     "web-beer-index": "Pivní index",
+    "web-beer-year": "Pivní rok 2026",
     "web-about": "O appce",
     "web-breweries": "Pro pivovary",
     "web-search": "Hledání",

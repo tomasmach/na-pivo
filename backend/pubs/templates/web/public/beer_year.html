@@ -1,0 +1,121 @@
+{% extends "web/public.html" %}
+{% load i18n web %}
+{% block stylesheet %}{% stylesheet "reskin.css" %}{% endblock %}
+{% block head %}{% include "web/reskin/_head.html" %}{% endblock %}
+{% block og_image %}{% if og_image %}{% blocktranslate asvar og_image_alt %}Pivní rok {{ year }} celého Česka: kolik piv lidi zapsali v Na pivo.{% endblocktranslate %}{% include "web/reskin/_og_image.html" with og_image_url=og_image %}{% endif %}{% endblock %}
+{% block content %}
+{% include "web/components/breadcrumbs.html" %}
+<header class="by-head">
+  <h1 class="np-h1 by-head__title">{{ h1 }}</h1>
+  {% if data %}
+  <p class="by-head__summary">{{ summary }}</p>
+  <p class="np-small np-muted">{% translate "Čísla klidně cituj, jen odkaž na tuhle stránku." %}</p>
+  {% endif %}
+</header>
+
+{% if not data %}
+{% translate "Pivní rok se ještě počítá" as empty_title %}
+{% translate "Čísla tu budou, až bude dost zapsaných piv. Svůj Pivní rok si mezitím uděláš v appce." as empty_text %}
+{% include "web/components/empty.html" with icon="beer" title=empty_title text=empty_text %}
+{% else %}
+<section class="by-hero" aria-labelledby="by-total">
+  <div class="by-hero__numbers">
+    <p class="by-total" id="by-total"><span class="by-total__value">{{ beers }}</span> <span class="by-total__label">{{ beers_label }} {% translate "zapsali lidi v Na pivo" %}</span></p>
+    <dl class="by-figures">
+      {% for figure in figures %}<div class="by-figures__row"><dt>{{ figure.label }}</dt><dd>{{ figure.value }}</dd></div>{% endfor %}
+    </dl>
+  </div>
+  <figure class="by-tally">
+    <svg class="by-tally__marks" viewBox="0 0 {{ tally.width }} {{ tally.height }}" width="{{ tally.width }}" height="{{ tally.height }}" aria-hidden="true" focusable="false"><path d="{{ tally.path }}"/></svg>
+    <figcaption class="by-tally__caption">{% blocktranslate with unit=tally.unit %}Jedna čárka za {{ unit }} piv{% endblocktranslate %}</figcaption>
+  </figure>
+</section>
+
+<section class="by-section" aria-labelledby="by-when">
+  <h2 class="np-h2" id="by-when">{% translate "Kdy se pilo" %}</h2>
+  <div class="by-two by-two--when">
+    <div class="np-card">
+      <div class="np-card__head"><h3 class="np-title">{% if top_weekday %}{% blocktranslate with day=top_weekday %}Na pivo nejčastěji {{ day }}{% endblocktranslate %}{% else %}{% translate "Po dnech v týdnu" %}{% endif %}</h3><span class="np-muted np-small">{% translate "výprav na pivo" %}</span></div>
+      {% translate "Výpravy na pivo po dnech v týdnu" as weekdays_label %}
+      {% include "web/public/_year_bars.html" with bars=weekday_bars label=weekdays_label modifier="week" %}
+    </div>
+    <div class="np-card">
+      <div class="np-card__head"><h3 class="np-title">{% if top_month %}{% blocktranslate with month=top_month %}Nejvíc piv padlo {{ month }}{% endblocktranslate %}{% else %}{% translate "Po měsících" %}{% endif %}</h3><span class="np-muted np-small">{% translate "zapsaných piv" %}</span></div>
+      {% translate "Zapsaná piva po měsících" as months_label %}
+      {% include "web/public/_year_bars.html" with bars=month_bars label=months_label modifier="year" %}
+      {% if partial_month or has_hidden_months %}<p class="by-note np-small np-muted">{% if partial_month %}{{ partial_month }} {% endif %}{% if has_hidden_months %}{% translate "Měsíc bez čísla nemá dost lidí, víc v části Jak počítám." %}{% endif %}</p>{% endif %}
+    </div>
+  </div>
+  {% if best_day %}
+  <p class="by-day"><span class="by-day__label">{% translate "Den s nejvíc pivy" %}</span> <span class="by-day__value">{{ best_day.weekday|capfirst }} {{ best_day.label }}</span> <span class="by-day__beers">{{ best_day.beers }}</span></p>
+  {% endif %}
+</section>
+
+{% if top_beers %}
+<section class="by-section" aria-labelledby="by-what">
+  <h2 class="np-h2" id="by-what">{% translate "Co se pilo" %}</h2>
+  <div class="np-card">
+    <div class="np-card__head"><h3 class="np-title">{% translate "Nejčastěji zapsaná piva" %}</h3><span class="np-muted np-small">{% translate "zapsaných piv" %}</span></div>
+    {% include "web/public/_year_ranked.html" with rows=top_beers columns=True %}
+  </div>
+</section>
+{% endif %}
+
+{% if cities or pubs %}
+<section class="by-section" aria-labelledby="by-where">
+  <h2 class="np-h2" id="by-where">{% translate "Kde se pilo" %}</h2>
+  <div class="by-two">
+    {% if cities %}<div class="np-card">
+      <div class="np-card__head"><h3 class="np-title">{% translate "Města" %}</h3><span class="np-muted np-small">{% translate "zapsaných piv v hospodách" %}</span></div>
+      {% include "web/public/_year_ranked.html" with rows=cities %}
+    </div>{% endif %}
+    {% if pubs %}<div class="np-card">
+      <div class="np-card__head"><h3 class="np-title">{% translate "Hospody" %}</h3><span class="np-muted np-small">{% translate "zapsaných piv" %}</span></div>
+      {% include "web/public/_year_ranked.html" with rows=pubs %}
+    </div>{% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if prices %}
+<section class="by-section" aria-labelledby="by-price">
+  <h2 class="np-h2" id="by-price">{% translate "Za kolik se pilo" %}</h2>
+  <div class="np-card by-price">
+    <p class="by-price__head">
+      <span class="by-price__value">{{ prices.median }} {% translate "Kč" %}</span>
+      <span class="by-price__text"><strong>{% translate "za nejlevnější pivo v hospodě" %}</strong><span>{% blocktranslate with when=prices.when pubs=prices.pubs %}střední cena v Česku k {{ when }} z {{ pubs }} hospod{% endblocktranslate %}{% if prices.change %} · {{ prices.change }}{% endif %}</span></span>
+    </p>
+    {% if prices.cheapest %}
+    <div class="by-two by-two--flat">
+      <div><h3 class="np-title">{% translate "Nejlevnější města" %}</h3>{% include "web/public/_year_ranked.html" with rows=prices.cheapest money=True %}</div>
+      <div><h3 class="np-title">{% translate "Nejdražší města" %}</h3>{% include "web/public/_year_ranked.html" with rows=prices.dearest money=True %}</div>
+    </div>
+    {% endif %}
+    <p class="np-small np-muted">{% translate "Ceny za celý rok a po krajích:" %} <a class="np-link by-nowrap" href="{% web_url "beer-prices" %}">{% translate "Ceny piva" %} ›</a> <a class="np-link by-nowrap" href="{% web_url "web-beer-index" %}">{% translate "Pivní index Na pivo" %} ›</a></p>
+  </div>
+</section>
+{% endif %}
+
+{% endif %}
+
+<section class="rs-band by-band" id="appka" aria-labelledby="by-app">
+  <div>
+    <h2 class="rs-band__title" id="by-app">{% translate "Udělej si svůj Pivní rok" %}</h2>
+    <p class="rs-band__text">{% translate "Zapisuj piva v Na pivo a appka ti z nich složí tvůj rok: kolik, kde, s kým a jaký jsi typ. Appku už máš? Pivní rok najdeš v deníku." %}</p>
+  </div>
+  <div class="rs-band__actions">
+    {% include "web/reskin/_stores.html" with ink=True own=True %}
+  </div>
+</section>
+
+{% if data %}
+<section class="by-method" aria-labelledby="by-method">
+  <h2 class="np-title" id="by-method">{% translate "Jak počítám" %}</h2>
+  <p>{% translate "Počítám každé pivo, které si lidi zapsali v appce Na pivo. Den na pivu začíná ve 4 ráno, takže pivo po půlnoci patří k večeru, kdy začal. Výprava na pivo je den, kdy si jeden člověk zapsal aspoň jedno pivo, takže dva lidi v jeden den jsou dvě výpravy." %}</p>
+  <p>{% translate "Zápisy, které appka označila jako podezřelé, a piva ze smazaných účtů nepočítám." %}</p>
+  <p>{% blocktranslate %}Číslo o pivu, hospodě, městě, měsíci nebo dni ukážu, jen když za ním je aspoň {{ min_people }} lidí a nikdo z nich nezapsal víc než třetinu. Nikoho podle něj nepoznáš.{% endblocktranslate %}</p>
+  <p>{% blocktranslate %}Čísla přepočítávám každé 3 hodiny. Naposledy {{ computed }}.{% endblocktranslate %}</p>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% asset "reskin.js" %}" defer></script>{% endblock %}

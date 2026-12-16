@@ -1,0 +1,229 @@
+"""/pivni-rok-2026: everyone's year of beers, counted like the app's own Pivní rok and never pointing at one person.
+
+Drinks go through POST /v1/drinks with the server clock a minute after the drink, as when the phone was online.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import uuid
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from pubs import beer_year
+from pubs.beer_year import build_beer_year, refresh_beer_year
+from pubs.models import BeerYear, PubDirectory
+from pubs.tests.sitemaps import sitemap_xml
+
+PRAGUE = ZoneInfo("Europe/Prague")
+URL = "/pivni-rok-2026"
+
+
+@pytest.fixture(autouse=True)
+def _small_thresholds(monkeypatch, settings):
+    monkeypatch.setattr(beer_year, "MIN_PEOPLE", 3)
+    monkeypatch.setattr(beer_year, "YEAR_MIN_PEOPLE", 4)
+    settings.REST_FRAMEWORK = {
+        **settings.REST_FRAMEWORK,
+        "DEFAULT_THROTTLE_RATES": {
+            **settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"],
+            "account": "10000/min",
+            "drinks": "10000/min",
+        },
+    }
+
+
+def _at(day: str, hour: int = 20, minute: int = 0) -> datetime:
+    return datetime.fromisoformat(f"{day}T{hour:02d}:{minute:02d}:00").replace(tzinfo=PRAGUE)
+
+
+def _pub(name: str, lat: float, lng: float, city: str) -> dict:
+    PubDirectory.objects.create(
+        name=name, lat=lat, lng=lng, city=city, country="CZ", source="test", refreshed_at=timezone.now()
+    )
+    return {"name": name, "lat": lat, "lng": lng, "city": city}
+
+
+class People:
+    def __init__(self) -> None:
+        self.client = APIClient()
+
+    def join(self) -> str:
+        resp = self.client.post("/v1/account", data={"device_id": str(uuid.uuid4())}, format="json")
+        assert resp.status_code == 201, resp.content
+        return resp.json()["token"]
+
+    def beer(self, token: str, at: datetime, pub: dict | None = None, name: str = "Pilsner Urquell", posted: datetime | None = None):
+        payload = {
+            "client_id": str(uuid.uuid4()),
+            "drink_type": "beer",
+            "beer": {"name": name, "volume_ml": 500},
+            "drank_at": at.isoformat(),
+            **(pub or {"place_context": "private"}),
+        }
+        with pytest.MonkeyPatch.context() as mp:
+            mp.setattr(timezone, "now", lambda: posted or at + timedelta(minutes=1))
+            resp = self.client.post("/v1/drinks", data=payload, format="json", HTTP_AUTHORIZATION=f"Bearer {token}")
+        assert resp.status_code in (200, 201), resp.content
+
+
+@pytest.fixture
+def people():
+    return People()
+
+
+def _friday_crowd(people: People, pub: dict, count: int = 4) -> list[str]:
+    """``count`` people, each with two beers at ``pub`` on Friday 2 October and one at home on Saturday 3 October."""
+
+    tokens = []
+    for _ in range(count):
+        token = people.join()
+        people.beer(token, _at("2026-10-02", 19), pub)
+        people.beer(token, _at("2026-10-02", 20), pub, name="Kozel 11°")
+        people.beer(token, _at("2026-10-03", 18))
+        tokens.append(token)
+    return tokens
+
+
+@pytest.mark.django_db
+def test_year_counts_the_drinking_day_like_the_personal_recap(people):
+    lokal = _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1")
+    tokens = _friday_crowd(people, lokal)
+    # After midnight still belongs to New Year's Eve 2026; before 4:00 on 1 January to 2025.
+    people.beer(tokens[0], _at("2027-01-01", 2), lokal)
+    people.beer(tokens[0], _at("2026-01-01", 3), lokal)
+    # Written three months late, the app flags it as suspect.
+    people.beer(tokens[1], _at("2026-06-01"), lokal, posted=_at("2026-09-01"))
+    gone = people.join()
+    people.beer(gone, _at("2026-10-02", 21), lokal)
+    assert people.client.delete("/v1/account/me", HTTP_AUTHORIZATION=f"Bearer {gone}").status_code in (200, 202, 204)
+
+    year = build_beer_year(now=_at("2026-12-16", 10))
+
+    assert year["people"] == 4
+    assert year["beers"] == 4 * 3 + 1
+    assert year["evenings"] == 4 * 2 + 1
+    assert year["pubs"] == 1
+    assert year["per_evening"] == 1.4
+    assert year["through"] == "2026-12-16"
+    assert year["top_weekday"] == 4
+    assert year["weekdays"][4] == 4
+    assert year["months"][9] == 12
+    assert year["months"][11] is None
+    assert year["top_month"] == 9
+    assert year["best_day"] == {"day": "2026-10-02", "beers": 8}
+
+
+@pytest.mark.django_db
+def test_a_beer_pub_city_or_month_shows_only_with_enough_people_and_nobody_dominating(people):
+    lokal = _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1")
+    cap = _pub("U Čápa", 49.19, 16.6, "Brno")
+    regular = _pub("Hospoda Na Rohu", 49.83, 18.29, "Ostrava")
+    tokens = _friday_crowd(people, lokal)
+    # Two people only: Svijany and U Čápa stay off the page.
+    for token in tokens[:2]:
+        people.beer(token, _at("2026-11-06"), cap, name="Svijanský Máz 11°")
+    # Three people, but one of them wrote most of it: Na Rohu and Ostrava stay off the page.
+    for token in tokens[1:4]:
+        people.beer(token, _at("2026-11-13", 18), regular)
+    for minute in range(0, 120, 20):
+        people.beer(tokens[1], _at("2026-11-13", 19, minute) + timedelta(days=7), regular)
+    # One person in March.
+    people.beer(tokens[0], _at("2026-03-05"))
+
+    year = build_beer_year(now=_at("2026-12-16", 10))
+
+    assert [beer["name"] for beer in year["top_beers"]] == ["Pilsner Urquell", "Velkopopovický Kozel 11°"]
+    assert [(pub["name"], pub["city"], pub["beers"]) for pub in year["top_pubs"]] == [("Lokál Dlouhá", "Praha", 8)]
+    assert [(city["name"], city["beers"]) for city in year["cities"]] == [("Praha", 8)]
+    assert year["months"][2] is None
+    assert year["months"][9] == 12
+    stored = json.dumps(year, ensure_ascii=False)
+    assert "Svijan" not in stored and "Čáp" not in stored and "Rohu" not in stored and "Brno" not in stored
+
+
+@pytest.mark.django_db
+def test_too_few_people_store_no_year_and_the_page_waits(client, people):
+    _friday_crowd(people, _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1"), count=3)
+
+    assert refresh_beer_year(now=_at("2026-12-16", 10)) is True
+    assert BeerYear.objects.get(year=2026).data is None
+    response = client.get(URL)
+
+    assert response.status_code == 200
+    assert "Pivní rok se ještě počítá" in response.content.decode()
+    assert response["X-Robots-Tag"] == "noindex, nofollow"
+
+
+@pytest.mark.django_db
+def test_refresh_runs_at_most_every_three_hours(people):
+    _friday_crowd(people, _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1"))
+    now = _at("2026-12-16", 10)
+
+    assert refresh_beer_year(now=now) is True
+    assert refresh_beer_year(now=now + timedelta(hours=2)) is False
+    assert refresh_beer_year(now=now + timedelta(hours=3, minutes=1)) is True
+
+
+@pytest.mark.django_db
+def test_page_reads_the_stored_year_and_never_the_drinks(client, people):
+    _friday_crowd(people, _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1"))
+    refresh_beer_year(now=_at("2026-12-16", 10))
+
+    with CaptureQueriesContext(connection) as first:
+        assert client.get(URL).status_code == 200
+    with CaptureQueriesContext(connection) as warm:
+        assert client.get(URL).status_code == 200
+
+    assert not [query for query in first.captured_queries if "pubs_drinklog" in query["sql"]]
+    # A warm page only counts the address against the shared page budget, like every public page.
+    assert [query["sql"] for query in warm.captured_queries if "pubs_apiratelimitbucket" not in query["sql"]] == []
+
+
+@pytest.mark.django_db
+def test_page_quotes_the_year_and_sends_store_taps_to_its_campaign(client, people):
+    _friday_crowd(people, _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1"))
+    refresh_beer_year(now=_at("2026-12-16", 10))
+
+    html = client.get(URL).content.decode()
+    summary = re.search(r'<p class="by-head__summary">(.*?)</p>', html, re.S).group(1)
+    text = re.sub(r"<[^>]+>", "", summary)
+
+    assert "Od 1. ledna do 16. prosince 2026 zapsalo v Na pivo 4 lidí dohromady 12 piv." in text
+    assert "Na pivo vyrazili 8krát, piva padla v 1 hospodě a průměrná výprava měla 1,5 piva." in text
+    assert "Nejvíc výprav připadlo na pátek a nejvíc piv padlo v říjnu." in text
+    assert "Nejčastěji si lidi zapsali Pilsner Urquell, 4 piva." in text
+    assert '<time datetime="2026-12-16">' in summary
+    assert "<title>Pivní rok 2026 celého Česka | Na pivo</title>" in html
+    assert 'href="https://apps.apple.com/cz/app/id6773790025?ct=web-beer-year-cz&amp;mt=8"' in html
+    assert "utm_campaign%3Dbeer-year-cz" in html
+    assert re.search(r'<meta property="og:image" content="https://na-pivo.cz/pivni-rok-2026/og.png\?v=\w+">', html)
+    graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1))["@graph"]
+    dataset = next(node for node in graph if node["@type"] == "Dataset")
+    assert dataset["temporalCoverage"] == "2026-01-01/2026-12-16"
+    assert {item["name"]: item["value"] for item in dataset["variableMeasured"]}["Zapsaná piva"] == 12
+
+    image = client.get("/pivni-rok-2026/og.png")
+    assert image.status_code == 200 and image["Content-Type"] == "image/png"
+
+
+@pytest.mark.django_db
+def test_english_page_and_links_from_prices_news_and_the_sitemap(client, people):
+    _friday_crowd(people, _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1"))
+    refresh_beer_year(now=_at("2026-12-16", 10))
+
+    english = client.get("/en/beer-year-2026").content.decode()
+    assert "<title>Czechia&#x27;s beer year 2026 | Na pivo</title>" in english
+    assert "From January 1 to December 16, 2026, 4 people logged 12 beers in Na pivo." in re.sub(r"<[^>]+>", "", english)
+    assert 'href="/pivni-rok-2026"' in client.get("/ceny").content.decode()
+    assert 'href="/pivni-rok-2026"' in client.get("/novinky").content.decode()
+    xml = sitemap_xml(client)
+    assert "<loc>https://na-pivo.cz/pivni-rok-2026</loc>" in xml
+    assert '<xhtml:link rel="alternate" hreflang="en" href="https://na-pivo.cz/en/beer-year-2026"/>' in xml

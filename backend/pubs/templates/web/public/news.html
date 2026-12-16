@@ -63,6 +63,13 @@
       </div>
     </section>
 
+    <section class="np-card np-card--tight">
+      <div class="np-list">
+        {% translate "Pivní rok 2026 celého Česka" as year_title %}{% translate "Kolik piv lidi zapsali, kdy a kde se pilo" as year_meta %}{% web_url "web-beer-year" as year_url %}
+        {% include "web/components/row.html" with icon="calendar" title=year_title meta=year_meta href=year_url %}
+      </div>
+    </section>
+
     {% if new_pubs %}
     <section class="np-card np-card--tight">
       <div class="pp-side__head">

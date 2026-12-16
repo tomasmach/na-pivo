@@ -5735,3 +5735,253 @@ msgstr "Sending…"
 
 msgid "Mám zájem o report"
 msgstr "I’m interested in the report"
+
+msgid "málo lidí"
+msgstr "too few people"
+
+#, python-format
+msgid "Pivní rok %(year)s celého Česka: kolik piv lidi zapsali v Na pivo."
+msgstr "Czechia's beer year %(year)s: how many beers people logged in Na pivo."
+
+msgid "Čísla klidně cituj, jen odkaž na tuhle stránku."
+msgstr "Feel free to quote the numbers, just link to this page."
+
+msgid "Pivní rok se ještě počítá"
+msgstr "The beer year is still being counted"
+
+msgid "Čísla tu budou, až bude dost zapsaných piv. Svůj Pivní rok si mezitím uděláš v appce."
+msgstr "The numbers will be here once enough beers are logged. Meanwhile, make your own beer year in the app."
+
+#, python-format
+msgid "Jedna čárka za %(unit)s piv"
+msgstr "One mark for %(unit)s beers"
+
+msgid "zapsali lidi v Na pivo"
+msgstr "logged by people in Na pivo"
+
+msgid "Kdy se pilo"
+msgstr "When people drank"
+
+msgid "Po dnech v týdnu"
+msgstr "By day of the week"
+
+#, python-format
+msgid "Nejvíc piv padlo %(month)s"
+msgstr "Most beers went down %(month)s"
+
+msgid "Po měsících"
+msgstr "By month"
+
+msgid "Zapsaná piva po měsících"
+msgstr "Beers logged by month"
+
+msgid "Měsíc bez čísla nemá dost lidí, víc v části Jak počítám."
+msgstr "A month without a number has too few people, see How I count."
+
+msgid "Co se pilo"
+msgstr "What people drank"
+
+msgid "Nejčastěji zapsaná piva"
+msgstr "Most logged beers"
+
+msgid "Kde se pilo"
+msgstr "Where people drank"
+
+msgid "zapsaných piv v hospodách"
+msgstr "beers logged in pubs"
+
+msgid "Za kolik se pilo"
+msgstr "What it cost"
+
+#, python-format
+msgid "střední cena v Česku k %(when)s z %(pubs)s hospod"
+msgstr "median in Czechia on %(when)s, from %(pubs)s pubs"
+
+msgid "Nejlevnější města"
+msgstr "Cheapest cities"
+
+msgid "Nejdražší města"
+msgstr "Most expensive cities"
+
+msgid "Ceny za celý rok a po krajích:"
+msgstr "Prices over the year and by region:"
+
+msgid "Jak počítám"
+msgstr "How I count"
+
+msgid "Zápisy, které appka označila jako podezřelé, a piva ze smazaných účtů nepočítám."
+msgstr "I leave out entries the app flagged as suspicious and beers from deleted accounts."
+
+#, python-format
+msgid "Číslo o pivu, hospodě, městě, měsíci nebo dni ukážu, jen když za ním je aspoň %(min_people)s lidí a nikdo z nich nezapsal víc než třetinu. Nikoho podle něj nepoznáš."
+msgstr "I show a number about a beer, pub, city, month or day only when at least %(min_people)s people are behind it and none of them logged more than a third of it. Nobody can be recognised from it."
+
+#, python-format
+msgid "Čísla přepočítávám každé 3 hodiny. Naposledy %(computed)s."
+msgstr "I recount the numbers every 3 hours. Last time %(computed)s."
+
+msgid "Udělej si svůj Pivní rok"
+msgstr "Make your own beer year"
+
+msgid "Zapisuj piva v Na pivo a appka ti z nich složí tvůj rok: kolik, kde, s kým a jaký jsi typ. Appku už máš? Pivní rok najdeš v deníku."
+msgstr "Log your beers in Na pivo and the app turns them into your year: how many, where, with whom and what type you are. Already have the app? Your beer year is in the diary."
+
+msgid "Pivní rok 2026 celého Česka"
+msgstr "Czechia's beer year 2026"
+
+msgid "Kolik piv lidi zapsali, kdy a kde se pilo"
+msgstr "How many beers people logged, when and where"
+
+msgid "Kolik piv lidi v roce 2026 zapsali a kde se pilo nejvíc, ukazuje"
+msgstr "For how many beers people logged in 2026 and where they drank the most, see"
+
+msgctxt "short weekday"
+msgid "Po"
+msgstr "Mon"
+
+msgctxt "short weekday"
+msgid "Út"
+msgstr "Tue"
+
+msgctxt "short weekday"
+msgid "St"
+msgstr "Wed"
+
+msgctxt "short weekday"
+msgid "Čt"
+msgstr "Thu"
+
+msgctxt "short weekday"
+msgid "Pá"
+msgstr "Fri"
+
+msgctxt "short weekday"
+msgid "So"
+msgstr "Sat"
+
+msgctxt "short weekday"
+msgid "Ne"
+msgstr "Sun"
+
+#, python-format
+msgid "Od %(start)s do %(end)s zapsalo v Na pivo %(people)s lidí dohromady %(beers)s."
+msgstr "From %(start)s to %(end)s, %(people)s people logged %(beers)s in Na pivo."
+
+#, python-format
+msgid "o %(n)s Kč víc než %(since)s"
+msgstr "%(n)s CZK more than on %(since)s"
+
+#, python-format
+msgid "o %(n)s Kč míň než %(since)s"
+msgstr "%(n)s CZK less than on %(since)s"
+
+#, python-format
+msgid "stejně jako %(since)s"
+msgstr "the same as on %(since)s"
+
+#, python-format
+msgid "Pivní rok %(year)s celého Česka"
+msgstr "Czechia's beer year %(year)s"
+
+msgid "lidí"
+msgstr "people"
+
+msgid "Zapsaná piva"
+msgstr "Beers logged"
+
+msgid "Lidé, kteří zapsali aspoň jedno pivo"
+msgstr "People who logged at least one beer"
+
+msgid "Hospody se zapsaným pivem"
+msgstr "Pubs with a logged beer"
+
+#, python-format
+msgid "Pivní rok %(year)s"
+msgstr "Beer year %(year)s"
+
+#, python-format
+msgid "Kolik piv lidi v Na pivo za rok %(year)s zapsali, kdy a kde se pilo nejvíc, co se nejčastěji pilo a za kolik."
+msgstr "How many beers people logged in Na pivo in %(year)s, when and where they drank the most, which beers they drank and what they paid."
+
+msgid "lidí zapsalo aspoň jedno pivo"
+msgstr "people logged at least one beer"
+
+msgid "hospod se zapsaným pivem"
+msgstr "pubs with a logged beer"
+
+#, python-format
+msgid "Na pivo nejčastěji %(day)s"
+msgstr "Out for beer most often %(day)s"
+
+msgid "výprav na pivo"
+msgstr "trips out for beer"
+
+msgid "Výpravy na pivo po dnech v týdnu"
+msgstr "Trips out for beer by day of the week"
+
+msgid "Den s nejvíc pivy"
+msgstr "Day with the most beers"
+
+msgid "Počítám každé pivo, které si lidi zapsali v appce Na pivo. Den na pivu začíná ve 4 ráno, takže pivo po půlnoci patří k večeru, kdy začal. Výprava na pivo je den, kdy si jeden člověk zapsal aspoň jedno pivo, takže dva lidi v jeden den jsou dvě výpravy."
+msgstr "I count every beer people logged in the Na pivo app. A beer day starts at 4 a.m., so a beer after midnight belongs to the evening it started on. A trip out for beer is a day on which one person logged at least one beer, so two people on one day are two trips."
+
+msgctxt "fell on"
+msgid "pondělí"
+msgstr "Monday"
+
+msgctxt "fell on"
+msgid "úterý"
+msgstr "Tuesday"
+
+msgctxt "fell on"
+msgid "středu"
+msgstr "Wednesday"
+
+msgctxt "fell on"
+msgid "čtvrtek"
+msgstr "Thursday"
+
+msgctxt "fell on"
+msgid "pátek"
+msgstr "Friday"
+
+msgctxt "fell on"
+msgid "sobotu"
+msgstr "Saturday"
+
+msgctxt "fell on"
+msgid "neděli"
+msgstr "Sunday"
+
+#, python-format
+msgid "Na pivo vyrazili %(evenings)skrát, piva padla %(pubs)s a průměrná výprava měla %(per_evening)s."
+msgstr "They went out for beer %(evenings)s times, drank %(pubs)s, and the average trip had %(per_evening)s."
+
+#, python-format
+msgid "v %(n)s hospodě"
+msgstr "in %(n)s pub"
+
+#, python-format
+msgid "v %(n)s hospodách"
+msgstr "in %(n)s pubs"
+
+#, python-format
+msgid "Nejvíc výprav připadlo na %(weekday)s a nejvíc piv padlo %(month)s."
+msgstr "Most trips fell on a %(weekday)s, and most beers went down %(month)s."
+
+#, python-format
+msgid "Nejčastěji si lidi zapsali %(beer)s, %(count)s."
+msgstr "The beer people logged most often was %(beer)s, %(count)s."
+
+#, python-format
+msgid "%(month)s počítám jen do %(day)s."
+msgstr "%(month)s only counts up to %(day)s."
+
+msgid "Kolik piv lidi zapsali v Na pivo"
+msgstr "How many beers people logged in Na pivo"
+
+msgid "Výpravy na pivo (jeden člověk a jeden den)"
+msgstr "Trips out for beer (one person, one day)"
+
+msgid "piva na jednu výpravu"
+msgstr "beers per trip"

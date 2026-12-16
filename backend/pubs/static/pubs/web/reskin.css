@@ -331,3 +331,83 @@ a.rs-tile:hover { background: var(--np-control); }
   .rs-invite__after .rs-stores .np-btn { flex: 1; padding: 0 12px; }
   .rs-profile .rs-stores .np-btn { flex: 1; padding: 0 12px; }
 }
+
+/* Pivní rok celého Česka (/pivni-rok-2026) */
+.by-head { display: grid; gap: 16px; margin-bottom: 48px; }
+.by-head__title { max-width: 980px; font-size: 104px; line-height: 0.92; }
+.by-head__summary { max-width: 68ch; color: var(--np-text-2); font-size: 20px; line-height: 1.55; }
+.by-hero {
+  display: grid; grid-template-columns: 400px minmax(0, 1fr); align-items: center; gap: 64px;
+  padding: 48px 0 56px; border-top: 1px solid var(--np-hairline); border-bottom: 1px solid var(--np-hairline);
+}
+.by-tally { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 0; }
+.by-tally__marks { width: 100%; max-width: 880px; height: auto; overflow: visible; }
+.by-tally__marks path { fill: none; stroke: var(--np-white); stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.by-tally__caption { color: var(--np-muted); font-size: 14px; }
+.by-hero__numbers { display: grid; gap: 28px; }
+.by-total { display: grid; gap: 8px; margin: 0; }
+.by-total__value { font: 800 136px/0.85 var(--np-display); white-space: nowrap; }
+.by-total__label { color: var(--np-text-2); font-size: 18px; font-weight: 600; }
+.by-figures { display: grid; margin: 0; }
+.by-figures__row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 52px; padding: 10px 0; border-top: 1px solid var(--np-hairline); }
+.by-figures dt { color: var(--np-text-2); font-size: 15px; }
+.by-figures dd { margin: 0; font: 800 32px/1 var(--np-display); white-space: nowrap; }
+.by-section { display: grid; gap: 24px; margin-top: 72px; }
+.by-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.by-two--when { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+.by-two--flat { gap: 40px; margin: 8px 0 24px; }
+.by-two--flat .np-title { margin-bottom: 4px; }
+.by-bars { height: 260px; padding-top: 40px; gap: 8px; border-top: 0; }
+.by-bars--week { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; }
+.by-bars .rs-bars__bar text { font-size: 16px; }
+.by-bars .is-top .rs-bars__bar { fill: var(--np-white); }
+.by-bars .is-top .rs-bars__bar text, .by-bars .is-top .rs-bars__label { fill: var(--np-white); color: var(--np-white); }
+.by-bars .is-hidden .rs-bars__bar { fill: var(--np-control); }
+.by-note { margin-top: 16px; }
+.by-day { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 0; padding: 20px 0; border-top: 1px solid var(--np-hairline); border-bottom: 1px solid var(--np-hairline); }
+.by-day__label { color: var(--np-muted); font-size: 15px; }
+.by-day__value { font-size: 20px; font-weight: 700; }
+.by-day__beers { font: 800 32px/1 var(--np-display); }
+.by-ranked .rs-ranked__row { min-height: 60px; }
+.by-ranked--columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto); grid-auto-flow: column; column-gap: 64px; }
+.by-ranked--columns .rs-ranked__row:nth-child(6) { border-top: 0; }
+.by-nowrap { white-space: nowrap; }
+.by-price { display: grid; gap: 16px; }
+.by-price__head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 20px; margin: 0 0 8px; }
+.by-price__value { font: 800 96px/0.85 var(--np-display); white-space: nowrap; }
+.by-price__text { display: grid; gap: 4px; padding-bottom: 6px; color: var(--np-text-2); font-size: 15px; }
+.by-price__text strong { color: var(--np-white); font-size: 18px; }
+.by-method { display: grid; gap: 10px; max-width: 760px; margin-top: 72px; color: var(--np-muted); font-size: 14px; line-height: 1.55; }
+.by-method .np-title { color: var(--np-white); }
+.by-method p { margin: 0; }
+.by-band { margin-top: 96px; }
+.by-band .rs-band__title { max-width: 980px; }
+@media (max-width: 1180px) {
+  .by-head__title { font-size: 88px; }
+  .by-hero { grid-template-columns: 340px minmax(0, 1fr); gap: 40px; }
+  .by-total__value { font-size: 112px; }
+}
+@media (max-width: 960px) {
+  .by-head { margin-bottom: 32px; }
+  .by-head__title { font-size: 56px; }
+  .by-head__summary { font-size: 17px; }
+  .by-hero { grid-template-columns: 1fr; gap: 32px; padding: 32px 0 40px; }
+  .by-total__value { font-size: 96px; }
+  .by-section { margin-top: 48px; gap: 16px; }
+  .by-two, .by-two--when { grid-template-columns: 1fr; gap: 16px; }
+  .by-two--flat { gap: 24px; }
+  .by-bars { height: 200px; padding-top: 32px; gap: 4px; }
+  .by-bars--week { gap: 8px; }
+  .by-bars .rs-bars__bar text { font-size: 12px; }
+  .by-bars--year .rs-bars__month:not(.is-top) text { display: none; }
+  .by-ranked--columns { display: block; }
+  .by-ranked--columns .rs-ranked__row:nth-child(6) { border-top: 1px solid var(--np-hairline); }
+  .by-tally__marks path { stroke-width: 2.5; }
+  .by-day { display: grid; gap: 4px; }
+  .by-day__beers { margin-left: 0; font-size: 28px; }
+  .by-band .rs-stores { width: 100%; }
+  .by-band .rs-stores .np-btn { flex: 1; padding: 0 12px; }
+  .by-price__value { font-size: 72px; }
+  .by-method { margin-top: 48px; }
+  .by-band { margin-top: 64px; }
+}
