@@ -213,6 +213,20 @@ def test_refresh_runs_at_most_every_three_hours():
 
 
 @pytest.mark.django_db
+def test_the_year_is_stored_once_more_after_it_ends_and_then_never(client, people):
+    _friday_crowd(people, _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1"))
+
+    assert refresh_beer_year(now=_at("2026-12-31", 23)) is True
+    assert refresh_beer_year(now=_at("2027-01-01", 4, 5)) is True
+    assert refresh_beer_year(now=_at("2027-01-01", 8)) is False
+    assert refresh_beer_year(now=_at("2027-03-01")) is False
+    text = re.sub(r"<[^>]+>", "", client.get(URL).content.decode())
+    assert "Od 1. ledna do 31. prosince 2026 zapsalo" in text
+    assert "Rok skončil. Čísla jsem spočítal naposledy 1. 1. 2027 04:05 a už se nemění." in text
+    assert refresh_beer_year(now=_at("2027-03-01"), force=True) is True
+
+
+@pytest.mark.django_db
 def test_page_reads_the_stored_year_and_never_the_drinks(client, people):
     _friday_crowd(people, _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1"))
     refresh_beer_year(now=_at("2026-12-16", 10))

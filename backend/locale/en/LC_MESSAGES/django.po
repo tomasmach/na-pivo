@@ -5817,8 +5817,12 @@ msgid "Číslo o pivu, hospodě, městě, měsíci nebo dni ukážu, jen když z
 msgstr "I show a number about a beer, pub, city, month or day only when at least %(min_people)s people are behind it and none of them logged more than a third of it. Nobody can be recognised from it."
 
 #, python-format
-msgid "Čísla přepočítávám každé 3 hodiny. Naposledy %(computed)s."
-msgstr "I recount the numbers every 3 hours. Last time %(computed)s."
+msgid "Rok skončil. Čísla jsem spočítal naposledy %(computed)s a už se nemění."
+msgstr "The year is over. I counted the numbers for the last time on %(computed)s and they no longer change."
+
+#, python-format
+msgid "Do konce roku přepočítávám čísla každé 3 hodiny, potom se už nemění. Naposledy %(computed)s."
+msgstr "Until the year ends I recount the numbers every 3 hours; after that they no longer change. Last time %(computed)s."
 
 msgid "Udělej si svůj Pivní rok"
 msgstr "Make your own beer year"

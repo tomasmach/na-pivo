@@ -1,4 +1,5 @@
-"""Store everyone's Pivní rok behind /pivni-rok-2026. The worker runs it every tick; it works at most every 3 hours."""
+"""Store everyone's Pivní rok behind /pivni-rok-2026. The worker runs it every tick; it works at most every 3 hours
+and once more right after the year ends, then never."""
 
 from django.core.management.base import BaseCommand
 
@@ -9,7 +10,7 @@ class Command(BaseCommand):
     help = "Rebuild the totals of the public Pivní rok page."
 
     def add_arguments(self, parser) -> None:
-        parser.add_argument("--force", action="store_true", help="Rebuild even when the totals are fresh.")
+        parser.add_argument("--force", action="store_true", help="Rebuild even when the totals are fresh or final.")
 
     def handle(self, *args, **options) -> None:
         stored = refresh_beer_year(force=options["force"])
