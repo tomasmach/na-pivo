@@ -43,7 +43,7 @@
       <div class="np-card__head"><h3 class="np-title">{% if top_month %}{% blocktranslate with month=top_month %}Nejvíc piv padlo {{ month }}{% endblocktranslate %}{% else %}{% translate "Po měsících" %}{% endif %}</h3><span class="np-muted np-small">{% translate "zapsaných piv" %}</span></div>
       {% translate "Zapsaná piva po měsících" as months_label %}
       {% include "web/public/_year_bars.html" with bars=month_bars label=months_label modifier="year" %}
-      {% if partial_month or has_hidden_months %}<p class="by-note np-small np-muted">{% if partial_month %}{{ partial_month }} {% endif %}{% if has_hidden_months %}{% translate "Měsíc bez čísla nemá dost lidí, víc v části Jak počítám." %}{% endif %}</p>{% endif %}
+      {% if partial_month or has_hidden_months %}<p class="by-note np-small np-muted">{% if partial_month %}{{ partial_month }} {% endif %}{% if has_hidden_months %}{% translate "Měsíc bez čísla skrývám, aby podle něj nešlo nikoho poznat. Víc v části Jak počítám." %}{% endif %}</p>{% endif %}
     </div>
   </div>
   {% if best_day %}
@@ -104,7 +104,7 @@
     <p class="rs-band__text">{% translate "Zapisuj piva v Na pivo a appka ti z nich složí tvůj rok: kolik, kde, s kým a jaký jsi typ. Appku už máš? Pivní rok najdeš v deníku." %}</p>
   </div>
   <div class="rs-band__actions">
-    {% include "web/reskin/_stores.html" with ink=True own=True %}
+    {% include "web/reskin/_stores.html" with ink=True own=True app_store_url=page.app_store_url play_store_url=page.play_store_url %}
   </div>
 </section>
 

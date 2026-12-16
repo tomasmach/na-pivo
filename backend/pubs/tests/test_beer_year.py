@@ -130,29 +130,31 @@ def test_a_beer_pub_or_city_shows_only_with_enough_people_and_nobody_dominating(
     tygr = _pub("U Zlatého tygra", 50.09, 14.42, "Praha 1")
     cap = _pub("U Čápa", 49.19, 16.6, "Brno")
     regular = _pub("Hospoda Na Rohu", 49.83, 18.29, "Ostrava")
-    tokens = _friday_crowd(people, lokal)
+    tokens = _friday_crowd(people, lokal, count=6)
     for token in tokens[:2]:
         people.beer(token, _at("2026-11-27"), tygr)
     # Two people only: Svijany and U Čápa stay off the page.
     for token in tokens[:2]:
         people.beer(token, _at("2026-11-06"), cap, name="Svijanský Máz 11°")
-    # Three people, but one of them wrote most of it: Gambrinus, Na Rohu and Ostrava stay off the page.
-    for token in tokens[1:4]:
-        people.beer(token, _at("2026-11-13", 18), regular, name="Gambrinus 10°")
-    for round_ in range(9):
-        people.beer(tokens[1], _at("2026-11-20", 17) + timedelta(minutes=20 * round_), regular, name="Gambrinus 10°")
+    # Three people, but one of them wrote most of it: Na Rohu and Ostrava stay off the page.
+    for minutes in (0, 20, 40):
+        people.beer(tokens[2], _at("2026-11-13", 18) + timedelta(minutes=minutes), regular)
+    for token in tokens[3:5]:
+        people.beer(token, _at("2026-11-13", 18), regular)
+    for token in tokens[4:6]:
+        people.beer(token, _at("2026-11-14"), name="Domácí ležák")
 
     year = build_beer_year(now=_at("2026-12-16", 10))
 
     assert [(beer["name"], beer["beers"]) for beer in year["top_beers"]] == [
-        ("Pilsner Urquell", 10), ("Velkopopovický Kozel 11°", 4),
+        ("Pilsner Urquell", 19), ("Velkopopovický Kozel 11°", 6),
     ]
-    # Gambrinus was written most, by one person mostly, so nothing may be called the most written beer.
-    assert year["top_beer"] is None
-    assert [(pub["name"], pub["city"], pub["beers"]) for pub in year["top_pubs"]] == [("Lokál Dlouhá", "Praha", 8)]
-    assert [(city["name"], city["beers"]) for city in year["cities"]] == [("Praha", 10)]
+    assert year["top_beer"]["name"] == "Pilsner Urquell"
+    assert [(pub["name"], pub["city"], pub["beers"]) for pub in year["top_pubs"]] == [("Lokál Dlouhá", "Praha", 12)]
+    # Praha minus Lokál would be U Zlatého tygra's two beers.
+    assert year["cities"] == []
     stored = json.dumps(year, ensure_ascii=False)
-    for hidden in ("Svijan", "Čáp", "Brno", "Gambrinus", "Rohu", "Ostrava", "tygr"):
+    for hidden in ("Svijan", "Čáp", "Brno", "Rohu", "Ostrava", "tygr", "Domácí"):
         assert hidden not in stored
 
 

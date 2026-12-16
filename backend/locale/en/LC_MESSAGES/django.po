@@ -5736,8 +5736,8 @@ msgstr "Sending…"
 msgid "Mám zájem o report"
 msgstr "I’m interested in the report"
 
-msgid "málo lidí"
-msgstr "too few people"
+msgid "skryto kvůli soukromí"
+msgstr "hidden for privacy"
 
 #, python-format
 msgid "Pivní rok %(year)s celého Česka: kolik piv lidi zapsali v Na pivo."
@@ -5775,8 +5775,8 @@ msgstr "By month"
 msgid "Zapsaná piva po měsících"
 msgstr "Beers logged by month"
 
-msgid "Měsíc bez čísla nemá dost lidí, víc v části Jak počítám."
-msgstr "A month without a number has too few people, see How I count."
+msgid "Měsíc bez čísla skrývám, aby podle něj nešlo nikoho poznat. Víc v části Jak počítám."
+msgstr "A month without a number is hidden so that nobody can be recognised from it. More in How I count."
 
 msgid "Co se pilo"
 msgstr "What people drank"

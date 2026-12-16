@@ -18,13 +18,7 @@ from django.utils.translation import gettext, pgettext
 
 from pubs.beer_pages import page_path
 from pubs.beer_year import MIN_PEOPLE, YEAR
-from pubs.home_views import (
-    AUTHOR,
-    DATA_LICENSE_PATH,
-    app_store_url,
-    organization_ref,
-    play_store_url,
-)
+from pubs.home_views import AUTHOR, DATA_LICENSE_PATH, organization_ref
 from pubs.models import BeerPage, BeerYear
 from pubs.price_map import city_slug
 from pubs.web.dates import time_tag, with_times
@@ -285,8 +279,6 @@ def beer_year(request: HttpRequest) -> HttpResponse:
         "year": YEAR,
         "data": data,
         "quiet_download": True,
-        "app_store_url": app_store_url(CAMPAIGN),
-        "play_store_url": play_store_url(CAMPAIGN),
         "min_people": MIN_PEOPLE,
     }
     description = gettext(
@@ -345,6 +337,7 @@ def beer_year(request: HttpRequest) -> HttpResponse:
         description=description,
         section="beer-year",
         indexable=bool(data),
+        store_campaign=CAMPAIGN,
     )
     return public_cache(response)
 
