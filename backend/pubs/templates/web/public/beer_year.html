@@ -112,7 +112,7 @@
 <section class="by-method" aria-labelledby="by-method">
   <h2 class="np-title" id="by-method">{% translate "Jak počítám" %}</h2>
   <p>{% translate "Počítám každé pivo, které si lidi zapsali v appce Na pivo. Den na pivu začíná ve 4 ráno, takže pivo po půlnoci patří k večeru, kdy začal. Výprava na pivo je den, kdy si jeden člověk zapsal aspoň jedno pivo, takže dva lidi v jeden den jsou dvě výpravy." %}</p>
-  <p>{% translate "Zápisy, které appka označila jako podezřelé, a piva ze smazaných účtů nepočítám." %}</p>
+  <p>{% translate "Nepočítám zápisy, které appka označila jako podezřelé, ani piva z účtů smazaných před výpočtem." %}</p>
   <p>{% blocktranslate %}Číslo o pivu, hospodě, městě, měsíci nebo dni ukážu, jen když za ním je aspoň {{ min_people }} lidí a nikdo z nich nezapsal víc než třetinu. Nikoho podle něj nepoznáš.{% endblocktranslate %}</p>
   <p>{% if final %}{% blocktranslate %}Rok skončil. Čísla jsem spočítal naposledy {{ computed }} a už se nemění.{% endblocktranslate %}{% else %}{% blocktranslate %}Do konce roku přepočítávám čísla každé 3 hodiny, potom se už nemění. Naposledy {{ computed }}.{% endblocktranslate %}{% endif %}</p>
 </section>

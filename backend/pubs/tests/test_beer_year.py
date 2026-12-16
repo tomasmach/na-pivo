@@ -213,17 +213,20 @@ def test_refresh_runs_at_most_every_three_hours():
 
 
 @pytest.mark.django_db
-def test_the_year_is_stored_once_more_after_it_ends_and_then_never(client, people):
-    _friday_crowd(people, _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1"))
-
+def test_once_the_year_is_over_the_last_stored_year_stays_even_when_someone_leaves(client, people):
+    tokens = _friday_crowd(people, _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1"))
     assert refresh_beer_year(now=_at("2026-12-31", 23)) is True
-    assert refresh_beer_year(now=_at("2027-01-01", 4, 5)) is True
-    assert refresh_beer_year(now=_at("2027-01-01", 8)) is False
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(timezone, "now", lambda: _at("2027-01-01", 4, 2))
+        assert people.client.delete("/v1/account/me", HTTP_AUTHORIZATION=f"Bearer {tokens[0]}").status_code == 204
+
+    assert refresh_beer_year(now=_at("2027-01-01", 4, 5)) is False
     assert refresh_beer_year(now=_at("2027-03-01")) is False
-    text = re.sub(r"<[^>]+>", "", client.get(URL).content.decode())
-    assert "Od 1. ledna do 31. prosince 2026 zapsalo" in text
-    assert "Rok skončil. Čísla jsem spočítal naposledy 1. 1. 2027 04:05 a už se nemění." in text
-    assert refresh_beer_year(now=_at("2027-03-01"), force=True) is True
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(timezone, "now", lambda: _at("2027-01-02", 12))
+        text = re.sub(r"<[^>]+>", "", client.get(URL).content.decode())
+    assert "Od 1. ledna do 31. prosince 2026 zapsalo v Na pivo 4 lidí dohromady 12 piv." in text
+    assert "Rok skončil. Čísla jsem spočítal naposledy 31. 12. 2026 23:00 a už se nemění." in text
 
 
 @pytest.mark.django_db

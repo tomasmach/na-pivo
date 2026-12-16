@@ -1,7 +1,7 @@
 """Everyone's year of beers behind na-pivo.cz/pivni-rok-2026, stored by the worker at most every 3 hours.
 
-Once the year is over, the worker stores it one last time and never again, so the numbers stop moving when
-somebody deletes an account.
+Once the year is over, the last stored year stays: a count after the end would show exactly what an account
+deleted since the last count took away.
 
 A beer counts the way the app's own Pivní rok counts it (``pubs.api.wrapped``): a non-suspect ``beer``
 row of an active account whose 04:00 Europe/Prague drinking day falls in the year. The page reads the
@@ -306,22 +306,22 @@ def build_beer_year(year: int = YEAR, now: datetime | None = None) -> dict | Non
     }
 
 
-def is_final(computed_at: datetime) -> bool:
-    """Whether the stored year was computed after the year ended, so it no longer changes."""
+def is_over(at: datetime) -> bool:
+    """Whether the year's last drinking day has ended at ``at``."""
 
-    return computed_at >= _year_bounds(YEAR)[1]
+    return at >= _year_bounds(YEAR)[1]
 
 
 def refresh_beer_year(now: datetime | None = None, *, force: bool = False) -> bool:
-    """Store the year again when it is older than ``REFRESH_EVERY``, once more right after it ends, then never.
+    """Store the year again when it is older than ``REFRESH_EVERY``; once the year is over, keep the stored one.
 
     Returns whether it stored the year.
     """
 
     now = now or timezone.now()
-    stored = BeerYear.objects.filter(year=YEAR).values_list("computed_at", flat=True).first()
+    stored = BeerYear.objects.filter(year=YEAR).values("computed_at", "data").first()
     if not force and stored is not None and (
-        is_final(stored) or (not is_final(now) and stored > now - REFRESH_EVERY)
+        (is_over(now) and stored["data"] is not None) or stored["computed_at"] > now - REFRESH_EVERY
     ):
         return False
     BeerYear.objects.update_or_create(year=YEAR, defaults={"computed_at": now, "data": build_beer_year(YEAR, now)})

@@ -17,7 +17,7 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext, pgettext
 
 from pubs.beer_pages import page_path
-from pubs.beer_year import MIN_PEOPLE, YEAR, is_final
+from pubs.beer_year import MIN_PEOPLE, YEAR, is_over
 from pubs.home_views import AUTHOR, DATA_LICENSE_PATH, organization_ref
 from pubs.models import BeerPage, BeerYear
 from pubs.price_map import city_slug
@@ -323,7 +323,7 @@ def beer_year(request: HttpRequest) -> HttpResponse:
             ],
             "prices": _prices(data["prices"], lang),
             "computed": time_tag(computed, formats.date_format(computed, "j. n. Y H:i" if lang == "cs" else "N j, Y, H:i")),
-            "final": is_final(stored["computed_at"]),
+            "final": is_over(timezone.now()),
             "og_image": f"{settings.PUBLIC_WEB_ORIGIN}{web_reverse('beer-year-og')}?v={og_version(_share_card(data))}",
             "structured_data": _structured(data, description, crumb_graph, f"{settings.PUBLIC_WEB_ORIGIN}{base}", lang),
         })

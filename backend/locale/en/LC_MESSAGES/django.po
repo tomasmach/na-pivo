@@ -5809,8 +5809,8 @@ msgstr "Prices over the year and by region:"
 msgid "Jak počítám"
 msgstr "How I count"
 
-msgid "Zápisy, které appka označila jako podezřelé, a piva ze smazaných účtů nepočítám."
-msgstr "I leave out entries the app flagged as suspicious and beers from deleted accounts."
+msgid "Nepočítám zápisy, které appka označila jako podezřelé, ani piva z účtů smazaných před výpočtem."
+msgstr "I leave out entries the app flagged as suspicious and beers from accounts deleted before the count."
 
 #, python-format
 msgid "Číslo o pivu, hospodě, městě, měsíci nebo dni ukážu, jen když za ním je aspoň %(min_people)s lidí a nikdo z nich nezapsal víc než třetinu. Nikoho podle něj nepoznáš."

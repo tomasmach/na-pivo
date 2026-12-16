@@ -1,5 +1,5 @@
 """Store everyone's Pivní rok behind /pivni-rok-2026. The worker runs it every tick; it works at most every 3 hours
-and once more right after the year ends, then never."""
+until the year is over and never after."""
 
 from django.core.management.base import BaseCommand
 
