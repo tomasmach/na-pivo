@@ -1,7 +1,7 @@
 """Everyone's year of beers behind na-pivo.cz/pivni-rok-2026, stored by the worker at most every 3 hours.
 
-Once the year is over, the last stored year stays: a count after the end would show exactly what an account
-deleted since the last count took away.
+Once the year is over, a stored year with numbers stays as it is: a count after the end would show exactly what
+an account deleted since the last count took away.
 
 A beer counts the way the app's own Pivní rok counts it (``pubs.api.wrapped``): a non-suspect ``beer``
 row of an active account whose 04:00 Europe/Prague drinking day falls in the year. The page reads the
