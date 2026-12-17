@@ -20,7 +20,8 @@ export type DetailRoute =
   | 'cisla'
   | 'pivo-u-nekoho'
   | 'moje-setkani'
-  | 'zebricky';
+  | 'zebricky'
+  | 'zebricek-party';
 
 /** Pages that stand for a route with an id in its path. */
 const WITH_ID: ReadonlySet<DetailRoute> = new Set(['hospoda', 'pivo', 'kamos', 'plan', 'vecer']);

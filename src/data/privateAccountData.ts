@@ -22,6 +22,7 @@ import { clearFriendsDashboardSnapshot } from './friendsSnapshot';
 import { resetForegroundPulls } from './foregroundPulls';
 import { clearScreenCache } from './screenCache';
 import { clearLeaderboardsCache } from './leaderboardsClient';
+import { clearPartyBoardCache } from './partyLeaderboardClient';
 import { clearNightsQueue } from './nightsQueue';
 import { clearPhotoContestTeaserCache } from './photoContestClient';
 import { clearTourRunQueue } from './tourRunQueue';
@@ -166,6 +167,7 @@ export async function clearLocalPrivateAccountData(): Promise<void> {
   useBeerWatchStore.getState().reset();
   // The cached boards carry the outgoing account's own rank.
   clearLeaderboardsCache();
+  clearPartyBoardCache();
   // So do the contest snapshot (own entry and votes) and the counter nudge state.
   clearPhotoContestTeaserCache();
   useContestResultsStore.setState({

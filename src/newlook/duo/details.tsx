@@ -31,6 +31,7 @@ const DETAIL_PATHS: Record<string, DetailRoute> = {
   '/nv/pivo-u-nekoho': 'pivo-u-nekoho',
   '/nv/moje-setkani': 'moje-setkani',
   '/nv/zebricky': 'zebricky',
+  '/nv/zebricek-party': 'zebricek-party',
 };
 
 export { detailPathname, useDetailPages, useDetailStore, useLeavingPages, type DetailPage, type DetailRoute } from './detailStore';

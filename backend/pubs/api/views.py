@@ -6473,13 +6473,18 @@ def _leaderboard_drinking_day_key():
 
 
 def _leaderboard_red_beer_days(
-    period_start_utc: datetime | None, *, account_id: int | None = None,
+    period_start_utc: datetime | None,
+    *,
+    account_id: int | None = None,
+    account_ids: list[int] | None = None,
 ):
     """Beer days that are too implausible for the public competition."""
 
     qs = DrinkLog.objects.filter(drink_type=DrinkLog.DrinkType.BEER)
     if account_id is not None:
         qs = qs.filter(account_id=account_id)
+    if account_ids is not None:
+        qs = qs.filter(account_id__in=account_ids)
     if period_start_utc is not None:
         context_start = drinking_day_bounds(period_start_utc)[0]
         qs = qs.filter(drank_at__gte=context_start)
@@ -6499,13 +6504,16 @@ def _leaderboard_red_beer_days(
 
 
 def _leaderboard_countable_beer_drinks(
-    period_start_utc: datetime | None, *, account_id: int | None = None,
+    period_start_utc: datetime | None,
+    *,
+    account_id: int | None = None,
+    account_ids: list[int] | None = None,
 ):
     # A bad day excludes only that account's day, not its entire history.
     # The non-null account/date key lets the database compute red days once,
     # without a correlated aggregate for each drink. Both backends support it.
     red_days = (
-        _leaderboard_red_beer_days(period_start_utc, account_id=account_id)
+        _leaderboard_red_beer_days(period_start_utc, account_id=account_id, account_ids=account_ids)
         .values("leaderboard_day_key")
     )
     qs = (
@@ -6515,6 +6523,8 @@ def _leaderboard_countable_beer_drinks(
     )
     if account_id is not None:
         qs = qs.filter(account_id=account_id)
+    if account_ids is not None:
+        qs = qs.filter(account_id__in=account_ids)
     if period_start_utc is not None:
         qs = qs.filter(drank_at__gte=period_start_utc)
     return qs
