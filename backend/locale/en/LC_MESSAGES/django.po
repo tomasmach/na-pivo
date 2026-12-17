@@ -5868,8 +5868,8 @@ msgid "Ne"
 msgstr "Sun"
 
 #, python-format
-msgid "Od %(start)s do %(end)s zapsalo v Na pivo %(people)s lidí dohromady %(beers)s."
-msgstr "From %(start)s to %(end)s, %(people)s people logged %(beers)s in Na pivo."
+msgid "Od poloviny června, kdy appka začala piva počítat, do %(end)s zapsalo v Na pivo %(people)s lidí dohromady %(beers)s."
+msgstr "From mid-June, when the app started counting beers, to %(end)s, %(people)s people logged %(beers)s in Na pivo."
 
 #, python-format
 msgid "o %(n)s Kč víc než %(since)s"

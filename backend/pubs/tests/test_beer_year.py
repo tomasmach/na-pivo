@@ -225,7 +225,7 @@ def test_once_the_year_is_over_the_last_stored_year_stays_even_when_someone_leav
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(timezone, "now", lambda: _at("2027-01-02", 12))
         text = re.sub(r"<[^>]+>", "", client.get(URL).content.decode())
-    assert "Od 1. ledna do 31. prosince 2026 zapsalo v Na pivo 4 lidí dohromady 12 piv." in text
+    assert "Od poloviny června, kdy appka začala piva počítat, do 31. prosince 2026 zapsalo v Na pivo 4 lidí dohromady 12 piv." in text
     assert "Rok skončil. Čísla jsem spočítal naposledy 31. 12. 2026 23:00 a už se nemění." in text
 
 
@@ -252,7 +252,7 @@ def test_page_quotes_the_year_and_sends_store_taps_to_its_campaign(client, peopl
     summary = re.search(r'<p class="by-head__summary">(.*?)</p>', html, re.S).group(1)
     text = re.sub(r"<[^>]+>", "", summary)
 
-    assert "Od 1. ledna do 16. prosince 2026 zapsalo v Na pivo 4 lidí dohromady 12 piv." in text
+    assert "Od poloviny června, kdy appka začala piva počítat, do 16. prosince 2026 zapsalo v Na pivo 4 lidí dohromady 12 piv." in text
     assert "Na pivo vyrazili 8krát, piva padla v 1 hospodě a průměrná výprava měla 1,5 piva." in text
     assert "Nejvíc výprav připadlo na pátek a nejvíc piv padlo v říjnu." in text
     assert "Nejčastěji si lidi zapsali Pilsner Urquell, 8 piv." in text
@@ -263,7 +263,7 @@ def test_page_quotes_the_year_and_sends_store_taps_to_its_campaign(client, peopl
     assert re.search(r'<meta property="og:image" content="https://na-pivo.cz/pivni-rok-2026/og.png\?v=\w+">', html)
     graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S).group(1))["@graph"]
     dataset = next(node for node in graph if node["@type"] == "Dataset")
-    assert dataset["temporalCoverage"] == "2026-01-01/2026-12-16"
+    assert dataset["temporalCoverage"] == "2026-06/2026-12-16"
     assert {item["name"]: item["value"] for item in dataset["variableMeasured"]}["Zapsaná piva"] == 12
 
     image = client.get("/pivni-rok-2026/og.png")
@@ -277,7 +277,7 @@ def test_english_page_and_links_from_prices_news_and_the_sitemap(client, people)
 
     english = client.get("/en/beer-year-2026").content.decode()
     assert "<title>Czechia&#x27;s beer year 2026 | Na pivo</title>" in english
-    assert "From January 1 to December 16, 2026, 4 people logged 12 beers in Na pivo." in re.sub(r"<[^>]+>", "", english)
+    assert "From mid-June, when the app started counting beers, to December 16, 2026, 4 people logged 12 beers in Na pivo." in re.sub(r"<[^>]+>", "", english)
     assert 'href="/pivni-rok-2026"' in client.get("/ceny").content.decode()
     assert 'href="/pivni-rok-2026"' in client.get("/novinky").content.decode()
     xml = sitemap_xml(client)

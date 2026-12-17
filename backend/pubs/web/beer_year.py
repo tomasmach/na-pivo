@@ -139,11 +139,12 @@ def tally(beers: int) -> dict:
 def _summary(data: dict, lang: str) -> str:
     """The quotable sentences at the top: who, how much, when and the beer."""
 
-    start, through = date(YEAR, 1, 1), date.fromisoformat(data["through"])
+    through = date.fromisoformat(data["through"])
     sentences = [
         with_times(
-            gettext("Od %(start)s do %(end)s zapsalo v Na pivo %(people)s lidí dohromady %(beers)s."),
-            start=time_tag(start, _day(start, lang, year=False)),
+            gettext(
+                "Od poloviny června, kdy appka začala piva počítat, do %(end)s zapsalo v Na pivo %(people)s lidí dohromady %(beers)s."
+            ),
             end=time_tag(through, _day(through, lang)),
             people=thousands(data["people"]),
             beers=_beers(data["beers"]),
@@ -245,7 +246,7 @@ def _structured(data: dict, description: str, crumb_graph: dict, url: str, lang:
         "creator": AUTHOR,
         "publisher": organization_ref(settings.PUBLIC_WEB_ORIGIN),
         "dateModified": data["through"],
-        "temporalCoverage": f"{YEAR}-01-01/{data['through']}",
+        "temporalCoverage": f"{YEAR}-06/{data['through']}",
         "spatialCoverage": {"@type": "Place", "name": gettext("Česko")},
         "isAccessibleForFree": True,
         "inLanguage": lang,
