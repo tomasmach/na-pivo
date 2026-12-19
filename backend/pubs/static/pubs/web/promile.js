@@ -188,6 +188,15 @@
     return valid ? input.value.slice(0, 5) : null;
   }
 
+  let evening = null;
+
+  function readTimes() {
+    const from = clockOf('from');
+    const to = clockOf('to');
+    document.getElementById('f-time-error').hidden = Boolean(from && to);
+    evening = from && to ? drinkingWindow(from, to, Date.now()) : null;
+  }
+
   function countOf(kind) {
     const input = field(kind);
     const count = Math.min(Number(input.max), Math.max(0, Math.floor(Number(input.value) || 0)));
@@ -208,16 +217,13 @@
       heightCm: bodyValue('heightCm'),
       weightKg: bodyValue('weightKg'),
     };
-    const from = clockOf('from');
-    const to = clockOf('to');
-    document.getElementById('f-time-error').hidden = Boolean(from && to);
     const counts = {};
     let total = 0;
     for (const kind of Object.keys(DRINKS)) {
       counts[kind] = countOf(kind);
       total += counts[kind];
     }
-    if (profile.age === null || profile.heightCm === null || profile.weightKg === null || !from || !to) {
+    if (profile.age === null || profile.heightCm === null || profile.weightKg === null || !evening) {
       show('invalid', text.invalid);
       return;
     }
@@ -227,8 +233,7 @@
     }
 
     const nowMs = Date.now();
-    const { startMs, endMs } = drinkingWindow(from, to, nowMs);
-    const found = estimate(drinkTimes(counts, startMs, endMs), profile, nowMs);
+    const found = estimate(drinkTimes(counts, evening.startMs, evening.endMs), profile, nowMs);
     if (!found) {
       show('zero', text.atZero);
       return;
@@ -254,13 +259,18 @@
     input.value = String(Math.min(Number(input.max), Math.max(0, (Number(input.value) || 0) + Number(button.dataset.step))));
     render();
   });
-  calculator.addEventListener('input', render);
+  calculator.addEventListener('input', (event) => {
+    if (event.target.type === 'time') readTimes();
+    render();
+  });
   calculator.addEventListener('change', (event) => {
     const kind = event.target.name;
     if (kind in DRINKS) event.target.value = String(countOf(kind));
+    if (event.target.type === 'time') readTimes();
     render();
   });
   setInterval(render, 60 * 1000);
+  readTimes();
   render();
 
   if ('IntersectionObserver' in window) {
