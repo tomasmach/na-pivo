@@ -121,6 +121,7 @@ def _pages() -> dict[str, list[dict]]:
         breweries,
         legal,
         news,
+        promile,
         pubs_views,
         rankings,
         tours,
@@ -145,7 +146,7 @@ def _pages() -> dict[str, list[dict]]:
             "urls": {lang: f"{origin}{page_path(kind, key, lang)}" for lang in BEER_PATHS},
             "lastmod": beers.get((kind, key)),
         })
-    for module in (pubs_views, rankings, news, beer_index, beer_year, tours, about, breweries, legal):
+    for module in (pubs_views, rankings, news, beer_index, beer_year, tours, about, breweries, legal, promile):
         pages += [_both(path) for path in module.sitemap_paths()]
     pubs = [
         {"urls": {lang: f"{origin}{web_reverse('web-pub', lang, key=key)}" for lang in _LANGS}, "lastmod": _day(changed)}

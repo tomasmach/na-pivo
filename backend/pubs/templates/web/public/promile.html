@@ -1,0 +1,138 @@
+{% extends "web/public.html" %}
+{% load i18n web %}
+{% block stylesheet %}{% stylesheet "public-pages.css" %}{% endblock %}
+{% block head %}{{ structured_data }}{% endblock %}
+{% block og_image %}{% include "web/reskin/_og_image.html" %}{% endblock %}
+{% block content %}
+{% include "web/components/breadcrumbs.html" with crumbs=crumbs %}
+<header class="pp-head pm-head">
+  <h1 class="np-h1">{% translate "Promile kalkulačka" %}</h1>
+  <p class="pp-head__lead">{% translate "Zadej pití a čas a kalkulačka odhadne, kolik máš teď promile a kdy budeš na nule. Počítá stejně jako appka Na pivo, jen v tvém prohlížeči. Nic z toho nikam neposílá ani neukládá." %}</p>
+</header>
+
+<div class="pm-calc" data-promile>
+  <div class="pm-inputs">
+    <fieldset class="pm-group">
+      <legend class="np-title">{% translate "Ty" %}</legend>
+      <div class="np-segment pm-sex" role="radiogroup" aria-label="{% translate "Pohlaví" %}">
+        <label class="np-segment__item"><input class="np-sr-only" type="radio" name="sex" value="male" checked>{% translate "Muž" %}</label>
+        <label class="np-segment__item"><input class="np-sr-only" type="radio" name="sex" value="female">{% translate "Žena" %}</label>
+      </div>
+      <div class="pm-body">
+        {% for item in body %}
+        <div class="np-field">
+          <label class="np-field__label" for="f-{{ item.name }}">{{ item.label }}</label>
+          <div class="pm-unit">
+            <input class="np-input" id="f-{{ item.name }}" name="{{ item.name }}" type="number" inputmode="numeric" min="{{ item.min }}" max="{{ item.max }}" step="1" value="{{ item.value }}" aria-describedby="f-{{ item.name }}-error">
+            <span aria-hidden="true">{{ item.unit }}</span>
+          </div>
+          <p class="np-field__error" id="f-{{ item.name }}-error" hidden>{{ item.error }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset class="pm-group">
+      <legend class="np-title">{% translate "Pití" %}</legend>
+      <div class="pm-drinks">
+        {% for drink in drinks %}
+        <div class="pm-drink">
+          <label class="pm-drink__name" for="f-{{ drink.name }}"><strong>{{ drink.label }}</strong><span>{{ drink.size }}</span></label>
+          <div class="pm-step">
+            <button class="np-btn np-btn--icon" type="button" data-for="{{ drink.name }}" data-step="-1" aria-label="{{ drink.less }}">{% icon "minus" %}</button>
+            <input class="pm-step__count" id="f-{{ drink.name }}" name="{{ drink.name }}" type="number" inputmode="numeric" min="0" max="30" step="1" value="{{ drink.value }}">
+            <button class="np-btn np-btn--icon" type="button" data-for="{{ drink.name }}" data-step="1" aria-label="{{ drink.more }}">{% icon "plus" %}</button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset class="pm-group">
+      <legend class="np-title">{% translate "Kdy" %}</legend>
+      <div class="pm-times">
+        <div class="np-field">
+          <label class="np-field__label" for="f-from">{% translate "Začátek" %}</label>
+          <input class="np-input" id="f-from" name="from" type="time" aria-describedby="f-time-hint">
+        </div>
+        <div class="np-field">
+          <label class="np-field__label" for="f-to">{% translate "Konec" %}</label>
+          <input class="np-input" id="f-to" name="to" type="time" aria-describedby="f-time-hint">
+        </div>
+      </div>
+      <p class="np-field__error" id="f-time-error" hidden>{% translate "Vyplň začátek i konec." %}</p>
+      <p class="np-field__hint" id="f-time-hint">{% translate "Pití rozpočítám rovnoměrně mezi začátek a konec. Funguje to i přes půlnoc a druhý den ráno." %}</p>
+    </fieldset>
+    <p class="pm-mini" data-part="mini" aria-hidden="true"></p>
+  </div>
+
+  <section class="pm-result" data-promile-result data-state="loading" aria-labelledby="pm-result-title">
+    <h2 class="pm-result__title" id="pm-result-title">{% translate "Odhad teď" %}</h2>
+    <div class="pm-result__body" aria-live="polite">
+      <div data-show="estimate">
+        <p class="pm-result__value"><span data-part="value"></span><span class="pm-result__unit" data-part="unit">‰</span></p>
+        <p class="pm-result__range" data-part="range"></p>
+        <ul class="pm-result__rows">
+          <li data-part="rising">{% icon "clock-3" %}<span><strong data-part="risingTitle"></strong>{% translate "Alkohol se do krve dostává postupně, u každého pití zhruba 45 minut. Proto je číslo teď nižší." %}</span></li>
+          <li data-part="zero">{% icon "moon" %}<span><strong data-part="zeroTitle"></strong>{% translate "Když už nic nepřibude. Počítám s průměrným člověkem se stejnými údaji." %}</span></li>
+        </ul>
+      </div>
+      <div data-show="zero">
+        <p class="pm-result__value">{{ zero }}<span class="pm-result__unit">‰</span></p>
+        <p class="pm-result__range">{% translate "Podle odhadu jsi na nule." %}</p>
+      </div>
+      <p class="pm-result__note" data-show="empty">{% translate "Přidej aspoň jedno pití a ukážu odhad." %}</p>
+      <p class="pm-result__note" data-show="invalid">{% translate "Oprav zvýrazněné údaje a ukážu odhad." %}</p>
+      <noscript><p class="pm-result__note">{% translate "Kalkulačka počítá v prohlížeči a potřebuje zapnutý JavaScript." %}</p></noscript>
+    </div>
+    <div class="pm-warning">
+      {% icon "info" %}
+      <p><strong>{% translate "Je to jen orientační odhad. V Česku platí za volantem nulová tolerance, po pití neřiď." %}</strong> {% translate "Skutečnost se může lišit o dost: jídlo, léky, únava. Ani nula v kalkulačce neznamená, že smíš řídit." %}</p>
+    </div>
+  </section>
+</div>
+
+<section class="pi-cta pm-cta" aria-labelledby="pm-app">
+  <div>
+    <h2 class="pp-cta__title" id="pm-app">{% translate "Appka promile hlídá sama" %}</h2>
+    <p class="np-muted">{% translate "Zapisuj piva v počítadle Na pivo a appka ti během večera sama ukáže odhad promile a kdy budeš na nule. Zdarma pro iPhone i Android." %}</p>
+  </div>
+  <div class="pp-cta__actions">
+    <a class="np-btn np-btn--primary np-btn--l" href="{{ page.app_store_url }}">{% icon "apple-logo" %}App Store</a>
+    <a class="np-btn np-btn--l" href="{{ page.play_store_url }}">{% icon "google-play-logo" %}Google Play</a>
+  </div>
+</section>
+
+<section class="pp-explain pm-explain" aria-labelledby="pm-how">
+  <h2 class="np-h2" id="pm-how">{% translate "Jak se promile počítá" %}</h2>
+  <p>{% translate "Z pohlaví, věku, výšky a váhy kalkulačka odhadne, kolik vody máš v těle (Watsonův vzorec). Alkohol se rozloží do tělesné vody a krev je zhruba z 80 % voda (Widmarkův výpočet)." %}</p>
+  <p>{% translate "Část alkoholu se do krve vůbec nedostane, soudní praxe proto od vypočtené hladiny odečítá 10 až 30 %. Kalkulačka bere nejmenší odpočet a do krve počítá 90 % alkoholu z každého pití. Každé pití se vstřebává 45 minut, takže hned po něm číslo ještě stoupá." %}</p>
+  <table class="pm-table">
+    <caption class="np-sr-only">{% translate "Kolik alkoholu kalkulačka počítá" %}</caption>
+    <thead><tr><th scope="col">{% translate "Pití" %}</th><th scope="col">{% translate "Alkohol" %}</th><th scope="col">{% translate "Čistý alkohol" %}</th></tr></thead>
+    <tbody>
+      {% for drink in drinks %}<tr><th scope="row">{{ drink.label }}, {{ drink.volume }}</th><td>{{ drink.abv }}</td><td>{{ drink.grams }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="pp-explain pm-explain" aria-labelledby="pm-rate">
+  <h2 class="np-h2" id="pm-rate">{% translate "Jak rychle se alkohol odbourává" %}</h2>
+  <p>{% translate "Tělo odbourá zhruba 0,1 až 0,2 ‰ za hodinu, soudní lékařství počítá s průměrem kolem 0,15 ‰." %} <a class="np-link" href="{{ source_url }}" rel="noopener">{% translate "Zdroj: Wikipedie, Blutalkoholkonzentration" %}</a></p>
+  <p>{% translate "Kalkulačka počítá čas, kdy budeš na nule, s 0,15 ‰ za hodinu a zaokrouhlí ho nahoru na půlhodinu. Rozpětí pod odhadem počítá s rychlejším i pomalejším odbouráváním (0,2 a 0,1 ‰ za hodinu) a s o desetinu menším i o pětinu větším množstvím alkoholu v krvi." %}</p>
+</section>
+
+<section class="pp-explain pm-explain" aria-labelledby="pm-guess">
+  <h2 class="np-h2" id="pm-guess">{% translate "Proč je to jen odhad" %}</h2>
+  <p>{% translate "Vzorec zná jen pár čísel o tobě. Skutečnou hladinu mění jídlo v žaludku, léky, únava i to, jak rychle piješ. Dva lidi se stejnými údaji můžou mít po stejném večeru jinou hladinu. Kalkulačka navíc neví, kdy přesně přišlo které pití, a rozpočítá ho rovnoměrně." %}</p>
+</section>
+
+<section class="pp-explain pm-explain" aria-labelledby="pm-law">
+  <h2 class="np-h2" id="pm-law">{% translate "Kolik promile smíš mít za volantem" %}</h2>
+  <p>{% translate "V Česku nula. Zákon o silničním provozu zakazuje řídit bezprostředně po pití i v době, kdy můžeš být ještě pod vlivem alkoholu." %} <a class="np-link" href="{{ law_url }}" rel="noopener">{% translate "§ 5 odst. 2 zákona č. 361/2000 Sb." %}</a></p>
+  <p>{% translate "Když ti kalkulačka ukáže nulu, pořád je to jen odhad. Po pití neřiď a nech auto stát." %}</p>
+</section>
+{{ text|json_script:"promile-text" }}
+{% endblock %}
+{% block scripts %}<script src="{% asset "promile.js" %}" defer></script>{% endblock %}
