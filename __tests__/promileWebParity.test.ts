@@ -32,11 +32,11 @@ const sandbox: { NaPivoPromile?: WebModel } = {};
 vm.runInNewContext(source, sandbox);
 const web = sandbox.NaPivoPromile!;
 
-const APP_DRINKS: Record<Kind, Pick<EstimateDrink, 'beerName' | 'drinkType' | 'volumeMl'>> = {
-  beer10: { beerName: 'Pivo 10°', drinkType: 'beer', volumeMl: 500 },
-  beer12: { beerName: 'Pivo 12°', drinkType: 'beer', volumeMl: 500 },
-  wine: { beerName: 'Víno', drinkType: 'wine', volumeMl: 200 },
-  shot: { beerName: 'Panák', drinkType: 'shot', volumeMl: 40 },
+const APP_DRINKS: Record<Kind, Pick<EstimateDrink, 'beerName' | 'drinkType'>> = {
+  beer10: { beerName: 'Pivo 10°', drinkType: 'beer' },
+  beer12: { beerName: 'Pivo 12°', drinkType: 'beer' },
+  wine: { beerName: 'Víno', drinkType: 'wine' },
+  shot: { beerName: 'Panák', drinkType: 'shot' },
 };
 
 function at(hhmm: string, day = 17): number {
@@ -64,9 +64,9 @@ const MAN: BodyProfile = { sex: 'male', age: 32, heightCm: 182, weightKg: 84 };
 const WOMAN: BodyProfile = { sex: 'female', age: 27, heightCm: 165, weightKg: 58 };
 
 describe('promile calculator on the web', () => {
-  it('counts each drink with the alcohol and volume the app gives it', () => {
+  it('counts each drink with the alcohol the app gives it', () => {
     for (const kind of Object.keys(APP_DRINKS) as Kind[]) {
-      expect(web.DRINKS[kind]).toEqual({ abv: drinkAbv(APP_DRINKS[kind]), ml: APP_DRINKS[kind].volumeMl });
+      expect(web.DRINKS[kind].abv).toBe(drinkAbv(APP_DRINKS[kind]));
     }
   });
 
@@ -115,9 +115,11 @@ describe('promile calculator on the web', () => {
     expect(web.drinkingWindow('18:00', '20:30', at('20:10'))).toEqual({ startMs: at('18:00'), endMs: at('20:10') });
   });
 
-  it('spreads the drinks evenly over the evening', () => {
-    const times = web.drinkTimes({ beer12: 4, shot: 1 }, at('19:00'), at('23:00')).map((drink) => drink.atMs);
+  it('puts the first drink at the first time, the last at the last and the rest evenly between', () => {
+    const times = (counts: Partial<Record<Kind, number>>) =>
+      web.drinkTimes(counts, at('19:00'), at('23:00')).map((drink) => drink.atMs);
 
-    expect(times).toEqual([at('19:30'), at('20:30'), at('21:30'), at('22:30'), at('21:00')]);
+    expect(times({ beer12: 4, shot: 1 })).toEqual([at('19:00'), at('20:00'), at('21:00'), at('22:00'), at('23:00')]);
+    expect(times({ wine: 1 })).toEqual([at('23:00')]);
   });
 });

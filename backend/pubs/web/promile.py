@@ -57,7 +57,6 @@ def _text() -> dict[str, str]:
         "range": gettext("Spíš {low} až {high} ‰."),
         "rising": gettext("Stoupne až na {promile} ‰ kolem {time}"),
         "zero": gettext("Na nule {when}"),
-        "zeroAt": gettext("Podle odhadu budeš na nule {when}."),
         "mini": gettext("Odhad teď {promile} ‰, na nule {when}"),
         "atZero": gettext("Podle odhadu jsi na nule."),
         "empty": gettext("Přidej aspoň jedno pití."),

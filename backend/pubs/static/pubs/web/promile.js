@@ -122,14 +122,12 @@
   }
 
   function drinkTimes(counts, startMs, endMs) {
-    const drinks = [];
-    for (const kind of Object.keys(DRINKS)) {
-      const count = counts[kind] || 0;
-      for (let i = 0; i < count; i += 1) {
-        drinks.push({ ...DRINKS[kind], atMs: startMs + ((i + 0.5) * (endMs - startMs)) / count });
-      }
-    }
-    return drinks;
+    const drinks = Object.keys(DRINKS).flatMap((kind) => Array.from({ length: counts[kind] || 0 }, () => DRINKS[kind]));
+    const gaps = Math.max(1, drinks.length - 1);
+    return drinks.map((drink, i) => ({
+      ...drink,
+      atMs: drinks.length === 1 ? endMs : startMs + (i * (endMs - startMs)) / gaps,
+    }));
   }
 
   const model = { DRINKS, LIMITS, estimate, drinkingWindow, drinkTimes };
@@ -235,20 +233,15 @@
       show('zero', text.atZero);
       return;
     }
-    const morning = !found.absorbing && found.now < 0.05;
     const zeroWhen = dayWord(found.zeroAtMs, nowMs);
-    parts.value.textContent = morning ? clock(found.zeroAtMs) : promile(found.now);
-    parts.unit.hidden = morning;
-    parts.range.textContent = morning
-      ? fill(text.zeroAt, { when: zeroWhen })
-      : fill(text.range, { low: promile(found.low), high: promile(found.high) });
-    parts.rising.hidden = morning || !found.rising;
+    parts.value.textContent = promile(found.now);
+    parts.range.textContent = fill(text.range, { low: promile(found.low), high: promile(found.high) });
+    parts.rising.hidden = !found.rising;
     if (found.rising) {
       parts.risingTitle.textContent = fill(text.rising, { promile: promile(found.rising.promile), time: clock(found.rising.atMs) });
     }
-    parts.zero.hidden = morning;
     parts.zeroTitle.textContent = fill(text.zero, { when: zeroWhen });
-    show('estimate', morning ? fill(text.zeroAt, { when: zeroWhen }) : fill(text.mini, { promile: promile(found.now), when: zeroWhen }));
+    show('estimate', fill(text.mini, { promile: promile(found.now), when: zeroWhen }));
   }
 
   calculator.addEventListener('click', (event) => {
@@ -259,7 +252,11 @@
     render();
   });
   calculator.addEventListener('input', render);
-  calculator.addEventListener('change', render);
+  calculator.addEventListener('change', (event) => {
+    const kind = event.target.name;
+    if (kind in DRINKS) event.target.value = String(countOf(kind));
+    render();
+  });
   setInterval(render, 60 * 1000);
   render();
 

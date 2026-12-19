@@ -52,16 +52,16 @@
       <legend class="np-title">{% translate "Kdy" %}</legend>
       <div class="pm-times">
         <div class="np-field">
-          <label class="np-field__label" for="f-from">{% translate "Začátek" %}</label>
+          <label class="np-field__label" for="f-from">{% translate "První pití" %}</label>
           <input class="np-input" id="f-from" name="from" type="time" aria-describedby="f-time-hint">
         </div>
         <div class="np-field">
-          <label class="np-field__label" for="f-to">{% translate "Konec" %}</label>
+          <label class="np-field__label" for="f-to">{% translate "Poslední pití" %}</label>
           <input class="np-input" id="f-to" name="to" type="time" aria-describedby="f-time-hint">
         </div>
       </div>
-      <p class="np-field__error" id="f-time-error" hidden>{% translate "Vyplň začátek i konec." %}</p>
-      <p class="np-field__hint" id="f-time-hint">{% translate "Pití rozpočítám rovnoměrně mezi začátek a konec. Funguje to i přes půlnoc a druhý den ráno." %}</p>
+      <p class="np-field__error" id="f-time-error" hidden>{% translate "Vyplň oba časy." %}</p>
+      <p class="np-field__hint" id="f-time-hint">{% translate "Ostatní pití rozložím rovnoměrně mezi první a poslední. Funguje to i přes půlnoc a druhý den ráno." %}</p>
     </fieldset>
     <p class="pm-mini" data-part="mini" aria-hidden="true"></p>
   </div>
@@ -70,11 +70,11 @@
     <h2 class="pm-result__title" id="pm-result-title">{% translate "Odhad teď" %}</h2>
     <div class="pm-result__body" aria-live="polite">
       <div data-show="estimate">
-        <p class="pm-result__value"><span data-part="value"></span><span class="pm-result__unit" data-part="unit">‰</span></p>
+        <p class="pm-result__value"><span data-part="value"></span><span class="pm-result__unit">‰</span></p>
         <p class="pm-result__range" data-part="range"></p>
         <ul class="pm-result__rows">
           <li data-part="rising">{% icon "clock-3" %}<span><strong data-part="risingTitle"></strong>{% translate "Alkohol se do krve dostává postupně, u každého pití zhruba 45 minut. Proto je číslo teď nižší." %}</span></li>
-          <li data-part="zero">{% icon "moon" %}<span><strong data-part="zeroTitle"></strong>{% translate "Když už nic nepřibude. Počítám s průměrným člověkem se stejnými údaji." %}</span></li>
+          <li>{% icon "moon" %}<span><strong data-part="zeroTitle"></strong>{% translate "Když už nic nepřibude. Počítám s průměrným člověkem se stejnými údaji." %}</span></li>
         </ul>
       </div>
       <div data-show="zero">
@@ -106,7 +106,7 @@
 <section class="pp-explain pm-explain" aria-labelledby="pm-how">
   <h2 class="np-h2" id="pm-how">{% translate "Jak se promile počítá" %}</h2>
   <p>{% translate "Z pohlaví, věku, výšky a váhy kalkulačka odhadne, kolik vody máš v těle (Watsonův vzorec). Alkohol se rozloží do tělesné vody a krev je zhruba z 80 % voda (Widmarkův výpočet)." %}</p>
-  <p>{% translate "Část alkoholu se do krve vůbec nedostane, soudní praxe proto od vypočtené hladiny odečítá 10 až 30 %. Kalkulačka bere nejmenší odpočet a do krve počítá 90 % alkoholu z každého pití. Každé pití se vstřebává 45 minut, takže hned po něm číslo ještě stoupá." %}</p>
+  <p>{% translate "Část alkoholu se do krve vůbec nedostane, soudní praxe proto od vypočtené hladiny odečítá 10 až 30 %. Kalkulačka bere nejmenší odpočet a do krve počítá 90 % alkoholu z každého pití. Počítá s tím, že se každé pití vstřebává 45 minut, takže hned po posledním pití odhad ještě může stoupat." %}</p>
   <table class="pm-table">
     <caption class="np-sr-only">{% translate "Kolik alkoholu kalkulačka počítá" %}</caption>
     <thead><tr><th scope="col">{% translate "Pití" %}</th><th scope="col">{% translate "Alkohol" %}</th><th scope="col">{% translate "Čistý alkohol" %}</th></tr></thead>

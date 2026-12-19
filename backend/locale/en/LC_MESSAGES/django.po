@@ -6017,17 +6017,17 @@ msgstr "Drinks"
 msgid "Kdy"
 msgstr "When"
 
-msgid "Začátek"
+msgid "První pití"
 msgstr "First drink"
 
-msgid "Konec"
+msgid "Poslední pití"
 msgstr "Last drink"
 
-msgid "Vyplň začátek i konec."
+msgid "Vyplň oba časy."
 msgstr "Fill in both times."
 
-msgid "Pití rozpočítám rovnoměrně mezi začátek a konec. Funguje to i přes půlnoc a druhý den ráno."
-msgstr "I spread the drinks evenly between the two times. It works past midnight and the next morning too."
+msgid "Ostatní pití rozložím rovnoměrně mezi první a poslední. Funguje to i přes půlnoc a druhý den ráno."
+msgstr "I spread the other drinks evenly between the first and the last. It works past midnight and the next morning too."
 
 msgid "Odhad teď"
 msgstr "Estimate now"
@@ -6070,8 +6070,8 @@ msgid "Z pohlaví, věku, výšky a váhy kalkulačka odhadne, kolik vody máš 
 msgstr "From your sex, age, height and weight the calculator estimates how much water your body holds (the Watson formula). Alcohol spreads into that water, and blood is roughly 80 %% water (the Widmark calculation)."
 
 #, python-format
-msgid "Část alkoholu se do krve vůbec nedostane, soudní praxe proto od vypočtené hladiny odečítá 10 až 30 %%. Kalkulačka bere nejmenší odpočet a do krve počítá 90 %% alkoholu z každého pití. Každé pití se vstřebává 45 minut, takže hned po něm číslo ještě stoupá."
-msgstr "Some alcohol never reaches the blood, so forensic practice takes 10 to 30 %% off the calculated level. The calculator takes the smallest deduction and counts 90 %% of the alcohol in each drink. Each drink is absorbed over 45 minutes, so right after it the number still rises."
+msgid "Část alkoholu se do krve vůbec nedostane, soudní praxe proto od vypočtené hladiny odečítá 10 až 30 %%. Kalkulačka bere nejmenší odpočet a do krve počítá 90 %% alkoholu z každého pití. Počítá s tím, že se každé pití vstřebává 45 minut, takže hned po posledním pití odhad ještě může stoupat."
+msgstr "Some alcohol never reaches the blood, so forensic practice takes 10 to 30 %% off the calculated level. The calculator takes the smallest deduction and counts 90 %% of the alcohol in each drink. It assumes each drink is absorbed over 45 minutes, so right after the last drink the estimate can still rise."
 
 msgid "Kolik alkoholu kalkulačka počítá"
 msgstr "How much alcohol the calculator counts"
@@ -6181,10 +6181,6 @@ msgstr "Rises to {promile} ‰ around {time}"
 #, python-brace-format
 msgid "Na nule {when}"
 msgstr "At zero {when}"
-
-#, python-brace-format
-msgid "Podle odhadu budeš na nule {when}."
-msgstr "By this estimate you'll be at zero {when}."
 
 #, python-brace-format
 msgid "Odhad teď {promile} ‰, na nule {when}"

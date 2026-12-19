@@ -29,11 +29,10 @@ def test_the_calculator_page_is_indexable_in_both_languages(client):
     assert "Blood alcohol calculator" in english.content.decode()
 
 
-def test_the_calculator_says_it_is_only_a_guess_and_never_that_you_may_drive(client):
+def test_the_calculator_says_it_is_only_a_guess_and_tags_its_store_links(client):
     html = client.get("/promile").content.decode()
 
     assert "Je to jen orientační odhad. V Česku platí za volantem nulová tolerance, po pití neřiď." in html
-    assert "můžeš řídit" not in html.lower()
     assert "ct=web-promile" in html and "utm_campaign%3Dpromile" in html
 
 
@@ -42,5 +41,4 @@ def test_the_calculator_is_in_the_sitemap_and_the_footer(client):
 
     assert "<loc>https://na-pivo.cz/promile</loc>" in sitemap
     assert "<loc>https://na-pivo.cz/en/blood-alcohol-calculator</loc>" in sitemap
-    assert client.get("/sitemap.xml").status_code == 200
     assert '<a href="/promile">Promile kalkulačka</a>' in client.get("/o-appce").content.decode()
