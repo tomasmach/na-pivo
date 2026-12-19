@@ -6026,8 +6026,8 @@ msgstr "Last drink"
 msgid "Vyplň oba časy."
 msgstr "Fill in both times."
 
-msgid "Ostatní pití se rozloží rovnoměrně mezi první a poslední. Funguje to i přes půlnoc a druhý den ráno."
-msgstr "The other drinks are spread evenly between the first and the last. It works past midnight and the next morning too."
+msgid "Ostatní pití se rozloží rovnoměrně mezi první a poslední. Čas, který dnes ještě nebyl, se počítá jako včerejší."
+msgstr "The other drinks are spread evenly between the first and the last. A time that hasn't come yet today counts as yesterday."
 
 msgid "Odhad teď"
 msgstr "Estimate now"

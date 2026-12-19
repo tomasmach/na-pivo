@@ -12,6 +12,7 @@
   const STEP_MS = 60 * 1000;
   const HALF_HOUR_MS = 30 * 60 * 1000;
   const HOUR_MS = 60 * 60 * 1000;
+  const ROUNDED_UP_MS = 15 * 60 * 1000;
 
   const MID = { alcohol: 1, eliminationPerHour: 0.15 };
   const LOW = { alcohol: 0.9, eliminationPerHour: 0.2 };
@@ -114,11 +115,10 @@
 
   function drinkingWindow(from, to, nowMs) {
     let endMs = onDayOf(to, nowMs);
-    if (endMs > nowMs + HOUR_MS) endMs = dayBefore(endMs);
-    else if (endMs > nowMs) endMs = nowMs;
+    if (endMs > nowMs + ROUNDED_UP_MS) endMs = dayBefore(endMs);
     let startMs = onDayOf(from, endMs);
     if (startMs > endMs) startMs = dayBefore(startMs);
-    return { startMs, endMs };
+    return { startMs: Math.min(startMs, nowMs), endMs: Math.min(endMs, nowMs) };
   }
 
   function drinkTimes(counts, startMs, endMs) {
@@ -138,7 +138,7 @@
   if (!calculator) return;
 
   const text = JSON.parse(document.getElementById('promile-text').textContent);
-  const lang = document.documentElement.lang || 'cs';
+  const lang = document.documentElement.lang === 'en' ? 'en-GB' : 'cs';
   const result = document.querySelector('[data-promile-result]');
   const field = (name) => calculator.querySelector(`[name="${name}"]`);
   const parts = {};

@@ -235,10 +235,13 @@ a.np-row:hover { background: var(--np-tint); color: var(--np-white); }
   cursor: pointer; white-space: nowrap;
 }
 .np-segment__item:hover { color: var(--np-white); }
-.np-segment__item:has(input:focus-visible) { outline: 2px solid var(--np-yellow); outline-offset: 2px; }
-.np-segment__item[aria-current="page"], .np-segment__item[aria-pressed="true"], .np-segment__item[aria-selected="true"], .np-segment__item:has(input:checked) {
+.np-segment__item[aria-current="page"], .np-segment__item[aria-pressed="true"], .np-segment__item[aria-selected="true"] {
   background: var(--np-white); color: var(--np-on-yellow); font-weight: 700;
 }
+
+/* Its own rules: a browser without :has() drops a whole selector list that contains it. */
+.np-segment__item:has(input:checked) { background: var(--np-white); color: var(--np-on-yellow); font-weight: 700; }
+.np-segment__item:has(input:focus-visible) { outline: 2px solid var(--np-yellow); outline-offset: 2px; }
 
 /* Big numbers */
 .np-stats { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 56px; }

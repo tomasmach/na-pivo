@@ -112,7 +112,11 @@ describe('promile calculator on the web', () => {
   });
 
   it('takes an end a few minutes ahead as now, not as yesterday', () => {
-    expect(web.drinkingWindow('18:00', '20:30', at('20:10'))).toEqual({ startMs: at('18:00'), endMs: at('20:10') });
+    expect(web.drinkingWindow('18:00', '20:20', at('20:10'))).toEqual({ startMs: at('18:00'), endMs: at('20:10') });
+  });
+
+  it('reads an evening whose times have not come yet today as yesterday', () => {
+    expect(web.drinkingWindow('20:20', '20:50', at('20:10', 18))).toEqual({ startMs: at('20:20'), endMs: at('20:50') });
   });
 
   it('puts the first drink at the first time, the last at the last and the rest evenly between', () => {
