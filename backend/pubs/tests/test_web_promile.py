@@ -32,7 +32,7 @@ def test_the_calculator_page_is_indexable_in_both_languages(client):
 def test_the_calculator_says_it_is_only_a_guess_and_tags_its_store_links(client):
     html = client.get("/promile").content.decode()
 
-    assert "Je to jen orientační odhad. V Česku platí za volantem nulová tolerance, po pití neřiď." in html
+    assert "Je to jen orientační odhad a ani nula neznamená, že smíš řídit." in html
     assert "ct=web-promile" in html and "utm_campaign%3Dpromile" in html
 
 

@@ -168,9 +168,9 @@
   }
 
   const QUARTER_MS = 15 * 60 * 1000;
-  const openedMs = Date.now();
-  field('from').value = clockValue(Math.floor((openedMs - 2 * HOUR_MS) / QUARTER_MS) * QUARTER_MS);
-  field('to').value = clockValue(openedMs);
+  const lastMs = Math.floor((Date.now() - 30 * 60 * 1000) / QUARTER_MS) * QUARTER_MS;
+  field('from').value = clockValue(lastMs - 2 * HOUR_MS);
+  field('to').value = clockValue(lastMs);
 
   function bodyValue(name) {
     const input = field(name);
@@ -235,8 +235,11 @@
     }
     const zeroWhen = dayWord(found.zeroAtMs, nowMs);
     parts.value.textContent = promile(found.now);
-    parts.range.textContent = fill(text.range, { low: promile(found.low), high: promile(found.high) });
-    parts.rising.hidden = !found.rising;
+    const low = promile(found.low);
+    const high = promile(found.high);
+    const zero = promile(0);
+    parts.range.textContent = high === zero ? '' : low === zero ? fill(text.upTo, { high }) : fill(text.range, { low, high });
+    parts.rising.hidden = !found.rising || promile(found.rising.promile) === promile(found.now);
     if (found.rising) {
       parts.risingTitle.textContent = fill(text.rising, { promile: promile(found.rising.promile), time: clock(found.rising.atMs) });
     }

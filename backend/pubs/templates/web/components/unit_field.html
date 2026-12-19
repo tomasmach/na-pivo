@@ -1,0 +1,11 @@
+{% comment %}
+Whole number with its unit inside the input. name, label, unit, min, max, value; error is shown
+by a script that unhides "f-<name>-error". The input id is "f-<name>".
+{% endcomment %}<div class="np-field">
+  <label class="np-field__label" for="f-{{ name }}">{{ label }}</label>
+  <div class="np-unit">
+    <input class="np-input" id="f-{{ name }}" name="{{ name }}" type="number" inputmode="numeric" min="{{ min }}" max="{{ max }}" step="1" value="{{ value }}" aria-describedby="f-{{ name }}-error">
+    <span aria-hidden="true">{{ unit }}</span>
+  </div>
+  <p class="np-field__error" id="f-{{ name }}-error" hidden>{{ error }}</p>
+</div>

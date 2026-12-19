@@ -39,6 +39,13 @@ def _drinks() -> list[dict]:
     return drinks
 
 
+def _sexes() -> list[dict]:
+    return [
+        {"value": "male", "label": gettext("Muž"), "checked": True},
+        {"value": "female", "label": gettext("Žena"), "checked": False},
+    ]
+
+
 def _body() -> list[dict]:
     return [
         {"name": "weightKg", "label": gettext("Váha"), "unit": "kg", "min": 40, "max": 200, "value": 80,
@@ -55,6 +62,7 @@ def _text() -> dict[str, str]:
 
     return {
         "range": gettext("Spíš {low} až {high} ‰."),
+        "upTo": gettext("Může to být až {high} ‰."),
         "rising": gettext("Stoupne až na {promile} ‰ kolem {time}"),
         "zero": gettext("Na nule {when}"),
         "mini": gettext("Odhad teď {promile} ‰, na nule {when}"),
@@ -80,6 +88,7 @@ def promile(request: HttpRequest) -> HttpResponse:
         "web/public/promile.html",
         {
             "crumbs": crumbs,
+            "sexes": _sexes(),
             "body": _body(),
             "drinks": _drinks(),
             "text": _text(),

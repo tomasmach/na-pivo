@@ -5999,8 +5999,8 @@ msgstr "Blood alcohol calculator: your level now and when you're back at zero"
 msgid "Spočítej si odhad promile po pivu, víně nebo panáku a kdy budeš na nule. Stejný výpočet jako v appce Na pivo, jen orientační. Za volantem platí nula."
 msgstr "Estimate your blood alcohol in ‰ after beer, wine or shots and when you'll be back at zero. The same calculation as the Na pivo app, only a rough guide. Czech law allows zero behind the wheel."
 
-msgid "Zadej pití a čas a kalkulačka odhadne, kolik máš teď promile a kdy budeš na nule. Počítá stejně jako appka Na pivo, jen v tvém prohlížeči. Nic z toho nikam neposílá ani neukládá."
-msgstr "Enter your drinks and times, and the calculator estimates your blood alcohol now in ‰ and when you'll be back at zero. It counts the same way as the Na pivo app, only in your browser. It sends nothing anywhere and stores nothing."
+msgid "Zadej pití a čas a kalkulačka odhadne, kolik máš teď promile a kdy budeš na nule. Za volantem ale platí nula, po pití neřiď. Kalkulačka počítá stejně jako appka Na pivo, jen v tvém prohlížeči, a nic nikam neposílá ani neukládá."
+msgstr "Enter your drinks and times, and the calculator estimates your blood alcohol now in ‰ and when you'll be back at zero. Behind the wheel the limit is zero, so don't drive after drinking. The calculator counts the same way as the Na pivo app, only in your browser, and sends or stores nothing."
 
 msgid "Pohlaví"
 msgstr "Sex"
@@ -6026,35 +6026,26 @@ msgstr "Last drink"
 msgid "Vyplň oba časy."
 msgstr "Fill in both times."
 
-msgid "Ostatní pití rozložím rovnoměrně mezi první a poslední. Funguje to i přes půlnoc a druhý den ráno."
-msgstr "I spread the other drinks evenly between the first and the last. It works past midnight and the next morning too."
+msgid "Ostatní pití se rozloží rovnoměrně mezi první a poslední. Funguje to i přes půlnoc a druhý den ráno."
+msgstr "The other drinks are spread evenly between the first and the last. It works past midnight and the next morning too."
 
 msgid "Odhad teď"
 msgstr "Estimate now"
 
-msgid "Alkohol se do krve dostává postupně, u každého pití zhruba 45 minut. Proto je číslo teď nižší."
-msgstr "Alcohol reaches the blood gradually, roughly 45 minutes for each drink. That is why the number is lower now."
-
-msgid "Když už nic nepřibude. Počítám s průměrným člověkem se stejnými údaji."
-msgstr "If you drink nothing more. I count with an average person with the same details."
+msgid "Když už nic nepřibude. Počítá s průměrným člověkem se stejnými údaji."
+msgstr "If you drink nothing more. It counts with an average person with the same details."
 
 msgid "Podle odhadu jsi na nule."
 msgstr "By this estimate you're at zero."
 
-msgid "Přidej aspoň jedno pití a ukážu odhad."
-msgstr "Add at least one drink and I'll show an estimate."
-
-msgid "Oprav zvýrazněné údaje a ukážu odhad."
-msgstr "Fix the highlighted details and I'll show an estimate."
-
 msgid "Kalkulačka počítá v prohlížeči a potřebuje zapnutý JavaScript."
 msgstr "The calculator runs in your browser and needs JavaScript turned on."
 
-msgid "Je to jen orientační odhad. V Česku platí za volantem nulová tolerance, po pití neřiď."
-msgstr "This is only a rough estimate. Czechia has zero tolerance behind the wheel, so don't drive after drinking."
+msgid "Je to jen orientační odhad a ani nula neznamená, že smíš řídit. V Česku platí za volantem nulová tolerance, po pití neřiď."
+msgstr "This is only a rough estimate, and even a zero does not mean you may drive. Czechia has zero tolerance behind the wheel, so don't drive after drinking."
 
-msgid "Skutečnost se může lišit o dost: jídlo, léky, únava. Ani nula v kalkulačce neznamená, že smíš řídit."
-msgstr "Your real level can differ a lot: food, medication, tiredness. Even a zero here does not mean you may drive."
+msgid "Skutečnost se může lišit o dost: jídlo, léky, únava."
+msgstr "Your real level can differ a lot: food, medication, tiredness."
 
 msgid "Appka promile hlídá sama"
 msgstr "The app keeps track for you"
@@ -6173,6 +6164,10 @@ msgstr "Age from 18 to 99."
 #, python-brace-format
 msgid "Spíš {low} až {high} ‰."
 msgstr "Likely {low} to {high} ‰."
+
+#, python-brace-format
+msgid "Může to být až {high} ‰."
+msgstr "It may be as high as {high} ‰."
 
 #, python-brace-format
 msgid "Stoupne až na {promile} ‰ kolem {time}"
