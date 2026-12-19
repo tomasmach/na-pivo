@@ -137,6 +137,22 @@ h1, h2, h3, p { margin: 0; }
   background: var(--np-card); font-size: 15px;
 }
 .np-form { display: grid; gap: 16px; }
+.np-unit { position: relative; }
+.np-unit .np-input { padding-right: 48px; }
+.np-unit > span { position: absolute; top: 50%; right: 16px; transform: translateY(-50%); color: var(--np-muted); font-size: 15px; pointer-events: none; }
+.np-unit .np-input, .np-stepper__count { -moz-appearance: textfield; appearance: textfield; }
+.np-unit .np-input::-webkit-inner-spin-button, .np-stepper__count::-webkit-inner-spin-button { margin: 0; -webkit-appearance: none; }
+.np-stepper { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; }
+.np-stepper__label { display: grid; gap: 2px; }
+.np-stepper__label strong { font-size: 17px; }
+.np-stepper__label span { color: var(--np-muted); font-size: 13px; }
+.np-stepper__controls { display: flex; align-items: center; gap: 4px; }
+.np-stepper__count {
+  width: 56px; height: 44px; padding: 0; border: 0; border-radius: var(--np-radius-s); background: transparent;
+  color: var(--np-white); font: 800 32px/1 var(--np-display); text-align: center;
+}
+.np-stepper__count:focus { outline: none; background: var(--np-field); }
+.np-stepper__count:focus-visible { outline: 2px solid var(--np-yellow); outline-offset: 0; }
 .np-divider {
   display: flex; align-items: center; gap: 12px; color: var(--np-muted); font-size: 13px;
 }
@@ -222,6 +238,10 @@ a.np-row:hover { background: var(--np-tint); color: var(--np-white); }
 .np-segment__item[aria-current="page"], .np-segment__item[aria-pressed="true"], .np-segment__item[aria-selected="true"] {
   background: var(--np-white); color: var(--np-on-yellow); font-weight: 700;
 }
+
+/* Its own rules: a browser without :has() drops a whole selector list that contains it. */
+.np-segment__item:has(input:checked) { background: var(--np-white); color: var(--np-on-yellow); font-weight: 700; }
+.np-segment__item:has(input:focus-visible) { outline: 2px solid var(--np-yellow); outline-offset: 2px; }
 
 /* Big numbers */
 .np-stats { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 56px; }

@@ -40,6 +40,7 @@ from pubs.web.invite_views import plan_invite, plan_invite_calendar, plan_invite
 from pubs.web.legal import privacy, terms
 from pubs.web.news import news, news_og
 from pubs.web.pages import component_gallery
+from pubs.web.promile import promile
 from pubs.web.pubs_views import (
     pub_og_image,
     pub_page,
@@ -83,6 +84,7 @@ urlpatterns = [
 
     *bilingual("pro-pivovary", "en/for-breweries", breweries, "web-breweries"),
     *bilingual("o-appce", "en/about", about, "web-about"),
+    *bilingual("promile", "en/blood-alcohol-calculator", promile, "web-promile"),
     *bilingual("pivni-index/og.png", "en/beer-index/og.png", beer_index_og, "beer-index-og"),
 
     *bilingual("pivni-rok-2026", "en/beer-year-2026", beer_year, "web-beer-year"),

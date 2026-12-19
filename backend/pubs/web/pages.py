@@ -322,10 +322,14 @@ def component_gallery(request: HttpRequest) -> HttpResponse:
         {"label": "Měsíc", "url": "#", "current": True},
         {"label": "Rok", "url": "#"},
     ]
+    radios = [
+        {"value": "male", "label": "Muž", "checked": True},
+        {"value": "female", "label": "Žena"},
+    ]
     return render_page(
         request,
         "web/component_gallery.html",
-        {"crumbs": crumbs, "chips": chips, "segment": segment},
+        {"crumbs": crumbs, "chips": chips, "segment": segment, "radios": radios},
         title="Komponenty",
         indexable=False,
     )

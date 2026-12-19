@@ -48,6 +48,15 @@
   </section>
 
   <section class="np-card">
+    <h2 class="np-title">Čísla ve formuláři</h2>
+    <div class="np-form np-gallery__form">
+      {% include "web/components/radio_segment.html" with name="sex" label="Pohlaví" items=radios %}
+      {% include "web/components/unit_field.html" with name="weight" label="Váha" unit="kg" min=40 max=200 value=80 error="Váha od 40 do 200 kg." %}
+      {% include "web/components/stepper.html" with name="beer" label="Pivo 12°" sub="0,5 l, 5 %" value=2 max=30 less="Ubrat pivo" more="Přidat pivo" %}
+    </div>
+  </section>
+
+  <section class="np-card">
     <h2 class="np-title">Velká čísla</h2>
     <div class="np-stats">
       {% include "web/components/stat.html" with value="22" label="piv v říjnu" sub="o 4 víc než v září" hero=True %}

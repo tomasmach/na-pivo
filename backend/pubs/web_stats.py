@@ -56,6 +56,7 @@ PAGE_LABELS = {
     "web-beer-index": "Pivní index",
     "web-beer-year": "Pivní rok 2026",
     "web-about": "O appce",
+    "web-promile": "Promile kalkulačka",
     "web-breweries": "Pro pivovary",
     "web-search": "Hledání",
     "web-privacy": "Ochrana soukromí",

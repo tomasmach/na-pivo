@@ -407,3 +407,76 @@ a.tr-stop__name:hover { text-decoration: underline; }
   .brewery .np-row { min-height: 52px; }
   .brewery .np-row__value { font-size: 26px; }
 }
+
+/* Promile calculator: the inputs on the left, the estimate stays in view on the right. */
+.pm-head { max-width: 860px; }
+.pm-calc { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 48px; align-items: start; }
+.pm-inputs { display: grid; gap: 40px; min-width: 0; }
+.pm-group { min-width: 0; margin: 0; padding: 0; border: 0; }
+.pm-group > legend { margin-bottom: 16px; padding: 0; }
+.pm-group > :not(legend) + * { margin-top: 12px; }
+.pm-body, .pm-times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.pm-times { grid-template-columns: repeat(2, minmax(0, 200px)); }
+.pm-calc input[type="time"] { color-scheme: dark; }
+.pm-drinks { display: grid; }
+.pm-drinks .np-stepper + .np-stepper { border-top: 1px solid var(--np-hairline); }
+.pm-mini { display: none; }
+
+.pm-result { position: sticky; top: 24px; display: grid; gap: 20px; padding: 28px; border-radius: var(--np-radius-l); background: var(--np-card); }
+.pm-result__title { color: var(--np-text-2); font-size: 15px; font-weight: 600; }
+.pm-result__body { min-height: 220px; }
+.pm-result__body [data-show] { display: none; }
+.pm-result[data-state="estimate"] [data-show="estimate"],
+.pm-result[data-state="zero"] [data-show="zero"],
+.pm-result[data-state="empty"] [data-show="empty"],
+.pm-result[data-state="invalid"] [data-show="invalid"] { display: grid; gap: 12px; }
+.pm-result__value { display: flex; align-items: flex-end; gap: 8px; font: 800 120px/0.85 var(--np-display); white-space: nowrap; }
+.pm-result__unit { padding-bottom: 8px; font: 700 36px/1 var(--np-font); }
+.pm-result__range { color: var(--np-text-2); font-size: 16px; }
+.pm-result__rows { display: grid; margin: 8px 0 0; padding: 0; list-style: none; }
+.pm-result__rows li { display: flex; gap: 12px; padding: 14px 0; border-top: 1px solid var(--np-hairline); }
+.pm-result__rows .np-icon { margin-top: 1px; color: var(--np-text-2); }
+.pm-result__rows span { display: grid; gap: 4px; color: var(--np-muted); font-size: 13px; line-height: 1.45; }
+.pm-result__rows strong { color: var(--np-white); font-size: 16px; }
+.pm-result__note { color: var(--np-text-2); font-size: 16px; }
+.pm-warning { display: flex; gap: 12px; padding: 16px; border: 1px solid var(--np-yellow-edge); border-radius: var(--np-radius); }
+.pm-warning .np-icon { margin-top: 1px; color: var(--np-yellow); }
+.pm-warning p { color: var(--np-text-2); font-size: 14px; line-height: 1.5; }
+.pm-warning strong { color: var(--np-white); font-weight: 700; }
+
+.pm-cta { margin-top: 72px; }
+.pm-cta > div { max-width: 640px; }
+.pm-explain { margin-top: 64px; }
+.pm-explain + .pm-explain { margin-top: 48px; }
+.pm-table { width: 100%; max-width: 560px; margin-top: 8px; border-collapse: collapse; font-size: 15px; }
+.pm-table th, .pm-table td { padding: 12px 0; border-top: 1px solid var(--np-hairline); text-align: start; }
+.pm-table thead th { border-top: 0; color: var(--np-muted); font-size: 13px; font-weight: 600; }
+.pm-table tbody th { font-weight: 600; }
+.pm-table td { color: var(--np-text-2); text-align: end; white-space: nowrap; }
+.pm-table thead th:not(:first-child) { text-align: end; }
+
+@media (max-width: 1180px) {
+  .pm-calc { grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; }
+  .pm-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pm-result__value { font-size: 104px; }
+}
+@media (max-width: 960px) {
+  .pm-calc { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .pm-result { position: static; order: -1; padding: 24px 20px; }
+  .pm-result__body { min-height: 0; }
+  .pm-result__value { font-size: 96px; }
+  .pm-body { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .pm-times { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .pm-inputs { gap: 32px; }
+  .pm-mini {
+    position: sticky; bottom: 12px; z-index: 3; display: block; color: var(--np-white); padding: 14px 18px; border: 1px solid var(--np-line);
+    border-radius: var(--np-radius); background: var(--np-control); color: var(--np-white); font-size: 15px; font-weight: 700; text-align: center;
+  }
+  .pm-mini:empty, .pm-calc[data-result-seen] .pm-mini { visibility: hidden; }
+  .pm-cta { margin-top: 48px; }
+  .pm-explain { margin-top: 48px; }
+}
+@media (max-width: 420px) {
+  .pm-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pm-body .np-field:last-child { grid-column: 1 / -1; }
+}

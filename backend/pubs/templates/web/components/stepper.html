@@ -1,0 +1,12 @@
+{% comment %}
+A count with minus and plus. name, label, sub (small line under the label), value, max,
+less and more (accessible names of the buttons). The buttons carry data-for and data-step
+for the page's script. The input id is "f-<name>".
+{% endcomment %}{% load web %}<div class="np-stepper">
+  <label class="np-stepper__label" for="f-{{ name }}"><strong>{{ label }}</strong>{% if sub %}<span>{{ sub }}</span>{% endif %}</label>
+  <div class="np-stepper__controls">
+    <button class="np-btn np-btn--icon" type="button" data-for="{{ name }}" data-step="-1" aria-label="{{ less }}">{% icon "minus" %}</button>
+    <input class="np-stepper__count" id="f-{{ name }}" name="{{ name }}" type="number" inputmode="numeric" min="0" max="{{ max }}" step="1" value="{{ value }}">
+    <button class="np-btn np-btn--icon" type="button" data-for="{{ name }}" data-step="1" aria-label="{{ more }}">{% icon "plus" %}</button>
+  </div>
+</div>

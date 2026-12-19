@@ -1,0 +1,6 @@
+{% comment %}
+Segmented switch of radio buttons inside a form. name, label (accessible name of the group);
+items: list of {"value": ..., "label": ..., "checked": bool}.
+{% endcomment %}<div class="np-segment" role="radiogroup" aria-label="{{ label }}">{% for item in items %}
+  <label class="np-segment__item"><input class="np-sr-only" type="radio" name="{{ name }}" value="{{ item.value }}"{% if item.checked %} checked{% endif %}>{{ item.label }}</label>{% endfor %}
+</div>
