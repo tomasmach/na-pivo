@@ -154,21 +154,19 @@ def party_invite_landing(request: HttpRequest, code: str) -> HttpResponse:
 def apple_app_site_association(_request: HttpRequest) -> JsonResponse:
     """Advertise invite paths as iOS universal links when the team ID is set."""
 
-    team_id = settings.APPLE_TEAM_ID.strip()
-    details = (
-        [
-            {
-                "appID": f"{team_id}.com.tomasmach.na-pivo",
-                "components": [
-                    {"/": "/p/*", "comment": "Parta friend invite links"},
-                    {"/": "/party/*", "comment": "Shared table invite links"},
-                    {"/": "/t/*", "comment": "Tour itinerary links"},
-                ],
-            }
-        ]
+    team_ids = [settings.APPLE_TEAM_ID.strip(), settings.APPLE_PREVIOUS_TEAM_ID.strip()]
+    details = [
+        {
+            "appID": f"{team_id}.com.tomasmach.na-pivo",
+            "components": [
+                {"/": "/p/*", "comment": "Parta friend invite links"},
+                {"/": "/party/*", "comment": "Shared table invite links"},
+                {"/": "/t/*", "comment": "Tour itinerary links"},
+            ],
+        }
+        for team_id in team_ids
         if team_id
-        else []
-    )
+    ]
     response = JsonResponse({"applinks": {"apps": [], "details": details}})
     response.headers["Cache-Control"] = "public, max-age=3600"
     return response

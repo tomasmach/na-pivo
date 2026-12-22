@@ -81,6 +81,7 @@ APPLE_ISSUER = "https://appleid.apple.com"
 APPLE_KEYS_URL = "https://appleid.apple.com/auth/keys"
 APPLE_TOKEN_URL = "https://appleid.apple.com/auth/token"
 APPLE_REVOKE_URL = "https://appleid.apple.com/auth/revoke"
+APPLE_USER_MIGRATION_URL = "https://appleid.apple.com/auth/usermigrationinfo"
 
 # Accepted Google issuer values.
 GOOGLE_ISSUERS = ("https://accounts.google.com", "accounts.google.com")

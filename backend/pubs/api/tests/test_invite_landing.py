@@ -82,6 +82,18 @@ def test_apple_association_limits_universal_links_to_invites(client, settings):
     }
 
 
+def test_apple_association_keeps_builds_of_the_previous_team(client, settings):
+    settings.APPLE_TEAM_ID = "NEWTEAM"
+    settings.APPLE_PREVIOUS_TEAM_ID = "OLDTEAM"
+
+    details = client.get("/.well-known/apple-app-site-association").json()["applinks"]["details"]
+
+    assert [detail["appID"] for detail in details] == [
+        "NEWTEAM.com.tomasmach.na-pivo",
+        "OLDTEAM.com.tomasmach.na-pivo",
+    ]
+
+
 def test_assetlinks_fails_closed_without_configured_fingerprint(client, settings):
     settings.ANDROID_APP_LINK_CERT_FINGERPRINTS = ""
 
