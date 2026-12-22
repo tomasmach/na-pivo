@@ -47,6 +47,9 @@ Identifiers & Profiles**:
 > `T5W2WM23A6`). `AuthKey.p8` v kořeni mobilního repa je jiný, starší klíč a Apple
 > s ním výměnu kódu odmítne (`invalid_client`).
 
+Když appka přechází pod jiný vývojářský tým, postupuj podle
+[docs/apple-team-transfer.md](../docs/apple-team-transfer.md).
+
 ## 3. Resend (e-maily)
 
 1. Na [resend.com](https://resend.com) vytvoř API klíč → `RESEND_API_KEY`.

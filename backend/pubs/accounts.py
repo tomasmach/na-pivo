@@ -2754,6 +2754,87 @@ def _social_account_for_verified_email(
     return identity.account if identity is not None else None
 
 
+def _transferred_apple_identity(claims: dict) -> AuthIdentity | None:
+    """Find the identity of someone whose Apple subject changed with an app transfer.
+
+    For 60 days after a transfer Apple puts the transfer identifier into the identity
+    token next to the new subject. Raises AccountError while the token could belong to an
+    identity that cannot be matched yet, so nobody ends up with a second, empty account.
+    """
+    transfer_subject = (claims.get("transfer_sub") or "").strip()
+    if not transfer_subject:
+        return None
+    team_id = settings.APPLE_TEAM_ID
+    identities = AuthIdentity.objects.filter(provider=AuthIdentity.Provider.APPLE)
+    identity = (
+        identities.select_related("account")
+        .filter(apple_transfer_subject=transfer_subject, apple_transfer_team_id=team_id)
+        .first()
+    )
+    if identity is not None:
+        return identity
+    without_transfer_id = Q(apple_transfer_subject="") & ~Q(apple_team_id=team_id)
+    waiting_for_other_team = ~Q(apple_transfer_team_id__in=["", team_id])
+    if identities.filter(without_transfer_id | waiting_for_other_team).exists():
+        raise AccountError(
+            gettext(
+                "Účty z Applu zrovna převádíme a tvůj ještě není hotový. "
+                "Zkus to prosím později, o svoje piva nepřijdeš."
+            ),
+            code="apple_transfer_pending",
+            http_status=409,
+        )
+    return None
+
+
+def _new_identity_team(provider: str) -> str:
+    return settings.APPLE_TEAM_ID if provider == AuthIdentity.Provider.APPLE else ""
+
+
+def _adopt_transferred_subject(identity: AuthIdentity, claims: dict, subject: str) -> list[str]:
+    if not claims.get("transfer_sub") or identity.subject == subject:
+        return []
+    identity.subject = subject
+    identity.apple_team_id = settings.APPLE_TEAM_ID
+    return ["subject", "apple_team_id"]
+
+
+def _store_apple_refresh_token(identity: AuthIdentity, token: str, client_id: str) -> list[str]:
+    if not token or token == identity.apple_refresh_token:
+        return []
+    identity.apple_refresh_token = token
+    identity.apple_client_id = client_id
+    identity.apple_team_id = settings.APPLE_TEAM_ID
+    updated = ["apple_refresh_token", "apple_client_id", "apple_team_id"]
+    if identity.apple_transfer_team_id == settings.APPLE_TEAM_ID:
+        identity.apple_transfer_subject = ""
+        identity.apple_transfer_team_id = ""
+        updated += ["apple_transfer_subject", "apple_transfer_team_id"]
+    return updated
+
+
+def apple_token_is_from_previous_team(identity: AuthIdentity) -> bool:
+    """Whether the stored refresh token was issued before an app transfer to this team."""
+    team_id = identity.apple_team_id
+    if not team_id:
+        return False
+    return team_id != settings.APPLE_TEAM_ID or team_id == identity.apple_transfer_team_id
+
+
+def _revoke_apple_identity_token(identity: AuthIdentity) -> None:
+    """Revoke the stored token. Raises OAuthError only when a retry can still succeed.
+
+    Apple does not promise that a token issued to the previous team can be revoked with
+    the new team's key, so that failure must never hold up a deletion or an unlink.
+    """
+    try:
+        oauth.revoke_apple_token(identity.apple_refresh_token, client_id=identity.apple_client_id)
+    except oauth.OAuthError:
+        if not apple_token_is_from_previous_team(identity):
+            raise
+        logger.warning("apple token from the previous team could not be revoked")
+
+
 def resolve_social(
     current_account: Account | None,
     *,
@@ -2779,6 +2860,8 @@ def resolve_social(
         .filter(provider=provider, subject=subject)
         .first()
     )
+    if existing is None and provider == AuthIdentity.Provider.APPLE:
+        existing = _transferred_apple_identity(claims)
     if existing is not None:
         if (
             provider == AuthIdentity.Provider.APPLE
@@ -2805,11 +2888,8 @@ def resolve_social(
             if existing.account_id != account.pk:
                 raise RuntimeError("social identity account changed during sign-in")
             _reactivate_if_pending(account)
-            updated = []
-            if apple_refresh_token and apple_refresh_token != existing.apple_refresh_token:
-                existing.apple_refresh_token = apple_refresh_token
-                existing.apple_client_id = apple_client_id
-                updated += ["apple_refresh_token", "apple_client_id"]
+            updated = _adopt_transferred_subject(existing, claims, subject)
+            updated += _store_apple_refresh_token(existing, apple_refresh_token, apple_client_id)
             if email and email != existing.email:
                 existing.email = email
                 updated.append("email")
@@ -2907,6 +2987,7 @@ def resolve_social(
                 email=email,
                 apple_refresh_token=apple_refresh_token,
                 apple_client_id=apple_client_id,
+                apple_team_id=_new_identity_team(provider),
             )
             _maybe_set_display_name(account, full_name or claims.get("name", ""))
             # The verified provider subject is the proof, not the email: stamp
@@ -2976,13 +3057,15 @@ def link_social(
         .select_related("account")
         .first()
     )
+    if existing is None and provider == AuthIdentity.Provider.APPLE:
+        existing = _transferred_apple_identity(claims)
     if existing is not None:
         if existing.account_id == account.id:
             if provider == AuthIdentity.Provider.APPLE:
-                if apple_refresh_token and apple_refresh_token != existing.apple_refresh_token:
-                    existing.apple_refresh_token = apple_refresh_token
-                    existing.apple_client_id = ""
-                    existing.save(update_fields=["apple_refresh_token", "apple_client_id"])
+                updated = _adopt_transferred_subject(existing, claims, subject)
+                updated += _store_apple_refresh_token(existing, apple_refresh_token, "")
+                if updated:
+                    existing.save(update_fields=updated)
                 elif not existing.apple_refresh_token:
                     raise AccountError(
                         gettext("Propojení přes Apple teď potřebuje nový autorizační kód."),
@@ -3020,6 +3103,7 @@ def link_social(
             subject=subject,
             email=email,
             apple_refresh_token=apple_refresh_token,
+            apple_team_id=_new_identity_team(provider),
         )
         # The verified provider subject is the proof, not the email: stamp in
         # the same transaction as the identity row itself.
@@ -3058,7 +3142,7 @@ def unlink(account: Account, *, provider: str) -> None:
         # Revoke at Apple before dropping the identity so we do not lose the only
         # token that can satisfy Apple's deletion/unlink requirement.
         try:
-            oauth.revoke_apple_token(identity.apple_refresh_token, client_id=identity.apple_client_id)
+            _revoke_apple_identity_token(identity)
         except oauth.OAuthError as exc:
             logger.warning(
                 "apple token revoke on unlink failed (%s)",
@@ -3935,7 +4019,7 @@ def _revoke_apple_identities(account: Account, *, fail_on_error: bool = False) -
         if not identity.apple_refresh_token:
             continue
         try:
-            oauth.revoke_apple_token(identity.apple_refresh_token, client_id=identity.apple_client_id)
+            _revoke_apple_identity_token(identity)
         except oauth.OAuthError as exc:
             logger.warning(
                 "apple token revoke on deletion failed (%s)",

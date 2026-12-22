@@ -93,6 +93,9 @@ msgid ""
 "v nastavení účtu."
 msgstr "Another account is already using this email. Sign in with your password and link the provider in account settings."
 
+msgid "Účty z Applu zrovna převádíme a tvůj ještě není hotový. Zkus to prosím později, o svoje piva nepřijdeš."
+msgstr "We are moving Apple accounts right now and yours is not ready yet. Please try again later, you will not lose your beers."
+
 msgid "Tenhle poskytovatel už je propojený s jiným účtem."
 msgstr "This provider is already linked to another account."
 

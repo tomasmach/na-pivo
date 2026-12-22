@@ -898,6 +898,9 @@ APPLE_CLIENT_ID: str = os.environ.get("APPLE_CLIENT_ID", APPLE_BUNDLE_ID)
 # account deletion — Apple mandates revocation). The private key is the .p8
 # contents; literal "\n" sequences are normalized to newlines in pubs/oauth.py.
 APPLE_TEAM_ID: str = os.environ.get("APPLE_TEAM_ID", "")
+# After an app transfer: installed builds signed by the previous team keep opening
+# invite links only while the site association names that team as well.
+APPLE_PREVIOUS_TEAM_ID: str = os.environ.get("APPLE_PREVIOUS_TEAM_ID", "")
 APPLE_KEY_ID: str = os.environ.get("APPLE_KEY_ID", "")
 APPLE_PRIVATE_KEY: str = os.environ.get("APPLE_PRIVATE_KEY", "")
 

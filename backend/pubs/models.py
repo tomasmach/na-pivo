@@ -2726,6 +2726,29 @@ class AuthIdentity(models.Model):
         help_text="Apple client_id the refresh token was issued to; revoke must use the "
         "same one. Empty means APPLE_CLIENT_ID (the app).",
     )
+    apple_team_id = models.CharField(
+        max_length=32,
+        blank=True,
+        default="",
+        db_default="",
+        help_text="Apple developer team the subject belongs to. Empty means nobody has "
+        "recorded it yet, i.e. the team in APPLE_TEAM_ID before any app transfer.",
+    )
+    apple_transfer_subject = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        db_default="",
+        help_text="Apple transfer identifier that carries this person to another team. "
+        "Cleared once a refresh token from that team is stored.",
+    )
+    apple_transfer_team_id = models.CharField(
+        max_length=32,
+        blank=True,
+        default="",
+        db_default="",
+        help_text="Apple developer team the transfer identifier was generated for.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
