@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { useNavigation } from 'expo-router';
 
 type TransitionEvents = {
@@ -12,7 +12,7 @@ type TransitionEvents = {
 export function useScreenShown(): boolean {
   const navigation = useNavigation<TransitionEvents>();
   const [shown, setShown] = useState(false);
-  useEffect(
+  useLayoutEffect(
     () =>
       navigation.addListener('transitionEnd', (event) => {
         if (!event.data?.closing) setShown(true);

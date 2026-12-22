@@ -29,6 +29,7 @@ jest.mock('expo-router', () => ({
   useNavigation: () => mockNavigation,
   useLocalSearchParams: () => ({}),
 }));
+jest.mock('expo-location', () => ({}));
 jest.mock('@/newlook/navigation', () => ({ nvBack: jest.fn() }));
 jest.mock('@/newlook/components/Icon', () => ({ Icon: () => null }));
 jest.mock('@/newlook/ui/store', () => ({ dialog: jest.fn(), toast: jest.fn() }));
