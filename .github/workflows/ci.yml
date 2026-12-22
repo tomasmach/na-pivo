@@ -82,7 +82,11 @@ jobs:
         run: uv run ruff check .
 
       - name: Audit dependencies
-        run: uv run pip-audit
+        # CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9) crashes Pillow's ImageMath on integer divide and
+        # modulo. No fixed release exists as of 2026-12-22 and the backend never uses ImageMath;
+        # Ruff bans it in backend/pyproject.toml. Remove the exception and the ban together with
+        # the update to the first Pillow release after 13.0.0 that fixes it.
+        run: uv run pip-audit --ignore-vuln CVE-2026-137940
 
       - name: Test
         run: uv run pytest
