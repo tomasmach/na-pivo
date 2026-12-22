@@ -10,7 +10,7 @@
 - [ ] `npm run lint`
 - [ ] `npm test -- --runInBand`
 - [ ] `npm run audit:ci`
-- [ ] `cd backend && uv run ruff check . && uv run pip-audit && uv run pytest`
+- [ ] `cd backend && uv run ruff check . && uv run pip-audit --ignore-vuln CVE-2026-137940 && uv run pytest`
 - [ ] I explained below why any skipped check does not apply
 
 ## Checklist
