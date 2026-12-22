@@ -12372,6 +12372,7 @@ def _load_export_account(account: Account) -> Account:
             has_pub_favorite_tombstones=Exists(
                 PubFavoriteTombstone.objects.filter(account=OuterRef("pk"))
             ),
+            has_pub_visited_marks=Exists(PubVisitedMark.objects.filter(account=OuterRef("pk"))),
             has_pub_visited_mark_tombstones=Exists(
                 PubVisitedMarkTombstone.objects.filter(account=OuterRef("pk"))
             ),
@@ -12446,7 +12447,6 @@ def _load_export_account(account: Account) -> Account:
             ),
             "pub_ratings",
             "pub_favorites",
-            "pub_visited_marks",
             "contribution_logs",
             "pub_reports",
             "feedback_reports",
@@ -12574,6 +12574,7 @@ def _load_export_account(account: Account) -> Account:
         ),
         ("pub_rating_tombstones", "has_pub_rating_tombstones", None),
         ("pub_favorite_tombstones", "has_pub_favorite_tombstones", None),
+        ("pub_visited_marks", "has_pub_visited_marks", None),
         ("pub_visited_mark_tombstones", "has_pub_visited_mark_tombstones", None),
         ("amenity_xp_ledger", "has_amenity_xp_ledger", None),
         ("mapped_pubs", "has_mapped_pubs", None),
