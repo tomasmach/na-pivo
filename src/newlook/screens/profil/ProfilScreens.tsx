@@ -80,6 +80,7 @@ import { Icon, type IconName } from '../../components/Icon';
 import { Sheet } from '../../components/overlays';
 import { Button, Card, Chip, ChipWrap, D, IconButton, Kicker, Person, Press, ProgressRing, Row, Segmented, Spinner, T, Tile, Toggle } from '../../components/ui';
 import { dialog, toast } from '../../ui/store';
+import { photoPermissionDialog } from '../../ui/photoPermission';
 import { C, SCREEN_X, s } from '../../theme';
 import { useNvRouter } from '../../duo/details';
 import { useColumnActions, useColumnBack, type ColumnAction } from '../../duo/paneContext';
@@ -2594,16 +2595,8 @@ export function NapisMiScreen() {
   const pick = async (source: FeedbackAttachmentSource) => {
     const result = await pickFeedbackAttachment(source);
     if (result.status === 'picked') setAttachment(result.uri);
-    else if (result.status === 'denied' || result.status === 'denied-permanent') {
-      dialog({
-        title: t.report.attachmentPermissionTitle,
-        body: result.status === 'denied' ? t.report.attachmentPermissionDenied : t.report.attachmentPermissionBlocked,
-        actions:
-          result.status === 'denied'
-            ? [{ label: t.common.ok }]
-            : [{ label: P().writeMe.cancel }, { label: t.report.attachmentOpenSettings, kind: 'primary', onPress: () => void Linking.openSettings() }],
-      });
-    } else if (result.status === 'error') {
+    else if (result.status === 'denied' || result.status === 'denied-permanent') photoPermissionDialog(result.status);
+    else if (result.status === 'error') {
       dialog({ title: t.report.attachmentErrorTitle, body: t.report.attachmentErrorBody, actions: [{ label: t.common.ok }] });
     }
   };

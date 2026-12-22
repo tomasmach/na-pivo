@@ -9,6 +9,7 @@ import { StatusCard } from '../../components/StatusCard';
 import { Sheet } from '../../components/overlays';
 import { Button, Chip, ChipWrap, Press, T } from '../../components/ui';
 import { dialog, toast } from '../../ui/store';
+import { photoPermissionDialog } from '../../ui/photoPermission';
 import { C, s } from '../../theme';
 import { generateUuidV4 } from '@/data/account';
 import { BEER_TAGS, MAX_BEER_TAGS, type BeerCheckIn, type BeerCheckInVisibility, type BeerTag } from '@/data/beerCheckinsClient';
@@ -89,6 +90,7 @@ function RatingForm({ beer, params }: { beer: RatedBeer; params: Params }) {
       void pickAndPrepareBeerPhoto(source).then((result) => {
         if (result.status === 'picked') setPhotoUri(result.uri);
         else if (result.status === 'error') toast({ kind: 'error', title: r.photoFailed });
+        else if (result.status === 'denied' || result.status === 'denied-permanent') photoPermissionDialog(result.status);
       });
     dialog({
       title: r.photo,
