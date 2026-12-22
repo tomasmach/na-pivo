@@ -169,6 +169,7 @@ from .views import (
     PubRatingView,
     PubReportView,
     PubsNearView,
+    PubVisitedMarkView,
     PubVisitView,
     PushDeviceView,
     ReleaseNotesView,
@@ -432,6 +433,11 @@ urlpatterns = [
         "pub-favorites/<str:cache_key>",
         PubFavoriteView.as_view(http_method_names=["delete", "options"]),
         name="pub-favorites-delete",
+    ),
+    path(
+        "pub-visited-marks",
+        PubVisitedMarkView.as_view(http_method_names=["get", "put", "options"]),
+        name="pub-visited-marks",
     ),
     path(
         "pub-visits",

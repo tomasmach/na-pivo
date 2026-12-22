@@ -38,11 +38,13 @@ import {
 } from '@/data/visitsSnapshot';
 import { usePubStore } from '@/stores/pubStore';
 import { selectIsSignedIn, useAccountStore } from '@/stores/accountStore';
+import { useVisitedMarksStore } from '@/stores/visitedMarksStore';
 import { allSessionsNewestFirst, useTallyStore, type TallySession } from '@/stores/tallyStore';
 import {
   buildLivePubs,
   buildVisitedCities,
   buildVisitedPubs,
+  withVisitedMarks,
   type LivePubSummary,
   type VisitedCitySummary,
   type VisitedPubSummary,
@@ -404,9 +406,10 @@ export function useBeerMap(
     () => allSessionsNewestFirst(current, history),
     [current, history],
   );
+  const visitedMarks = useVisitedMarksStore((state) => state.marks);
   const visitedPubs = useMemo(
-    () => buildVisitedPubs(serverVisits, sessions, pubs),
-    [serverVisits, sessions, pubs],
+    () => withVisitedMarks(buildVisitedPubs(serverVisits, sessions, pubs), visitedMarks, pubs),
+    [serverVisits, sessions, pubs, visitedMarks],
   );
   const visitedCities = useMemo(() => buildVisitedCities(visitedPubs), [visitedPubs]);
   const livePubs = useMemo(

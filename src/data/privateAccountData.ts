@@ -34,6 +34,7 @@ import { clearLocalPubFavorites } from './pubFavoritesSync';
 import { forgetSharingPrefsForAccountBoundary } from './sharingPrefsClient';
 import { clearPubRatingsQueue } from './pubRatingsQueue';
 import { clearLocalPubRatings } from './pubRatingsSync';
+import { clearLocalVisitedMarks, clearVisitedMarksQueue } from './visitedMarksSync';
 import { clearVisitsQueue } from './visitsQueue';
 import { clearVisitsSnapshot } from './visitsSnapshot';
 import { BADGE_STORAGE_KEY, useBadgeStore } from '@/stores/badgeStore';
@@ -53,6 +54,7 @@ const PRIVATE_STORAGE_KEYS = [
   'na-pivo-tally',
   'na-pivo-pub-ratings',
   'na-pivo-pub-favorites',
+  'na-pivo-visited-marks',
   'na-pivo-pub-amenities',
   'na-pivo-visits-seeded',
   DRINKS_HISTORY_SEEDED_KEY,
@@ -150,6 +152,7 @@ export async function clearLocalPrivateAccountData(): Promise<void> {
   // Favourite pubs belong to the outgoing account; wipe them without syncing
   // the wipe as removals and void a pull already under way.
   clearLocalPubFavorites();
+  clearLocalVisitedMarks();
   // Community amenity votes are location-adjacent private data — wipe them under
   // the suppress flag so the reset is not echoed out as server deletes.
   runWithoutPubAmenitiesSync(() => {
@@ -207,6 +210,7 @@ export async function clearLocalPrivateAccountData(): Promise<void> {
     clearTourRunQueue(),
     clearPubRatingsQueue(),
     clearPubFavoritesQueue(),
+    clearVisitedMarksQueue(),
     clearPubAmenitiesQueue(),
   ]);
   const keys = await AsyncStorage.getAllKeys();

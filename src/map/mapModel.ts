@@ -2,6 +2,7 @@ import { decodeGeohash8, geohash8 } from '@/data/geohash';
 import type { FriendPubActivity } from '@/data/friendsClient';
 import type { Pub } from '@/data/pubs';
 import type { WireVisit } from '@/data/visitsClient';
+import type { PubMarks } from '@/stores/pubMarks';
 import type { TallySession } from '@/stores/tallyStore';
 import { isContextPubKey } from '@/drinks/drinkTypes';
 
@@ -12,7 +13,7 @@ export interface VisitedPubSummary {
   lng: number;
   city: string;
   visitCount: number;
-  lastVisitedAt: string;
+  lastVisitedAt: string | null;
 }
 
 export interface VisitedCitySummary {
@@ -22,7 +23,7 @@ export interface VisitedCitySummary {
   lng: number;
   visitCount: number;
   pubCount: number;
-  lastVisitedAt: string;
+  lastVisitedAt: string | null;
 }
 
 export interface LivePubSummary {
@@ -50,9 +51,9 @@ function normalizedCity(city: string | null | undefined): string {
   return (city ?? '').trim().replace(/\s+/g, ' ');
 }
 
-function timestampMax(a: string, b: string): string {
-  const aMs = Date.parse(a);
-  const bMs = Date.parse(b);
+function timestampMax<T extends string | null>(a: T, b: T): T {
+  const aMs = Date.parse(a ?? '');
+  const bMs = Date.parse(b ?? '');
   if (!Number.isFinite(aMs)) return b;
   if (!Number.isFinite(bMs)) return a;
   return bMs > aMs ? b : a;
@@ -203,21 +204,42 @@ export function buildVisitedPubs(
     if (!previous.name && visit.name) previous.name = visit.name;
   }
 
-  return [...grouped.values()].sort(
-    (a, b) => Date.parse(b.lastVisitedAt) - Date.parse(a.lastVisitedAt),
-  );
+  return [...grouped.values()].sort(newestVisitFirst);
+}
+
+function newestVisitFirst(a: { lastVisitedAt: string | null }, b: { lastVisitedAt: string | null }): number {
+  return (Date.parse(b.lastVisitedAt ?? '') || 0) - (Date.parse(a.lastVisitedAt ?? '') || 0);
+}
+
+export function withVisitedMarks(visited: VisitedPubSummary[], marks: PubMarks, pubs: Pub[]): VisitedPubSummary[] {
+  const known = new Set(visited.map((pub) => pub.cacheKey));
+  const added = Object.entries(marks).filter(([key]) => !known.has(key));
+  if (added.length === 0) return visited;
+  const catalog = pubByKey(pubs);
+  return [
+    ...visited,
+    ...added.map(([cacheKey, mark]) => ({
+      cacheKey,
+      name: mark.name || catalog.get(cacheKey)?.name || 'Hospoda',
+      lat: mark.lat,
+      lng: mark.lng,
+      city: normalizedCity(mark.city || catalog.get(cacheKey)?.city),
+      visitCount: 0,
+      lastVisitedAt: null,
+    })),
+  ];
 }
 
 export function buildVisitedCities(visited: VisitedPubSummary[]): VisitedCitySummary[] {
   const cities = new Map<string, VisitedCitySummary & { latSum: number; lngSum: number }>();
   for (const pub of visited) {
-    if (!pub.city) continue;
-    const key = pub.city.toLocaleLowerCase('cs-CZ');
+    const name = pub.city || pub.name;
+    const key = pub.city ? pub.city.toLocaleLowerCase('cs-CZ') : `pub:${pub.cacheKey}`;
     const previous = cities.get(key);
     if (!previous) {
       cities.set(key, {
         key,
-        name: pub.city,
+        name,
         lat: pub.lat,
         lng: pub.lng,
         latSum: pub.lat,
@@ -238,7 +260,7 @@ export function buildVisitedCities(visited: VisitedPubSummary[]): VisitedCitySum
   }
   return [...cities.values()]
     .map(({ latSum: _latSum, lngSum: _lngSum, ...city }) => city)
-    .sort((a, b) => Date.parse(b.lastVisitedAt) - Date.parse(a.lastVisitedAt));
+    .sort(newestVisitFirst);
 }
 
 /** Only explicit, unexpired live broadcasts become friend pins. */

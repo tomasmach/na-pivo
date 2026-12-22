@@ -472,6 +472,11 @@ PUB_FAVORITES_THROTTLE_RATE: str = os.environ.get("PUB_FAVORITES_THROTTLE_RATE",
 # refused (409, which the app's offline queues retry instead of dropping).
 PUB_FAVORITES_PER_ACCOUNT_CAP: int = int(os.environ.get("PUB_FAVORITES_PER_ACCOUNT_CAP", "500"))
 
+PUB_VISITED_MARKS_THROTTLE_RATE: str = os.environ.get("PUB_VISITED_MARKS_THROTTLE_RATE", "120/min")
+PUB_VISITED_MARKS_PER_ACCOUNT_CAP: int = int(
+    os.environ.get("PUB_VISITED_MARKS_PER_ACCOUNT_CAP", "5000")
+)
+
 # Per-IP rate limit for the authenticated pub-visit push endpoint
 # (POST/GET/DELETE /v1/pub-visits). Mirrors the rating rate for the same
 # burst-on-sync reason. Format: DRF throttle rate string.
@@ -789,6 +794,7 @@ REST_FRAMEWORK = {
         "beer_brands": BEER_BRANDS_THROTTLE_RATE,
         "pub_ratings": PUB_RATINGS_THROTTLE_RATE,
         "pub_favorites": PUB_FAVORITES_THROTTLE_RATE,
+        "pub_visited_marks": PUB_VISITED_MARKS_THROTTLE_RATE,
         "beer_watches": "60/min",
         # Piva tab reads: ranking pages, search while typing, reviews and the collection.
         "beers": "120/min",

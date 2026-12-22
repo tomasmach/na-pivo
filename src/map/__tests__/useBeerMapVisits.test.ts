@@ -40,6 +40,7 @@ jest.mock('../mapModel', () => ({
   buildLivePubs: () => [],
   buildVisitedCities: () => [],
   buildVisitedPubs: (visits: { client_id: string }[]) => visits.map((visit) => ({ id: visit.client_id })),
+  withVisitedMarks: (visited: unknown[]) => visited,
 }));
 
 

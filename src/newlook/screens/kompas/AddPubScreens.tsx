@@ -26,7 +26,7 @@ import { clearPubsSnapshot, pubIdForCoords, upsertLocalPub } from '@/data/pubs';
 import { isKnownPub, resolvePubSearchResult, suggestPubsToAdd, type PubSearchResult } from '@/data/pubSearchClient';
 import { t } from '@/i18n';
 import { usePubStore } from '@/stores/pubStore';
-import { dateTimeFormat } from '@/utils/intlFormat';
+import { useVisitedMarksStore } from '@/stores/visitedMarksStore';
 
 import { BackHeader, Glass, GlassButton, Screen } from '../../components/chrome';
 import { Field, Input, PageTitle } from '../../components/forms';
@@ -35,7 +35,7 @@ import { ButtonPair } from '../../components/overlays';
 import { Button, Card, Chip, D, Dot, Kicker, Press, Row, Spinner, T, Tile } from '../../components/ui';
 import { toast } from '../../ui/store';
 import { C, SCREEN_X, s } from '../../theme';
-import { distanceLabel } from './format';
+import { distanceLabel, visitsLine } from './format';
 import { GRAY_MAP, nearRegion } from './NvMap';
 import { useKompasState } from './state';
 import { useRecentPosition } from './usePubPage';
@@ -558,6 +558,7 @@ export function MojeHospodyScreen() {
 
 function CityPubs({ name, pubs }: { name: string; pubs: NonNullable<ReturnType<typeof useKompasState.getState>['cityPubs']>['pubs'] }) {
   const router = useNvRouter();
+  const marks = useVisitedMarksStore((st) => st.marks);
   return (
     <Screen header={<BackHeader />}>
       <D s={44} accessibilityRole="header">
@@ -571,7 +572,7 @@ function CityPubs({ name, pubs }: { name: string; pubs: NonNullable<ReturnType<t
             leading={<Tile icon="beer" />}
             title={p.name}
             titleWeight={700}
-            sub={L().visits(p.visitCount, dateTimeFormat({ day: 'numeric', month: 'numeric' }).format(new Date(p.lastVisitedAt)))}
+            sub={p.lastVisitedAt ? visitsLine(p.visitCount, p.lastVisitedAt) : marks[p.cacheKey] ? L().visited : undefined}
             chevron
             onPress={() => router.push({ pathname: '/nv/hospoda/[id]', params: { id: p.cacheKey, name: p.name, lat: String(p.lat), lng: String(p.lng) } })}
           />

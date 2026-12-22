@@ -51,13 +51,14 @@ export function usePubVisitSummary(pub: Pub | null, pubKey: string): VisitedPubS
 
   return useMemo(() => {
     if (!pub || !privateDataAvailable) return null;
+    const venue = pub.id.startsWith('visit:') ? { ...pub, id: '' } : pub;
     // One cell can hold two pubs: count only records of this one.
     const visits = buildVisitedPubs(
       (diary?.data.visits ?? cachedVisits).filter((visit) =>
-        isSamePubRecord({ name: visit.name, externalId: visit.external_id }, pub),
+        isSamePubRecord({ name: visit.name, externalId: visit.external_id }, venue),
       ),
       allSessionsNewestFirst(current, history).filter((session) =>
-        isSamePubRecord({ name: session.pubName, externalId: session.pubExternalId }, pub),
+        isSamePubRecord({ name: session.pubName, externalId: session.pubExternalId }, venue),
       ),
       [pub],
     );

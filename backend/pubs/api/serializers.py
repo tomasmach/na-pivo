@@ -2816,6 +2816,13 @@ class PubFavoriteRequestSerializer(PubInputSerializer):
     updated_at = serializers.DateTimeField()
 
 
+class PubVisitedMarkRequestSerializer(PubFavoriteRequestSerializer):
+    """Request body for PUT /v1/pub-visited-marks: a favourite with its own flag and a city."""
+
+    favorite = None
+    visited = serializers.BooleanField(required=False, default=True)
+
+
 class PubVisitDeleteRequestSerializer(serializers.Serializer):
     updated_at = serializers.DateTimeField(required=False)
 

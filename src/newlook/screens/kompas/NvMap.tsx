@@ -38,7 +38,7 @@ export const GRAY_MAP: MapStyleElement[] = [
 
 type Point = { lat: number; lng: number };
 /** `key` is the pub's cell; `id` tells apart pubs that share one cell. */
-export type MapPin = Point & { key: string; id: string; label: string | null; beers: number; restaurant?: boolean };
+export type MapPin = Point & { key: string; id: string; label: string | null; beers: number; restaurant?: boolean; visited?: boolean };
 export type MapFriend = Point & { key: string; initial: string };
 export type MapCity = Point & { key: string; name: string; count: number };
 /** `centerOnFix` puts the map on the next position fix, unless the person moves the map first. */
@@ -439,10 +439,10 @@ const PinMarker = memo(function PinMarker({
   const count = drawn.members.length;
   const alone = count === 1;
   const beers = alone ? lead.beers : quiet ? 0 : drawn.members.reduce((sum, member) => sum + member.beers, 0);
-  const { label, restaurant } = lead;
+  const { label, restaurant, visited } = lead;
   const content = useMemo(
-    () => <WithBeers beers={beers}>{alone ? <PubPin label={label} target={target} restaurant={restaurant} /> : <ClusterPin count={count} />}</WithBeers>,
-    [alone, beers, count, label, restaurant, target],
+    () => <WithBeers beers={beers}>{alone ? <PubPin label={label} target={target} restaurant={restaurant} visited={visited} /> : <ClusterPin count={count} />}</WithBeers>,
+    [alone, beers, count, label, restaurant, target, visited],
   );
   return (
     <FlyingMarker
@@ -451,7 +451,7 @@ const PinMarker = memo(function PinMarker({
       seen={seen}
       still={still}
       opacity={opacity}
-      snapshot={alone ? `${target}-${label ?? ''}-${beers}-${restaurant === true}` : `${count}-${beers}`}
+      snapshot={alone ? `${target}-${label ?? ''}-${beers}-${restaurant === true}-${visited === true}` : `${count}-${beers}`}
       anchor={{ x: 0.5, y: 0.5 }}
       onPress={() => {
         if (pin.leaving) return;
@@ -487,9 +487,9 @@ const CityMarkers = memo(function CityMarkers({ cities, selected, onPress }: { c
   ));
 });
 
-export function PubPin({ label, target, restaurant }: { label: string | null; target: boolean; restaurant?: boolean }) {
-  const showIcon = !label || target || restaurant;
-  const icon = restaurant ? 'utensils' : 'beer';
+export function PubPin({ label, target, restaurant, visited }: { label: string | null; target: boolean; restaurant?: boolean; visited?: boolean }) {
+  const showIcon = !label || target || restaurant || visited;
+  const icon = visited ? 'check' : restaurant ? 'utensils' : 'beer';
   if (target && !label) {
     return (
       <View style={[{ width: 38, height: 38, borderRadius: 19, backgroundColor: C.yellow, borderWidth: 2, borderColor: C.black }, s.center]}>

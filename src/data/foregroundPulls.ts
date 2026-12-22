@@ -13,6 +13,7 @@
 export type ForegroundPull =
   | 'ratings'
   | 'favorites'
+  | 'visitedMarks'
   | 'amenities'
   | 'diary'
   | 'addedPubs'
