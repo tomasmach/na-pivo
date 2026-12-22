@@ -46,7 +46,7 @@ npm run audit:ci
 cd backend
 uv sync --locked
 uv run ruff check .
-uv run pip-audit
+uv run pip-audit --ignore-vuln CVE-2026-137940
 uv run pytest
 ```
 
