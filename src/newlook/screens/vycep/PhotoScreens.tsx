@@ -22,6 +22,7 @@ import { Sheet } from '../../components/overlays';
 import { Button, D, IconButton, Press, Row, T, Tile } from '../../components/ui';
 import { C, SCREEN_X, font, s } from '../../theme';
 import { dialog, toast } from '../../ui/store';
+import { useScreenShown } from '../../useScreenShown';
 import { daysUntil } from './nightData';
 import { useNvParams, useNvRouter } from '../../duo/details';
 import { usePaneWidth } from '../../duo/pane';
@@ -376,6 +377,7 @@ export function DoDenickuSheet() {
   const [caption, setCaption] = useState('');
   const saving = useRef(false);
   const picking = useRef(false);
+  const shown = useScreenShown();
 
   const forContest = contest === '1' || shareDefault === 'public';
   const visibility: BeerPhotoVisibility = shareDefault === 'public' ? 'public' : 'friends';
@@ -409,10 +411,8 @@ export function DoDenickuSheet() {
   );
 
   useEffect(() => {
-    void shoot(true);
-    // The camera opens once, right when the sheet does.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (shown) void shoot(true);
+  }, [shoot, shown]);
 
   const save = async () => {
     if (!uri || saving.current) return;
