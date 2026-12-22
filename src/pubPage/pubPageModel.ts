@@ -103,11 +103,14 @@ export function pubWallClock(now: Date): Date {
   }
 }
 
-/** A pub added in the app has an id made of its coordinates; it changes when the pin moves. */
-const COORDINATE_ID = /^mapy:-?\d+(\.\d+)?,-?\d+(\.\d+)?$/;
+/**
+ * A pub added in the app has an id made of its coordinates, which changes when the pin moves;
+ * a visited pub missing from the catalogue stands in with a `visit:` id of its cell.
+ */
+const PLACEHOLDER_ID = /^(mapy:-?\d+(\.\d+)?,-?\d+(\.\d+)?|visit:.*)$/;
 
 function isStableId(id: string | null | undefined): boolean {
-  return Boolean(id) && !COORDINATE_ID.test(id as string);
+  return Boolean(id) && !PLACEHOLDER_ID.test(id as string);
 }
 
 /** Whether a visit or evening record belongs to this pub, not a neighbour in the same cell. */

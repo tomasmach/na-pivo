@@ -40,6 +40,7 @@ SECTIONS = [
         ("pubvisit", "Návštěvy", "pin_drop"),
         ("pubrating", "Hodnocení hospod", "thumb_up"),
         ("pubfavorite", "Oblíbené hospody", "favorite"),
+        ("pubvisitedmark", "Odškrtnuté hospody", "check_circle"),
         ("pubcontributionlog", "Příspěvky k hospodám", "volunteer_activism"),
         ("useraddedpub", "Přidané hospody", "add_location"),
         ("pubhours", "Otevírací doby", "schedule"),

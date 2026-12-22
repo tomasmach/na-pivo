@@ -234,7 +234,6 @@ export function PubScreen() {
   const position = useRecentPosition();
   const currency = useSettingsStore((st) => st.priceCurrency);
   const favoriteKey = usePubFavoritesStore((st) => (pub ? findFavoriteKey(st.favorites, geohash8(pub.lat, pub.lng), pub) : undefined));
-  const ticked = useVisitedMarksStore((st) => Boolean(pub && findPubMarkKey(st.marks, geohash8(pub.lat, pub.lng), pub)));
   const reachKey = pub ? geohash8(pub.lat, pub.lng) : null;
   useEffect(() => {
     if (reachKey) trackPubReach('detail_view', reachKey);
@@ -253,7 +252,6 @@ export function PubScreen() {
 
   const fav = Boolean(favoriteKey);
   const { visit } = details;
-  const visitedTitle = visit?.lastVisitedAt ? visitsLine(visit.visitCount, visit.lastVisitedAt) : ticked ? L().visited : null;
   const distance = position ? haversineMeters(position, pub) : null;
   const hours = details.hours;
   // Building the params parks the pub in the hand-off store, which must not happen while rendering.
@@ -332,7 +330,7 @@ export function PubScreen() {
                 </T>
               ) : null}
             </View>
-            <VisitedMark pub={pub} evenings={details.visit?.visitCount ?? 0} />
+            <VisitedMark pub={pub} evenings={visit?.visitCount ?? 0} />
           </View>
         </View>
         <Press onPress={() => showOnKompas(router, pub, 'map')} style={{ height: 112, borderRadius: 20, overflow: 'hidden', backgroundColor: C.card }}>
@@ -443,10 +441,10 @@ export function PubScreen() {
           <Line
             title={L().rating(ratingValue, numberFormat().format(pub.ratingCount ?? 0))}
             sub="Firmy.cz"
-            last={!visitedTitle}
+            last={!visit}
           />
         ) : null}
-        {visitedTitle ? <VisitLine pubKey={details.visit?.cacheKey ?? geohash8(pub.lat, pub.lng)} name={pub.name} title={visitedTitle} /> : null}
+        {visit?.lastVisitedAt ? <VisitLine pubKey={visit.cacheKey} name={pub.name} title={visitsLine(visit.visitCount, visit.lastVisitedAt)} /> : null}
       </Section>
     </Screen>
   );

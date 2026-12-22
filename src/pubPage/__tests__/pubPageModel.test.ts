@@ -83,6 +83,7 @@ describe('isSamePubRecord', () => {
     // A pub added in the app gets a new coordinate id when its pin moves.
     const own = { id: 'mapy:50.08701,14.42001', name: 'U Zlatého tygra' };
     expect(isSamePubRecord({ externalId: 'mapy:50.08700,14.42000', name: 'U Zlatého tygra' }, own)).toBe(true);
+    expect(isSamePubRecord({ externalId: 'mapy:1', name: 'U Zlatého tygra' }, { ...own, id: 'visit:u2fkbnjj' })).toBe(true);
   });
 });
 
