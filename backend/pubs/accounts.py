@@ -2822,7 +2822,7 @@ def apple_token_is_from_previous_team(identity: AuthIdentity) -> bool:
 
 
 def _revoke_apple_identity_token(identity: AuthIdentity) -> None:
-    """Revoke the stored token. Raises OAuthError only when a retry can still succeed.
+    """Revoke the stored token. Raises OAuthError only for a token of the current team.
 
     Apple does not promise that a token issued to the previous team can be revoked with
     the new team's key, so that failure must never hold up a deletion or an unlink.

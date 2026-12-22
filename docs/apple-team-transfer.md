@@ -8,7 +8,7 @@ Podklady Applu: [TN3159](https://developer.apple.com/documentation/technotes/tn3
 
 - **iOS a web.** Web používá Services ID navázané na stejnou appku. Člověk má na webu i v appce stejné ID, převádí se tedy jednou a stačí jedno spuštění.
 - **Android ne**, přihlášení přes Apple tam není.
-- Kdo je přihlášený, zůstane přihlášený. Převod rozhoduje až při dalším přihlášení přes Apple.
+- **Přihlášení v appce vydrží jen do první aktualizace od nového týmu.** Ta na iOS ztratí [přístup k uloženému přihlášení](https://developer.apple.com/library/archive/technotes/tn2311/_index.html) a každý se musí přihlásit znovu. Do té doby musí být účty převedené.
 
 ## Co mít připravené předem
 
@@ -55,6 +55,8 @@ python manage.py exchange_apple_transfer_ids
 
 7. Pouštěj ho znovu, dokud `Waiting for exchange` klesá, a přihlas se přes Apple starým testovacím účtem v appce i na webu.
 
+8. Teprve potom vydej první aktualizaci appky pod novým týmem. V poznámkách k verzi napiš, že se lidé musí jednou znovu přihlásit.
+
 Kdo se přihlásí dřív, než na něj příkaz dojde, dostane se do svého účtu a převede se tím sám.
 
 ## Co znamenají zbylé účty
@@ -62,6 +64,8 @@ Kdo se přihlásí dřív, než na něj příkaz dojde, dostane se do svého ú�
 - `Without a transfer identifier for this team`: chybí převodní ID. Do 60 dnů ho může zkusit doplnit předávající tým příkazem z první části, spuštěným se svými klíči.
 - `subject_already_used`: člověk už má pod novým ID jiný účet. Příkaz nic nepřepíše, oba účty je potřeba posoudit ručně.
 - Dokud nějaký účet bez převodního ID zbývá, přihlášení člověka, kterého Apple označí za převedeného a my ho nenajdeme, skončí hláškou `apple_transfer_pending`. Může jít právě o majitele zbylého účtu. Kdo má na účtu i heslo nebo Google, přihlásí se jimi.
+- Po 60 dnech už Apple převedené lidi neoznačuje a majitel zbylého účtu by přes Apple dostal nový prázdný. Dokud je v appce přihlášený, může si v nastavení účtu přidat heslo nebo Google.
+- Kdo si k heslu zadal skrytou adresu od Applu, má u hesla pořád tu starou. Obnova hesla mu na ni po převodu nemusí dojít, přihlášení přes Apple funguje.
 
 ## Mazání účtů po převodu
 
