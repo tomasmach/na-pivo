@@ -17,6 +17,7 @@ import { Icon } from '../../components/Icon';
 import { Sheet } from '../../components/overlays';
 import { Button, Chip, ChipWrap, Press, T } from '../../components/ui';
 import { dialog, toast } from '../../ui/store';
+import { photoPermissionDialog } from '../../ui/photoPermission';
 import { C, s } from '../../theme';
 
 const VISIBILITIES: BeerCheckInVisibility[] = ['private', 'friends', 'public'];
@@ -45,6 +46,7 @@ export function PubVerdictSheet() {
       void pickAndPrepareBeerPhoto(source).then((result) => {
         if (result.status === 'picked') setPhotoUri(result.uri);
         else if (result.status === 'error') toast({ kind: 'error', title: br.photoFailed });
+        else if (result.status === 'denied' || result.status === 'denied-permanent') photoPermissionDialog(result.status);
       });
     dialog({
       title: br.photo,

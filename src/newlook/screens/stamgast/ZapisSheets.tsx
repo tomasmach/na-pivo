@@ -26,6 +26,7 @@ import { Button, Chip, D, IconButton, Kicker, Press, Row, Segmented, Spinner, T,
 import { useNvRouter } from '../../duo/details';
 import { C, SCREEN_X, font, s } from '../../theme';
 import { toast } from '../../ui/store';
+import { useScreenShown } from '../../useScreenShown';
 import { distanceLabel } from '../kompas/format';
 import { useKompasState } from '../kompas/state';
 import { myRating } from '../piva/model';
@@ -674,6 +675,7 @@ export function VyfotScreen() {
   const [checked, setChecked] = useState<boolean[]>([]);
   const [serving, setServing] = useState<'lahvac' | 'plech'>('lahvac');
   const [attempt, setAttempt] = useState(0);
+  const shown = useScreenShown();
   const currency = useSettingsStore((st) => st.priceCurrency);
 
   useEffect(() => {
@@ -683,6 +685,7 @@ export function VyfotScreen() {
       nvBack(router);
       return undefined;
     }
+    if (!shown) return undefined;
     void (async () => {
       setPhase({ step: 'shooting' });
       const picked = await pickAndPrepareMenuPhoto(fill && source === 'library' ? 'library' : 'camera');
@@ -734,7 +737,7 @@ export function VyfotScreen() {
     };
     // Each attempt takes one photo; the menu is read when the scan answers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt]);
+  }, [attempt, shown]);
 
   const retake = () => setAttempt((n) => n + 1);
   const fromLibrary = fill && source === 'library';
