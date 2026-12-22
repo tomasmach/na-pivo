@@ -106,8 +106,12 @@ def person(name: str, **fields) -> AuthIdentity:
     return AuthIdentity.objects.create(
         account=account,
         provider="apple",
-        subject=f"old-{name}",
-        **{"email": f"{name}@privaterelay.appleid.com", "apple_refresh_token": f"stale-{name}", **fields},
+        **{
+            "subject": f"old-{name}",
+            "email": f"{name}@privaterelay.appleid.com",
+            "apple_refresh_token": f"stale-{name}",
+            **fields,
+        },
     )
 
 
