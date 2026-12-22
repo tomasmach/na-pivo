@@ -20,8 +20,17 @@ jest.mock('react-native-reanimated', () => {
 
 const mockParams: { current: Record<string, string> } = { current: {} };
 const mockRouter = { push: jest.fn(), back: jest.fn(), dismissTo: jest.fn(), canGoBack: () => true };
+type TransitionListener = (event: { data: { closing: boolean } }) => void;
+const mockListeners = new Set<TransitionListener>();
+const mockNavigation = {
+  addListener: (_type: string, listener: TransitionListener) => {
+    mockListeners.add(listener);
+    return () => mockListeners.delete(listener);
+  },
+};
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
+  useNavigation: () => mockNavigation,
   useLocalSearchParams: () => mockParams.current,
 }));
 jest.mock('@/newlook/navigation', () => ({ nvBack: jest.fn() }));
@@ -77,6 +86,8 @@ async function renderVyfot(): Promise<any> {
   await act(async () => {
     renderer = TestRenderer.create(React.createElement(VyfotScreen));
   });
+  expect(pickAndPrepareMenuPhoto).not.toHaveBeenCalled();
+  await act(async () => mockListeners.forEach((listener) => listener({ data: { closing: false } })));
   return renderer;
 }
 
