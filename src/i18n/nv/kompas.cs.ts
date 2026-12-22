@@ -30,7 +30,11 @@ export const kompasCs = {
   layers: 'Vrstvy mapy',
   myLocation: 'Moje poloha',
   cityStats: (visits: number, pubCount: number) =>
-    `${czechPlural(visits, { one: `${visits} večer`, few: `${visits} večery`, many: `${visits} večerů` })} · ${pubs(pubCount)}`,
+    visits
+      ? `${czechPlural(visits, { one: `${visits} večer`, few: `${visits} večery`, many: `${visits} večerů` })} · ${pubs(pubCount)}`
+      : pubs(pubCount),
+  noTraces: 'Zatím tu nemáš žádnou hospodu. Odškrtni si, kde už to znáš.',
+  noTracesAction: 'Najít hospodu',
   showMyPubs: 'Ukázat moje hospody',
   openUntilShort: (time: string) => `do ${time}`,
   openShort: 'otevřeno',
@@ -147,9 +151,14 @@ export const kompasCs = {
   favoriteRemove: 'Odebrat ze srdcovek',
   favoriteAdded: 'Mám ji ve srdcovkách.',
   favoriteRemoved: 'Ze srdcovek pryč.',
+  visitedAdded: 'Odškrtnuto.',
+  visitedAddedSub: 'Najdeš ji na mapě v Mých stopách.',
+  visitedRemoved: 'Odškrtnutí je pryč.',
+  visited: 'Navštíveno',
+  visitedTimes: (count: number) => `Navštíveno ${count}×`,
   share: 'Sdílet',
   more: 'Další',
-  distanceArea: (distance: string, area: string) => `· ${[distance, area].filter(Boolean).join(' · ')}`,
+  distanceArea: (distance: string, area: string) => [distance, area].filter(Boolean).join(' · '),
   showOnMap: 'Ukázat na mapě',
   mapped: (percent: number) => `Zmapováno na ${percent} %`,
   mappedSub: 'Doplň zahrádku, šipky nebo otevíračku. Uvidí to všichni.',

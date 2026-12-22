@@ -21,6 +21,7 @@ import {
 import { clearPubsSnapshot, pubIdForCoords, removeLocalPub, upsertLocalPub } from './pubs';
 import { createQueueLock } from './createQueue';
 import { usePubFavoritesStore } from '@/stores/pubFavoritesStore';
+import { useVisitedMarksStore } from '@/stores/visitedMarksStore';
 
 const STORAGE_KEY = 'na-pivo-added-pubs-queue';
 const MAX_SYNCED_SUBMISSIONS = 30;
@@ -186,17 +187,19 @@ function submissionFromResponse(
   };
 }
 
-/** Swap the map copy of an own pub. A moved pin gives it a new id; its heart follows. */
+/** Swap the map copy of an own pub. A moved pin gives it a new id; its heart and visited tick follow. */
 function replaceLocalPub(previousId: string, nextPub: ReturnType<typeof pubFromSubmission>): void {
   if (nextPub.id !== previousId) {
     removeLocalPub(previousId);
-    usePubFavoritesStore.getState().movePubFavorite(previousId, {
+    const moved = {
       name: nextPub.name,
       lat: nextPub.lat,
       lng: nextPub.lng,
       city: nextPub.city,
       externalId: nextPub.id,
-    });
+    };
+    usePubFavoritesStore.getState().movePubFavorite(previousId, moved);
+    useVisitedMarksStore.getState().moveMark(previousId, moved);
   }
   upsertLocalPub(nextPub);
 }

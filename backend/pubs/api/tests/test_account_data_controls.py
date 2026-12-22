@@ -2053,6 +2053,8 @@ def test_account_export_maps_every_account_reverse_accessor_explicitly():
         "pub_ratings": "ratings[*]",
         "pub_favorites": "favorites[*]",
         "pub_favorite_tombstones": "removed_favorites[*].cache_key",
+        "pub_visited_marks": "visited_marks[*]",
+        "pub_visited_mark_tombstones": "removed_visited_marks[*].cache_key",
         "pub_rating_tombstones": "removed_ratings[*].cache_key",
         "contribution_logs": "community_contributions[*].payload",
         "pub_reports": "pub_reports[*].reason",

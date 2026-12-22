@@ -246,6 +246,8 @@ from pubs.models import (
     PubReport,
     PubSearchCache,
     PubVisit,
+    PubVisitedMark,
+    PubVisitedMarkTombstone,
     PubVisitReaction,
     PushDevice,
     ReleaseNote,
@@ -344,6 +346,7 @@ from .serializers import (
     PubReportSerializer,
     PubsNearQuerySerializer,
     PubVisitDeleteRequestSerializer,
+    PubVisitedMarkRequestSerializer,
     PubVisitRequestSerializer,
     PushDeviceDeleteSerializer,
     PushDeviceRequestSerializer,
@@ -4297,84 +4300,106 @@ def _favorite_item(favorite: PubFavorite) -> dict:
     }
 
 
-class PubFavoriteView(APIView):
+class _PubMarkView(APIView):
     """
-    PUT    /v1/pub-favorites             → save (or remove) one private favourite
-    GET    /v1/pub-favorites             → list all favourites of the account
-    DELETE /v1/pub-favorites/<cache_key> → idempotent delete by geohash-8 key
+    Shared sync of a private per-pub mark: the favourite heart and the visited tick.
 
     Same sync semantics as PubRatingView, except ``cache_key`` is the plain
     geohash-8 of the submitted lat/lng: no alias resolution, so the key always
     matches the one the app stores. Conflict resolution is LAST-WRITE-WINS on
     the client's ``updated_at``: a PUT older than the stored one is ignored
-    (``applied: false``). ``favorite: false`` removes the row under the same LWW
-    guard and records a PubFavoriteTombstone, like an empty rating does. GET
-    lists those removals in ``removed``.
+    (``applied: false``). The flag set to false removes the row under the same
+    LWW guard and records a tombstone, like an empty rating does. GET lists
+    those removals in ``removed``.
 
-    Saving a NEW favourite beyond PUB_FAVORITES_PER_ACCOUNT_CAP returns 409
-    ``favorites_limit``. The app's offline queues drop 400/422 forever but keep
-    and retry 409, so an over-cap save is never silently lost: it goes through
-    once the user frees a slot. Updates and removals are never capped.
+    Saving a NEW mark beyond the account cap returns 409. The app's offline
+    queues drop 400/422 forever but keep and retry 409, so an over-cap save is
+    never silently lost: it goes through once the user frees a slot. Updates
+    and removals are never capped.
     """
 
     authentication_classes = [AccountTokenAuthentication, WebSessionAuthentication]
     permission_classes = [IsAuthenticated]
     throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "pub_favorites"
+
+    model: type[PubFavorite] | type[PubVisitedMark]
+    tombstone_model: type[PubFavoriteTombstone] | type[PubVisitedMarkTombstone]
+    request_serializer: type[PubInputSerializer]
+    flag: str
+    list_key: str
+    log_name: str
+
+    def _cap(self) -> int:
+        raise NotImplementedError
+
+    def _limit_detail(self, cap: int) -> str:
+        raise NotImplementedError
+
+    def _item(self, mark) -> dict:
+        return _favorite_item(mark)
+
+    def _fields(self, data: dict) -> dict:
+        return {
+            "name": data.get("name") or "",
+            "lat": data["lat"],
+            "lng": data["lng"],
+            "external_id": data.get("external_id") or "",
+        }
 
     def get(self, request: Request) -> Response:
         try:
-            favorites, page = _optional_snapshot_page(
+            marks, page = _optional_snapshot_page(
                 request,
-                PubFavorite.objects.filter(account=request.user),
+                self.model.objects.filter(account=request.user),
             )
-            items = [_favorite_item(favorite) for favorite in favorites]
+            items = [self._item(mark) for mark in marks]
             removed = [
                 _removal_item(tombstone)
-                for tombstone in PubFavoriteTombstone.objects.filter(account=request.user)
+                for tombstone in self.tombstone_model.objects.filter(account=request.user)
             ]
         except ValueError:
             return Response({"detail": "Invalid pagination."}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as exc:  # noqa: BLE001
             logger.error(
-                "pub-favorites: unexpected error listing favorites (%s)",
+                "%s: unexpected error listing marks (%s)",
+                self.log_name,
                 type(exc).__name__,
             )
             return _internal_error()
         return Response(
-            {"favorites": items, "removed": removed, **page}, status=status.HTTP_200_OK
+            {self.list_key: items, "removed": removed, **page}, status=status.HTTP_200_OK
         )
 
     def put(self, request: Request) -> Response:
-        serializer = PubFavoriteRequestSerializer(data=request.data)
+        serializer = self.request_serializer(data=request.data)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         data = serializer.validated_data
         # Keyed by the submitted cell, never by a merged canonical pub: the app
         # stores geohash8(lat, lng) and removes by it, so an alias rewrite would
-        # leave a heart it can never take back. Favourites feed no aggregate.
+        # leave a mark it can never take back. Marks feed no aggregate.
         cache_key = geohash8(data["lat"], data["lng"])
         updated_at = bounded_client_time(data["updated_at"])
-        cap = settings.PUB_FAVORITES_PER_ACCOUNT_CAP
+        cap = self._cap()
 
         try:
             with transaction.atomic():
                 # With no row yet there is nothing to lock, so a parallel save and
-                # removal could insert both a favourite and a tombstone. Serializing
-                # the account's favourite writes keeps exactly one of them.
+                # removal could insert both a mark and a tombstone. Serializing
+                # the account's mark writes keeps exactly one of them.
                 Account.objects.select_for_update().filter(pk=request.user.pk).first()
                 existing = (
-                    PubFavorite.objects.select_for_update()
+                    self.model.objects.select_for_update()
                     .filter(account=request.user, cache_key=cache_key)
                     .first()
                 )
                 if existing is not None and existing.client_updated_at > updated_at:
-                    body = _favorite_item(existing)
+                    body = self._item(existing)
                     body["applied"] = False
                     return Response(body, status=status.HTTP_200_OK)
                 tombstone = (
-                    PubFavoriteTombstone.objects.select_for_update()
+                    self.tombstone_model.objects.select_for_update()
                     .filter(account=request.user, cache_key=cache_key)
                     .first()
                 )
@@ -4384,10 +4409,10 @@ class PubFavoriteView(APIView):
                         status=status.HTTP_200_OK,
                     )
 
-                if not data["favorite"]:
+                if not data[self.flag]:
                     if existing is not None:
                         existing.delete()
-                    PubFavoriteTombstone.objects.update_or_create(
+                    self.tombstone_model.objects.update_or_create(
                         account=request.user,
                         cache_key=cache_key,
                         defaults={"client_updated_at": updated_at},
@@ -4399,15 +4424,12 @@ class PubFavoriteView(APIView):
 
                 if (
                     existing is None
-                    and PubFavorite.objects.filter(account=request.user).count() >= cap
+                    and self.model.objects.filter(account=request.user).count() >= cap
                 ):
                     return Response(
                         {
-                            "detail": gettext(
-                                "Srdcovek můžeš mít nejvýš %(limit)s. Nějakou odeber a zkus to znovu."
-                            )
-                            % {"limit": cap},
-                            "code": "favorites_limit",
+                            "detail": self._limit_detail(cap),
+                            "code": f"{self.list_key}_limit",
                             "limit": cap,
                         },
                         status=status.HTTP_409_CONFLICT,
@@ -4415,45 +4437,40 @@ class PubFavoriteView(APIView):
 
                 if tombstone is not None:
                     tombstone.delete()
-                fields = {
-                    "name": data.get("name") or "",
-                    "lat": data["lat"],
-                    "lng": data["lng"],
-                    "external_id": data.get("external_id") or "",
-                    "client_updated_at": updated_at,
-                }
-                favorite = existing
-                if favorite is None:
+                fields = {**self._fields(data), "client_updated_at": updated_at}
+                mark = existing
+                if mark is None:
                     try:
                         with transaction.atomic():
-                            favorite = PubFavorite.objects.create(
+                            mark = self.model.objects.create(
                                 account=request.user, cache_key=cache_key, **fields
                             )
                     except IntegrityError:
                         # Another device saved the same pub first; no row was
                         # there to lock, so compare against its write now.
-                        favorite = PubFavorite.objects.select_for_update().get(
+                        mark = self.model.objects.select_for_update().get(
                             account=request.user, cache_key=cache_key
                         )
-                        if favorite.client_updated_at > updated_at:
-                            body = _favorite_item(favorite)
+                        if mark.client_updated_at > updated_at:
+                            body = self._item(mark)
                             body["applied"] = False
                             return Response(body, status=status.HTTP_200_OK)
                         for name, value in fields.items():
-                            setattr(favorite, name, value)
-                        favorite.save()
+                            setattr(mark, name, value)
+                        mark.save()
                 else:
                     for name, value in fields.items():
-                        setattr(favorite, name, value)
-                    favorite.save()
+                        setattr(mark, name, value)
+                    mark.save()
         except Exception as exc:  # noqa: BLE001
             logger.error(
-                "pub-favorites: unexpected error saving favorite (%s)",
+                "%s: unexpected error saving mark (%s)",
+                self.log_name,
                 type(exc).__name__,
             )
             return _internal_error()
 
-        body = _favorite_item(favorite)
+        body = self._item(mark)
         body["applied"] = True
         return Response(body, status=status.HTTP_200_OK)
 
@@ -4464,24 +4481,81 @@ class PubFavoriteView(APIView):
         try:
             with transaction.atomic():
                 Account.objects.select_for_update().filter(pk=request.user.pk).first()
-                favorite = (
-                    PubFavorite.objects.select_for_update()
+                mark = (
+                    self.model.objects.select_for_update()
                     .filter(account=request.user, cache_key=cache_key)
                     .first()
                 )
-                if favorite is not None:
-                    favorite.delete()
-                    PubFavoriteTombstone.objects.update_or_create(
+                if mark is not None:
+                    mark.delete()
+                    self.tombstone_model.objects.update_or_create(
                         account=request.user,
                         cache_key=cache_key,
-                        defaults={"client_updated_at": favorite.client_updated_at},
+                        defaults={"client_updated_at": mark.client_updated_at},
                     )
         except Exception as exc:  # noqa: BLE001
             logger.error(
-                "pub-favorites: unexpected error deleting favorite (%s)", type(exc).__name__
+                "%s: unexpected error deleting mark (%s)", self.log_name, type(exc).__name__
             )
             return _internal_error()
-        return Response({"deleted": favorite is not None}, status=status.HTTP_200_OK)
+        return Response({"deleted": mark is not None}, status=status.HTTP_200_OK)
+
+
+class PubFavoriteView(_PubMarkView):
+    """
+    PUT    /v1/pub-favorites             → save (or remove) one private favourite
+    GET    /v1/pub-favorites             → list all favourites of the account
+    DELETE /v1/pub-favorites/<cache_key> → idempotent delete by geohash-8 key
+    """
+
+    throttle_scope = "pub_favorites"
+    model = PubFavorite
+    tombstone_model = PubFavoriteTombstone
+    request_serializer = PubFavoriteRequestSerializer
+    flag = "favorite"
+    list_key = "favorites"
+    log_name = "pub-favorites"
+
+    def _cap(self) -> int:
+        return settings.PUB_FAVORITES_PER_ACCOUNT_CAP
+
+    def _limit_detail(self, cap: int) -> str:
+        return gettext(
+            "Srdcovek můžeš mít nejvýš %(limit)s. Nějakou odeber a zkus to znovu."
+        ) % {"limit": cap}
+
+
+def _visited_mark_item(mark: PubVisitedMark) -> dict:
+    return {**_favorite_item(mark), "city": mark.city}
+
+
+class PubVisitedMarkView(_PubMarkView):
+    """
+    PUT /v1/pub-visited-marks → tick a pub off as visited (or take the tick back)
+    GET /v1/pub-visited-marks → list all ticks of the account
+    """
+
+    throttle_scope = "pub_visited_marks"
+    model = PubVisitedMark
+    tombstone_model = PubVisitedMarkTombstone
+    request_serializer = PubVisitedMarkRequestSerializer
+    flag = "visited"
+    list_key = "visited"
+    log_name = "pub-visited-marks"
+
+    def _cap(self) -> int:
+        return settings.PUB_VISITED_MARKS_PER_ACCOUNT_CAP
+
+    def _limit_detail(self, cap: int) -> str:
+        return gettext(
+            "Odškrtnutých hospod můžeš mít nejvýš %(limit)s. Nějakou odeber a zkus to znovu."
+        ) % {"limit": cap}
+
+    def _item(self, mark) -> dict:
+        return _visited_mark_item(mark)
+
+    def _fields(self, data: dict) -> dict:
+        return {**super()._fields(data), "city": data.get("city") or ""}
 
 
 def _visit_item(visit: PubVisit) -> dict:
@@ -12298,6 +12372,9 @@ def _load_export_account(account: Account) -> Account:
             has_pub_favorite_tombstones=Exists(
                 PubFavoriteTombstone.objects.filter(account=OuterRef("pk"))
             ),
+            has_pub_visited_mark_tombstones=Exists(
+                PubVisitedMarkTombstone.objects.filter(account=OuterRef("pk"))
+            ),
             has_amenity_xp_ledger=Exists(AmenityXpLedger.objects.filter(account=OuterRef("pk"))),
             has_mapped_pubs=Exists(AccountMappedPub.objects.filter(account=OuterRef("pk"))),
             has_pub_completions=Exists(AccountPubCompletion.objects.filter(account=OuterRef("pk"))),
@@ -12369,6 +12446,7 @@ def _load_export_account(account: Account) -> Account:
             ),
             "pub_ratings",
             "pub_favorites",
+            "pub_visited_marks",
             "contribution_logs",
             "pub_reports",
             "feedback_reports",
@@ -12496,6 +12574,7 @@ def _load_export_account(account: Account) -> Account:
         ),
         ("pub_rating_tombstones", "has_pub_rating_tombstones", None),
         ("pub_favorite_tombstones", "has_pub_favorite_tombstones", None),
+        ("pub_visited_mark_tombstones", "has_pub_visited_mark_tombstones", None),
         ("amenity_xp_ledger", "has_amenity_xp_ledger", None),
         ("mapped_pubs", "has_mapped_pubs", None),
         ("pub_completions", "has_pub_completions", None),
@@ -13287,6 +13366,10 @@ def _export_account_data(account: Account) -> dict:
         "favorites": [_favorite_item(favorite) for favorite in account.pub_favorites.all()],
         "removed_favorites": [
             _removal_item(tombstone) for tombstone in account.pub_favorite_tombstones.all()
+        ],
+        "visited_marks": [_visited_mark_item(mark) for mark in account.pub_visited_marks.all()],
+        "removed_visited_marks": [
+            _removal_item(tombstone) for tombstone in account.pub_visited_mark_tombstones.all()
         ],
         "community_contributions": [
             {

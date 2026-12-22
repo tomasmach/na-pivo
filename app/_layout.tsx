@@ -23,6 +23,7 @@ import { flushUpdateDrinksQueue } from '@/data/updateDrinksQueue';
 import { restorePubRatings } from '@/data/pubRatingsSync';
 import { installPubFavoritesSync, restorePubFavorites } from '@/data/pubFavoritesSync';
 import { flushPubFavoritesQueue } from '@/data/pubFavoritesQueue';
+import { flushVisitedMarksQueue, installVisitedMarksSync, restoreVisitedMarks } from '@/data/visitedMarksSync';
 import { installPubAmenitiesSync, restorePubAmenities } from '@/data/pubAmenitiesSync';
 import { flushPubRatingsQueue } from '@/data/pubRatingsQueue';
 import { flushPubAmenitiesQueue } from '@/data/pubAmenitiesQueue';
@@ -389,6 +390,8 @@ export default function RootLayout() {
     return unsubscribeFavorites;
   }, []);
 
+  useEffect(() => installVisitedMarksSync(), []);
+
   useEffect(() => {
     // Install the "Zmapuj hospodu" amenity-vote push subscriber once for the
     // process lifetime, mirroring the ratings subscriber: it diffs every store
@@ -414,6 +417,7 @@ export default function RootLayout() {
       // ratings, then flush. Visits: one-time seed of existing history, then flush.
       void trackPull('ratings', () => restorePubRatings());
       void trackPull('favorites', () => restorePubFavorites());
+      void trackPull('visitedMarks', () => restoreVisitedMarks());
       // Amenity votes: same pull + merge + push + flush as ratings (spec §4.7).
       void trackPull('amenities', () => restorePubAmenities());
       void seedVisitsFromHistory();
@@ -466,6 +470,8 @@ export default function RootLayout() {
         else void flushPubRatingsQueue();
         if (pull('favorites')) void trackPull('favorites', () => restorePubFavorites());
         else void flushPubFavoritesQueue();
+        if (pull('visitedMarks')) void trackPull('visitedMarks', () => restoreVisitedMarks());
+        else void flushVisitedMarksQueue();
         if (pull('amenities')) void trackPull('amenities', () => restorePubAmenities());
         else void flushPubAmenitiesQueue();
         void flushVisitsQueue();

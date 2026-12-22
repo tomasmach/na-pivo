@@ -1203,6 +1203,10 @@ msgstr "Send lat and lng together."
 msgid "Srdcovek můžeš mít nejvýš %(limit)s. Nějakou odeber a zkus to znovu."
 msgstr "You can have at most %(limit)s favourite pubs. Remove one and try again."
 
+#, python-format
+msgid "Odškrtnutých hospod můžeš mít nejvýš %(limit)s. Nějakou odeber a zkus to znovu."
+msgstr "You can have at most %(limit)s ticked-off pubs. Remove one and try again."
+
 msgid "Pozvánka na tour"
 msgstr "Tour invite"
 

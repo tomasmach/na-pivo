@@ -2,7 +2,7 @@ import { geohash8 } from '@/data/geohash';
 import type { FriendPubActivity } from '@/data/friendsClient';
 import type { WireVisit } from '@/data/visitsClient';
 import type { TallySession } from '@/stores/tallyStore';
-import { buildMapPubPoints, buildLivePubs, buildVisitedCities, buildVisitedPubs, pubOpeningVerdict } from '../mapModel';
+import { buildMapPubPoints, buildLivePubs, buildVisitedCities, buildVisitedPubs, pubOpeningVerdict, withVisitedMarks } from '../mapModel';
 
 const PRAGUE = { lat: 50.0876, lng: 14.4214 };
 const BRNO = { lat: 49.1951, lng: 16.6068 };
@@ -198,6 +198,34 @@ describe('pivní mapový model', () => {
     expect(cities.find((city) => city.name === 'Brno')).toEqual(
       expect.objectContaining({ visitCount: 1, pubCount: 1 }),
     );
+  });
+
+  it('přidá odškrtnuté hospody bez večerů a nepřebije ty z deníčku', () => {
+    const updatedAt = '2026-09-01T10:00:00.000Z';
+    const pragueKey = geohash8(PRAGUE.lat, PRAGUE.lng);
+    const brnoKey = geohash8(BRNO.lat, BRNO.lng);
+    const visited = withVisitedMarks(
+      buildVisitedPubs([visit()], [], []),
+      {
+        [pragueKey]: { name: 'U Zlatého tygra', ...PRAGUE, city: 'Praha', updatedAt },
+        [brnoKey]: { name: 'U Třech čertů', ...BRNO, city: 'Brno', updatedAt },
+      },
+      [],
+    );
+    expect(visited.map(({ name, visitCount, lastVisitedAt }) => [name, visitCount, lastVisitedAt])).toEqual([
+      ['U Zlatého tygra', 1, '2026-06-10T21:00:00.000Z'],
+      ['U Třech čertů', 0, null],
+    ]);
+    expect(buildVisitedCities(visited).map(({ name, pubCount }) => [name, pubCount])).toEqual([
+      ['Praha', 1],
+      ['Brno', 1],
+    ]);
+  });
+
+  it('hospodu bez města ukáže v Mých stopách pod jejím jménem', () => {
+    const key = geohash8(BRNO.lat, BRNO.lng);
+    const visited = withVisitedMarks([], { [key]: { name: 'Na Samotě', ...BRNO, updatedAt: '2026-09-01T10:00:00.000Z' } }, []);
+    expect(buildVisitedCities(visited)).toEqual([expect.objectContaining({ name: 'Na Samotě', pubCount: 1 })]);
   });
 
   it('live pin ukáže jen aktivní, neexpirované ohlášení a seskupí partu v hospodě', () => {

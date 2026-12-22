@@ -10,6 +10,7 @@ import { trackRepeatedUiInteraction, trackUiInteraction } from '@/data/uxTelemet
 import { UNLIMITED_SEARCH_RADIUS_KM, useCompass } from '@/hooks/useCompass';
 import { pubOpeningVerdict } from '@/map/mapModel';
 import { useBeerMap } from '@/map/useBeerMap';
+import { isSamePubRecord } from '@/pubPage/pubPageModel';
 import { useFocusedPubStore } from '@/stores/focusedPubStore';
 import { usePubStore } from '@/stores/pubStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -173,27 +174,37 @@ export function useKompas() {
     [beersLastWeek, hideClosed, map.pubs, onlyDrunk],
   );
 
+  const sharedCells = useMemo(() => {
+    const seen = new Set<string>();
+    const shared = new Set<string>();
+    for (const pub of map.loadedPubs) {
+      const key = geohash8(pub.lat, pub.lng);
+      if (seen.has(key)) shared.add(key);
+      seen.add(key);
+    }
+    return shared;
+  }, [map.loadedPubs]);
+
   // The server counts beers per geohash cell, so a cell with two pubs cannot say whose they were,
   // even when the price filter hides one of them.
   const beersByPub = useMemo(() => {
     if (!showPubBeers || !beersLastWeek) return null;
-    const pubsInCell = new Map<string, number>();
-    for (const pub of map.loadedPubs) {
-      const key = geohash8(pub.lat, pub.lng);
-      pubsInCell.set(key, (pubsInCell.get(key) ?? 0) + 1);
-    }
-    return new Map([...beersLastWeek].filter(([key]) => (pubsInCell.get(key) ?? 0) < 2));
-  }, [beersLastWeek, map.loadedPubs, showPubBeers]);
+    return new Map([...beersLastWeek].filter(([key]) => !sharedCells.has(key)));
+  }, [beersLastWeek, sharedCells, showPubBeers]);
+
+  const visitedNames = useMemo(() => new Map(map.visitedPubs.map((pub) => [pub.cacheKey, pub.name])), [map.visitedPubs]);
 
   const pins = useMemo(() => {
     const pin = (pub: Pub) => {
       const key = geohash8(pub.lat, pub.lng);
-      return { key, id: pinId(pub), lat: pub.lat, lng: pub.lng, label: pinLabel(pub), beers: beersByPub?.get(key) ?? 0, restaurant: isRestaurant(pub) };
+      const visitedName = visitedNames.get(key);
+      const visited = visitedName !== undefined && (!sharedCells.has(key) || isSamePubRecord({ name: visitedName }, pub));
+      return { key, id: pinId(pub), lat: pub.lat, lng: pub.lng, label: pinLabel(pub), beers: beersByPub?.get(key) ?? 0, restaurant: isRestaurant(pub), visited };
     };
     const list = mapPubs.map(pin);
     if (picked && !list.some((p) => p.key === geohash8(picked.lat, picked.lng))) list.push(pin(picked));
     return list;
-  }, [beersByPub, mapPubs, picked]);
+  }, [beersByPub, mapPubs, picked, sharedCells, visitedNames]);
 
   const filterCount = activePubSearchFilterCount(filters) + (hideClosed ? 1 : 0) + (onlyDrunk ? 1 : 0);
 

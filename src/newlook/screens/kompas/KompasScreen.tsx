@@ -276,11 +276,11 @@ function MapMode({ k, name, onCompass, beside = false }: { k: Kompas; name: Name
       })),
     [livePubs],
   );
-  const cities = useMemo(() => visitedCities.map((c) => ({ key: c.key, name: c.name, lat: c.lat, lng: c.lng, count: c.visitCount })), [visitedCities]);
+  const cities = useMemo(() => visitedCities.map((c) => ({ key: c.key, name: c.name, lat: c.lat, lng: c.lng, count: c.pubCount })), [visitedCities]);
 
   // The map buttons sit just above whatever card is showing, or above the tab bar when none is.
   const beers = target?.kind === 'pub' && !name.secret ? (k.beersByPub?.get(target.key) ?? 0) : 0;
-  const cardSpace = (st.mapView === 'stopy' ? (city ? 160 : 0) : target && !beside ? (collapsed ? 64 : beers ? 180 : 160) : notice ? 160 : 0) + firstBeerSpace;
+  const cardSpace = (st.mapView === 'stopy' ? 160 : target && !beside ? (collapsed ? 64 : beers ? 180 : 160) : notice ? 160 : 0) + firstBeerSpace;
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       {/* The map runs on under the iPhone Duo's side column, like the system's maps; only its controls keep clear. */}
@@ -428,7 +428,11 @@ function MapMode({ k, name, onCompass, beside = false }: { k: Kompas; name: Name
               </View>
               <Button label={L().showMyPubs} icon="map-pinned" kind="onYellow" height={46} onPress={showCityPubs} />
             </Animated.View>
-          ) : beside ? null : st.mapView !== 'stopy' && target && !collapsed ? (
+          ) : st.mapView === 'stopy' ? (
+            <Animated.View entering={riseIn}>
+              <StatusCard style={shadow.raised} text={L().noTraces} action={L().noTracesAction} actionIcon="search" onAction={() => router.push('/nv/hledani')} />
+            </Animated.View>
+          ) : beside ? null : target && !collapsed ? (
             <PubCard onCollapse={() => setCollapsed(true)} onPullOpen={() => openTarget(router, target, 'map', name, 'card')}>
               <Animated.View key={target.key} entering={SWAP_IN}>
                 <Press onPress={() => openTarget(router, target, 'map', name)} style={[s.row, { justifyContent: 'space-between', paddingLeft: 2 }]}>
@@ -489,7 +493,7 @@ function MapMode({ k, name, onCompass, beside = false }: { k: Kompas; name: Name
                 ) : null}
               </View>
             </PubCard>
-          ) : st.mapView !== 'stopy' && target ? (
+          ) : target ? (
             <Animated.View entering={fadeIn} style={{ alignItems: 'center' }}>
               <Press haptic onPress={() => setCollapsed(false)} style={{ maxWidth: '100%' }}>
                 <Glass style={[s.row, { height: 44, borderRadius: 22, paddingHorizontal: 16, gap: 8 }]}>

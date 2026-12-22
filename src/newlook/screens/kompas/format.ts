@@ -1,5 +1,6 @@
 import { DAY_KEYS, type DayKey, type WeeklyHours } from '@/data/communityHours';
-import { numberFormat } from '@/utils/intlFormat';
+import { t } from '@/i18n';
+import { dateTimeFormat, numberFormat } from '@/utils/intlFormat';
 
 /** 260 → { "260", "m" }, 1240 → { "1,2", "km" } in the app's language. */
 export function formatDistance(meters: number): { value: string; unit: string } {
@@ -11,6 +12,10 @@ export function formatDistance(meters: number): { value: string; unit: string } 
 export function distanceLabel(meters: number): string {
   const d = formatDistance(meters);
   return `${d.value} ${d.unit}`;
+}
+
+export function visitsLine(count: number, lastVisitedAt: string): string {
+  return t.nv.kompas.visits(count, dateTimeFormat({ day: 'numeric', month: 'numeric' }).format(new Date(lastVisitedAt)));
 }
 
 /** "HH:MM" of an ISO instant in the phone's time, or null when it does not parse. */

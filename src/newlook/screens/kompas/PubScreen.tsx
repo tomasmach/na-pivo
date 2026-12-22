@@ -10,7 +10,7 @@ import { usePaneWidth } from '../../duo/pane';
 import { haversineMeters } from '@/compass/distance';
 import { geohash8 } from '@/data/geohash';
 import { buildPubShareUrl } from '@/data/pubShareLink';
-import { isRestaurant } from '@/data/pubs';
+import { isRestaurant, type Pub } from '@/data/pubs';
 import { trackPubReach } from '@/data/pubReachClient';
 import { trackUiInteraction } from '@/data/uxTelemetry';
 import { formatVolume, t } from '@/i18n';
@@ -18,7 +18,9 @@ import type { WeeklyHours } from '@/data/communityHours';
 import { calendarDaysBetween, dayKeyOf, eventDay, eventStartTime, pubWallClock } from '@/pubPage/pubPageModel';
 import { findFavoriteKey, usePubFavoritesStore } from '@/stores/pubFavoritesStore';
 import { usePubRatingsStore } from '@/stores/pubRatingsStore';
+import { findPubMarkKey } from '@/stores/pubMarks';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { useVisitedMarksStore } from '@/stores/visitedMarksStore';
 import { formatPrice } from '@/utils/currency';
 import { dateTimeFormat, numberFormat } from '@/utils/intlFormat';
 import { openPubInMaps } from '@/utils/maps';
@@ -30,7 +32,7 @@ import { Button, D, Dot, IconButton, Press, ProgressRing, T } from '../../compon
 import { toast } from '../../ui/store';
 import { fadeIn } from '../../motion';
 import { C, SCREEN_X, s } from '../../theme';
-import { distanceLabel, weekRows } from './format';
+import { distanceLabel, visitsLine, weekRows } from './format';
 import { GRAY_MAP } from './NvMap';
 import { openPubVerdict, PubStars, pubRatingSummary } from '../stamgast/PubVerdict';
 import { RegularsRow } from './Regulars';
@@ -85,10 +87,9 @@ function Line({ title, sub, value, last, valueColor = C.white }: { title: string
   );
 }
 
-function VisitLine({ pubKey, name, visitCount, lastVisitedAt }: { pubKey: string; name: string; visitCount: number; lastVisitedAt: string }) {
+function VisitLine({ pubKey, name, title }: { pubKey: string; name: string; title: string }) {
   const router = useRouter();
   const rating = usePubRatingsStore((st) => st.ratings[pubKey]);
-  const title = L().visits(visitCount, dateTimeFormat({ day: 'numeric', month: 'numeric' }).format(new Date(lastVisitedAt)));
   const summary = pubRatingSummary(rating);
   return (
     <Press onPress={() => openPubVerdict(router, pubKey, name, title)} accessibilityRole="button" style={[s.row, { minHeight: TAP_ROW_HEIGHT, gap: 12 }]}>
@@ -104,6 +105,69 @@ function VisitLine({ pubKey, name, visitCount, lastVisitedAt }: { pubKey: string
       </View>
       <PubStars stars={rating?.stars} />
       <Icon name="chevron-right" size={16} color={C.muted} />
+    </Press>
+  );
+}
+
+const VISITED_HEIGHT = 36;
+
+const CHECK_SIZE = 18;
+
+function VisitedMark({ pub, evenings }: { pub: Pub; evenings: number }) {
+  const markKey = useVisitedMarksStore((st) => findPubMarkKey(st.marks, geohash8(pub.lat, pub.lng), pub));
+  if (evenings)
+    return (
+      <View accessible accessibilityRole="text" style={[s.row, { height: VISITED_HEIGHT, gap: 6 }]}>
+        <Icon name="check" size={16} color={C.yellow} />
+        <T s={14} w={600} c={C.yellow}>
+          {L().visitedTimes(evenings)}
+        </T>
+      </View>
+    );
+  const on = !!markKey;
+  const toggle = () => {
+    const { addMark, removeMark } = useVisitedMarksStore.getState();
+    if (markKey) {
+      removeMark(markKey);
+      toast({ kind: 'saved', title: L().visitedRemoved, icon: 'x' });
+      return;
+    }
+    addMark({ name: pub.name, lat: pub.lat, lng: pub.lng, city: pub.city, externalId: pub.id || undefined });
+    toast({ kind: 'saved', title: L().visitedAdded, sub: L().visitedAddedSub, icon: 'check' });
+  };
+  return (
+    <Press
+      haptic
+      onPress={toggle}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={L().visited}
+      hitSlop={(44 - VISITED_HEIGHT) / 2}
+      style={[
+        s.row,
+        {
+          height: VISITED_HEIGHT,
+          borderRadius: VISITED_HEIGHT / 2,
+          paddingLeft: 9,
+          paddingRight: 14,
+          gap: 8,
+          backgroundColor: on ? C.yellowTint : C.card,
+          borderWidth: 1,
+          borderColor: on ? C.yellowLine : C.line,
+        },
+      ]}
+    >
+      <View
+        style={[
+          { width: CHECK_SIZE, height: CHECK_SIZE, borderRadius: CHECK_SIZE / 2, borderWidth: on ? 0 : 1.5, borderColor: C.muted, backgroundColor: on ? C.yellow : 'transparent' },
+          s.center,
+        ]}
+      >
+        {on ? <Icon name="check" size={12} color={C.black} /> : null}
+      </View>
+      <T s={14} w={600} c={on ? C.yellow : C.white}>
+        {L().visited}
+      </T>
     </Press>
   );
 }
@@ -170,6 +234,7 @@ export function PubScreen() {
   const position = useRecentPosition();
   const currency = useSettingsStore((st) => st.priceCurrency);
   const favoriteKey = usePubFavoritesStore((st) => (pub ? findFavoriteKey(st.favorites, geohash8(pub.lat, pub.lng), pub) : undefined));
+  const ticked = useVisitedMarksStore((st) => Boolean(pub && findPubMarkKey(st.marks, geohash8(pub.lat, pub.lng), pub)));
   const reachKey = pub ? geohash8(pub.lat, pub.lng) : null;
   useEffect(() => {
     if (reachKey) trackPubReach('detail_view', reachKey);
@@ -187,6 +252,8 @@ export function PubScreen() {
   }
 
   const fav = Boolean(favoriteKey);
+  const { visit } = details;
+  const visitedTitle = visit?.lastVisitedAt ? visitsLine(visit.visitCount, visit.lastVisitedAt) : ticked ? L().visited : null;
   const distance = position ? haversineMeters(position, pub) : null;
   const hours = details.hours;
   // Building the params parks the pub in the hand-off store, which must not happen while rendering.
@@ -246,21 +313,26 @@ export function PubScreen() {
           <D s={44} accessibilityRole="header">
             {pub.name}
           </D>
-          <View style={[s.row, { gap: 6, flexWrap: 'wrap' }]}>
-            <Dot color={hours.tone === 'open' ? C.open : C.muted} size={7} />
-            <T s={15} w={600} c={hours.tone === 'open' ? C.open : C.muted}>
-              {hours.tone === 'open' ? (hours.until ? L().openUntil(hours.until) : L().openNow) : hours.tone === 'closed' ? L().closedNow : L().hoursUnknown}
-            </T>
-            {isRestaurant(pub) ? (
-              <T s={15} c={C.muted}>
-                {`· ${t.nv.common.restaurant}`}
-              </T>
-            ) : null}
-            {distance != null || area ? (
-              <T s={15} c={C.muted}>
-                {L().distanceArea(distance != null ? distanceLabel(distance) : '', area)}
-              </T>
-            ) : null}
+          <View style={[s.row, { gap: 12 }]}>
+            <View style={[s.fill, { gap: 2 }]}>
+              <View style={[s.row, { gap: 6, flexWrap: 'wrap' }]}>
+                <Dot color={hours.tone === 'open' ? C.open : C.muted} size={7} />
+                <T s={15} w={600} c={hours.tone === 'open' ? C.open : C.muted}>
+                  {hours.tone === 'open' ? (hours.until ? L().openUntil(hours.until) : L().openNow) : hours.tone === 'closed' ? L().closedNow : L().hoursUnknown}
+                </T>
+                {isRestaurant(pub) ? (
+                  <T s={15} c={C.muted}>
+                    {`· ${t.nv.common.restaurant}`}
+                  </T>
+                ) : null}
+              </View>
+              {distance != null || area ? (
+                <T s={15} c={C.muted} numberOfLines={1}>
+                  {L().distanceArea(distance != null ? distanceLabel(distance) : '', area)}
+                </T>
+              ) : null}
+            </View>
+            <VisitedMark pub={pub} evenings={details.visit?.visitCount ?? 0} />
           </View>
         </View>
         <Press onPress={() => showOnKompas(router, pub, 'map')} style={{ height: 112, borderRadius: 20, overflow: 'hidden', backgroundColor: C.card }}>
@@ -371,10 +443,10 @@ export function PubScreen() {
           <Line
             title={L().rating(ratingValue, numberFormat().format(pub.ratingCount ?? 0))}
             sub="Firmy.cz"
-            last={!details.visit}
+            last={!visitedTitle}
           />
         ) : null}
-        {details.visit ? <VisitLine pubKey={details.visit.cacheKey} name={pub.name} visitCount={details.visit.visitCount} lastVisitedAt={details.visit.lastVisitedAt} /> : null}
+        {visitedTitle ? <VisitLine pubKey={details.visit?.cacheKey ?? geohash8(pub.lat, pub.lng)} name={pub.name} title={visitedTitle} /> : null}
       </Section>
     </Screen>
   );

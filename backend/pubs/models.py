@@ -4805,6 +4805,97 @@ class PubFavoriteTombstone(models.Model):
         return f"PubFavoriteTombstone({self.cache_key})"
 
 
+class PubVisitedMark(models.Model):
+    """
+    A pub the user ticked off as visited, without a date or a drink.
+
+    Synced exactly like PubFavorite. It is not a PubVisit: an undated tick must
+    never reach the diary, statistics, XP or leaderboards.
+    """
+
+    account = models.ForeignKey(
+        Account,
+        on_delete=models.CASCADE,
+        related_name="pub_visited_marks",
+        help_text="The user who ticked the pub off.",
+        verbose_name="Účet",
+    )
+    cache_key = models.CharField(
+        max_length=12,
+        db_index=True,
+        help_text="Geohash-8 of (lat, lng) — ~38 m precision; matches PubFavorite.cache_key.",
+        verbose_name="Klíč místa (technické)",
+    )
+    name = models.TextField(
+        blank=True,
+        default="",
+        help_text="Pub name as the client saw it.",
+        verbose_name="Hospoda",
+    )
+    lat = models.FloatField(verbose_name="Zeměpisná šířka")
+    lng = models.FloatField(verbose_name="Zeměpisná délka")
+    city = models.TextField(
+        blank=True,
+        default="",
+        help_text="City from the client; the app groups visited pubs by it.",
+        verbose_name="Město",
+    )
+    external_id = models.TextField(
+        blank=True,
+        default="",
+        help_text="Client-side provider id, e.g. Mapy.cz item id.",
+        verbose_name="ID u poskytovatele mapy (technické)",
+    )
+    client_updated_at = models.DateTimeField(
+        help_text="Client's local updatedAt; the last-write-wins conflict key.",
+        verbose_name="Upraveno v appce",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Vytvořeno")
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="Upraveno")
+
+    class Meta:
+        verbose_name = "odškrtnutá hospoda"
+        verbose_name_plural = "odškrtnuté hospody"
+        ordering = ["-client_updated_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["account", "cache_key"],
+                name="unique_visited_mark_per_account_pub",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.name or 'Hospoda bez názvu'}, {account_label(self)}"
+
+
+class PubVisitedMarkTombstone(models.Model):
+    """Durable LWW marker for a removed visited tick, like PubFavoriteTombstone."""
+
+    account = models.ForeignKey(
+        Account,
+        on_delete=models.CASCADE,
+        related_name="pub_visited_mark_tombstones",
+    )
+    cache_key = models.CharField(max_length=12)
+    client_updated_at = models.DateTimeField(
+        help_text="Client time of the latest removal; the last-write-wins conflict key.",
+    )
+
+    class Meta:
+        verbose_name = "Pub Visited Mark Tombstone"
+        verbose_name_plural = "Pub Visited Mark Tombstones"
+        ordering = ["-client_updated_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["account", "cache_key"],
+                name="unique_visited_tombstone_per_account_pub",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"PubVisitedMarkTombstone({self.cache_key})"
+
+
 class PubVisit(DiaryRow):
     """
     An explicit user visit to a pub — one "evening" out.

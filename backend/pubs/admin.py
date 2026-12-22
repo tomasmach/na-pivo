@@ -44,6 +44,7 @@ from .models import (
     PubReport,
     PubSearchCache,
     PubVisit,
+    PubVisitedMark,
     PushDevice,
     ReleaseNote,
     ReleaseNoteItem,
@@ -627,6 +628,26 @@ class PubFavoriteAdmin(_ReadOnlyAdmin, PubsAdmin):
         "name",
         "lat",
         "lng",
+        "external_id",
+        "client_updated_at",
+        "created_at",
+        "updated_at",
+    )
+    ordering = ("-client_updated_at",)
+
+
+@admin.register(PubVisitedMark)
+class PubVisitedMarkAdmin(_ReadOnlyAdmin, PubsAdmin):
+    list_display = ("client_updated_at", "name", "city", "account")
+    list_select_related = ("account",)
+    search_fields = ("name", "cache_key", "city")
+    readonly_fields = (
+        "account",
+        "cache_key",
+        "name",
+        "lat",
+        "lng",
+        "city",
         "external_id",
         "client_updated_at",
         "created_at",
