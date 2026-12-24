@@ -23,7 +23,6 @@ class Badge:
     tiers: tuple[int, ...]
     icon: str
     name: str
-    secret: bool = False
     slots: bool = False
 
 
@@ -38,8 +37,8 @@ BADGES: tuple[Badge, ...] = (
     Badge("tasted", "distinct_beers", (10, 25, 50, 100), "flask-conical", _("Ochutnávač")),
     Badge("softDrinks", "soft_drinks", (1, 10, 25), "beer-off", _("Řidič")),
     Badge("beers", "beers", (1, 10, 100, 500), "beer", _("Čárkař")),
-    Badge("bottles", "bottled_beers", (25,), "beer", _("Lahváčový filozof"), secret=True),
-    Badge("cans", "canned_beers", (25,), "beer", _("Plechovkáč"), secret=True),
+    Badge("bottles", "bottled_beers", (25,), "beer", _("Lahváčový filozof")),
+    Badge("cans", "canned_beers", (25,), "beer", _("Plechovkáč")),
     Badge("friends", "friends", (1, 5, 10, 20), "users", _("Parta")),
     Badge("photos", "photos", (1, 10, 50), "camera", _("Fotograf")),
     Badge("contest", "contest_wins", (1, 3, 10), "trophy", _("FotoPivař")),
@@ -51,10 +50,10 @@ BADGES: tuple[Badge, ...] = (
     Badge("outsidePub", "outside_pub_drinks", (1,), "house", _("Chatař")),
     Badge("outdoors", "outdoors_drinks", (1,), "tent", _("Pod širákem")),
     Badge("beerDay", "beer_day_fridays", (1,), "hop", _("Den piva")),
-    Badge("nightOwl", "after_midnight_drinks", (1,), "moon", _("Noční sova"), secret=True),
+    Badge("nightOwl", "after_midnight_drinks", (1,), "moon", _("Noční sova")),
     Badge("christmasEve", "christmas_eves", (1,), "trees", _("Štědrý den")),
     Badge("newYearsEve", "new_years_eves", (1,), "sparkles", _("Silvestr")),
-    Badge("lunch", "lunch_beers", (1,), "clock-3", _("Pivo k obědu"), secret=True),
+    Badge("lunch", "lunch_beers", (1,), "clock-3", _("Pivo k obědu")),
 )
 
 
@@ -71,7 +70,6 @@ def earned_badges(progress: dict) -> tuple[list[dict], int]:
         tiered = len(badge.tiers) > 1
         earned.append(
             {
-                "key": badge.key,
                 "icon": badge.icon,
                 "name": f"{badge.name} {_ROMAN[tier - 1]}" if tiered else str(badge.name),
                 "tier": tier,

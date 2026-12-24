@@ -8,7 +8,7 @@ The page serves `home-phones-720.*` (720 × 740) for 1x screens and `home-phones
 To change the picture:
 
 1. Edit `phones.html` (coordinates in 1x CSS px).
-2. Render it in 1x and 2x with the Playwright snippet in `render.js` (set `DIR` first). Headless Chrome
+2. Render it in 2x with the Playwright snippet in `render.js` (set `DIR` first). Headless Chrome
    from the command line hung on this Mac, the Playwright MCP tool `browser_run_code_unsafe` worked.
-3. Run `./build.sh`. It writes the four images into `..`; delete `r1.png` and `r2.png` afterwards.
+3. Run `./build.sh`. It writes the four images into `..`; delete `r2.png` afterwards.
 4. Look at the home page at 1440 px with device pixel ratio 2 and at 390 px before committing.

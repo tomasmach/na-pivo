@@ -42,14 +42,13 @@ def _icon_body(name: str) -> str:
 
 
 @register.simple_tag
-def icon(name: str, cls: str = "", label: str = "") -> SafeString:
-    """Lucide icon. Decorative unless ``label`` gives it a name."""
+def icon(name: str, cls: str = "") -> SafeString:
+    """Decorative Lucide icon."""
 
-    a11y = f'role="img" aria-label="{escape(label)}"' if label else 'aria-hidden="true"'
     classes = escape(f"np-icon {cls}".strip())
     return mark_safe(
         f'<svg class="{classes}" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-        f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" {a11y}>'
+        f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
         f"{_icon_body(name)}</svg>"
     )
 

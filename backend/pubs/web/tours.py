@@ -14,7 +14,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db.models import Q
 from django.http import Http404, HttpRequest, HttpResponse
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.text import slugify
 from django.utils.translation import gettext
 
@@ -30,6 +30,7 @@ from pubs.web.public_common import (
     PAGE_CACHE_SECONDS,
     breadcrumbs,
     decimal,
+    home_og_image,
     og_image,
     pub_url,
     public_cache,
@@ -100,7 +101,6 @@ def _card(publication: TourPublication, prices: dict[str, int]) -> dict:
     return {
         "token": publication.token,
         "title": publication.title,
-        "city": place_name(city_name(publication.city) or publication.city),
         "area": place_name(publication.city),
         "stops": publication.stop_count,
         "walk_m": publication.walk_m,
@@ -230,7 +230,7 @@ def tours(request: HttpRequest) -> HttpResponse:
             "more_url": url(strana=page + 1) if len(cards) > len(shown) else "",
             "count_label": gettext("Ukazuju %(shown)s z %(total)s tras") % {"shown": len(shown), "total": total},
             "structured_data": structured(*graph),
-            "og_image": f"{settings.PUBLIC_WEB_ORIGIN}{_home_og()}",
+            "og_image": home_og_image(),
         },
         title=gettext("Pivní trasy: %(city)s") % {"city": city_label} if city_label else gettext("Pivní trasy po hospodách"),
         description=gettext(
@@ -243,12 +243,6 @@ def tours(request: HttpRequest) -> HttpResponse:
         with_map=bool(shown),
     )
     return public_cache(response, 300)
-
-
-def _home_og() -> str:
-    from pubs.home_views import HOME_OG_PATH
-
-    return HOME_OG_PATH
 
 
 def _publication(token: str) -> TourPublication:
@@ -393,8 +387,6 @@ def tour(request: HttpRequest, tour_id: str) -> HttpResponse:
 
 @canonical_host
 def tour_og(request: HttpRequest, tour_id: str, lang: str = "cs") -> HttpResponse:
-    from django.utils import translation
-
     wait = throttle_wait(request, "web_og")
     if wait:
         response = HttpResponse(status=429)

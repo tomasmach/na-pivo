@@ -268,44 +268,6 @@ def render_page(
     return response
 
 
-# Pages whose address is reserved before the page exists: (section, signed-in shell).
-_PLACEHOLDERS = {
-    "web-pubs": ("pubs", False),
-    "web-pubs-city": ("pubs", False),
-    "web-pub": ("pubs", False),
-    "web-search": ("search", False),
-    "web-rankings": ("rankings", False),
-    "web-news": ("news", False),
-    "web-tours": ("tours", False),
-    "web-tour": ("tours", False),
-    "web-diary": ("diary", True),
-    "web-log-beer": ("diary", True),
-    "web-beers": ("beers", True),
-    "web-my-pubs": ("pubs", True),
-    "web-taproom": ("taproom", True),
-    "web-crew": ("crew", True),
-    "web-profile": ("profile", True),
-    "web-settings": ("settings", True),
-}
-
-
-@web_page
-def coming_soon(request: HttpRequest, **_kwargs) -> HttpResponse:
-    """A reserved address whose page is not built yet: 404 inside the right shell."""
-
-    name = base_name(request.resolver_match.url_name if request.resolver_match else "")
-    section, signed_in = _PLACEHOLDERS.get(name, ("", False))
-    if signed_in and request.web_account is None:
-        return HttpResponseRedirect(login_url(request))
-    return render_page(
-        request,
-        "web/app_coming_soon.html" if signed_in else "web/coming_soon.html",
-        title=gettext("Tuhle stránku ještě čepujeme"),
-        section=section,
-        status=404,
-    )
-
-
 @web_page
 def component_gallery(request: HttpRequest) -> HttpResponse:
     """Every shared web component on one page. Local development only."""

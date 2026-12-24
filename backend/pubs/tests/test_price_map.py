@@ -366,20 +366,16 @@ def test_every_bar_on_the_page_sits_on_one_axis_in_round_steps():
     cities = [{"name": "Praha", "median": 56, "p25": 48, "p75": 67}]
     districts = [{"name": "Praha 1", "median": 75, "p25": 62, "p75": 89}]
 
-    ([praha], [praha_1]), axis = _on_axis([cities, districts], country)
+    [praha], [praha_1] = _on_axis([cities, districts], country)
 
     # 40 to 90 Kč across every list, so one spot means one price in both tables.
-    assert [(tick["price"], tick["at"]) for tick in axis["ticks"]] == [
-        (40, "0.00%"), (50, "20.00%"), (60, "40.00%"), (70, "60.00%"), (80, "80.00%"), (90, "100.00%"),
-    ]
-    assert (axis["step"], axis["country"]) == ("20.00%", "18.00%")
-    assert praha["bar"] == {"lo": "16.00%", "hi": "54.00%", "mid": "32.00%", "origin": "42.11%"}
-    assert praha_1["bar"]["hi"] == "98.00%"
+    assert praha["bar"] == {"mid": "32.00%"}
+    assert praha_1["bar"] == {"mid": "70.00%"}
 
-    # A town with tourist prices stretches the axis, but the labels stay apart.
+    # A town with tourist prices stretches the axis.
     resort = {"name": "Harrachov", "median": 900, "p25": 850, "p75": 1000}
-    _, axis = _on_axis([cities + [resort]], country)
-    assert [tick["price"] for tick in axis["ticks"]] == [0, 200, 400, 600, 800, 1000]
+    [[praha, harrachov]] = _on_axis([cities + [resort]], country)
+    assert (praha["bar"]["mid"], harrachov["bar"]["mid"]) == ("5.60%", "90.00%")
 
 
 def _structured_data(html: str) -> dict:

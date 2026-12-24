@@ -1,4 +1,4 @@
-"""/pivni-index: what beer costs in Czech pubs, by kraj and city, with history and a CSV.
+"""/pivni-index: what beer costs in Czech pubs, by kraj and city, with history.
 
 Everything comes from the daily price snapshot behind /ceny. The kraje are added
 to that snapshot the first time this page reads it, so the work runs once a day.
@@ -113,7 +113,7 @@ def _regional(snapshot: PubPriceSnapshot) -> dict:
 
 
 def _index() -> dict | None:
-    """Everything the page, the CSV and the share image show, for the newest snapshot."""
+    """Everything the page and the share image show, for the newest snapshot."""
 
     snapshot = PubPriceSnapshot.objects.defer("og_image_cs", "og_image_en").first()
     if snapshot is None:
@@ -167,19 +167,19 @@ def _signed(value: int) -> str:
     return f"+{value}" if value > 0 else f"−{-value}" if value < 0 else "0"
 
 
-def _kc(value: int | None) -> str:
-    return "–" if value is None else f"{value} {gettext('Kč')}"
+def _kc(value: int) -> str:
+    return f"{value} {gettext('Kč')}"
 
 
-def _bars(rows: list[dict], key: str = "median") -> list[dict]:
+def _bars(rows: list[dict]) -> list[dict]:
     """Bar widths on one axis, so a longer bar is always the dearer half litre."""
 
     if not rows:
         return []
-    low = min(row[key] for row in rows)
-    high = max(row[key] for row in rows)
+    low = min(row["median"] for row in rows)
+    high = max(row["median"] for row in rows)
     span = max(high - low, 1)
-    return [{**row, "width": round(35 + 65 * (row[key] - low) / span)} for row in rows]
+    return [{**row, "width": round(35 + 65 * (row["median"] - low) / span)} for row in rows]
 
 
 @web_page
@@ -208,7 +208,7 @@ def beer_index(request: HttpRequest) -> HttpResponse:
         year_ago = data["year_ago"] or {}
         change = country_median - year_ago["country"] if year_ago.get("country") else None
         regions = [
-            {"code": code, "short": names[code][0], "name": names[code][1], **data["regions"][code]}
+            {"short": names[code][0], "name": names[code][1], **data["regions"][code]}
             for code in REGION_CODES
             if code in data["regions"]
         ]
@@ -219,7 +219,7 @@ def beer_index(request: HttpRequest) -> HttpResponse:
 
         tiles = [
             {
-                "code": code, "short": names[code][0], "name": names[code][1], "col": col, "row": row,
+                "short": names[code][0], "name": names[code][1], "col": col, "row": row,
                 "median": data["regions"][code]["median"] if code in data["regions"] else None,
                 "level": bucket(data["regions"][code]["median"]) if code in data["regions"] else None,
             }
@@ -285,7 +285,6 @@ def beer_index(request: HttpRequest) -> HttpResponse:
                 gettext("%(n)s hospody s cenou za poslední rok"),
                 gettext("%(n)s hospod s cenou za poslední rok"),
             ) % {"n": thousands(country["pubs"])},
-            "change": change,
             "change_label": (
                 gettext("o %(n)s Kč víc než loni") % {"n": change} if change and change > 0
                 else gettext("o %(n)s Kč míň než loni") % {"n": -change} if change and change < 0
@@ -294,7 +293,6 @@ def beer_index(request: HttpRequest) -> HttpResponse:
             "big_cities": [{**area, "diff": _signed(area["median"] - country_median)} for area in big],
             "tiles": tiles,
             "legend": legend,
-            "regions_count": len(regions),
             "expensive": expensive,
             "cheap": cheap,
             "spread": expensive["median"] - cheap["median"] if expensive else None,

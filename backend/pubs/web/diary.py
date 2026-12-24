@@ -14,7 +14,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 
-from django.db.models import Count, Q
+from django.db.models import Count
 
 from pubs.api.stats import drinking_day, resolve_stats_timezone
 from pubs.models import (
@@ -22,7 +22,6 @@ from pubs.models import (
     BeerCheckIn,
     BeerPhoto,
     DrinkLog,
-    Friendship,
     PartyEveningMember,
     PublishedNight,
 )
@@ -302,12 +301,6 @@ def night_photos(account: Account, night: Night) -> list[BeerPhoto]:
             taken_at__lt=day_start(night.day + timedelta(days=1)),
         ).order_by("taken_at")[:12]
     )
-
-
-def friend_count(account: Account) -> int:
-    return Friendship.objects.filter(
-        Q(requester=account) | Q(recipient=account), status=Friendship.Status.ACCEPTED
-    ).count()
 
 
 def my_ratings(account: Account) -> dict[str, float]:

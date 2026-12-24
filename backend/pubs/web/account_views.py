@@ -38,9 +38,6 @@ from pubs.web.words import plural
 
 TAGS = ("crisp", "great_foam", "smooth", "watery", "stale", "overpriced", "one_more", "never_again")
 STYLES = ("pale", "amber", "dark", "craft")
-VISIBILITIES = ("private", "friends", "public")
-# Pins on the map of /moje-hospody, the most visited first.
-MAP_PUBS = 40
 # Fields of a check-in the app sends back when it rewrites one (``beerCheckInWire``).
 _CHECKIN_WIRE = (
     "client_id", "beer_name", "brewery_name", "beer_style", "abv", "quantity", "price_czk",
@@ -217,11 +214,10 @@ def _my_beers(checkins: list[dict], unrated: list[dict]) -> list[dict]:
         if key:
             by_beer.setdefault(key, []).append(row)
     items = []
-    for key, rows in by_beer.items():
+    for rows in by_beer.values():
         entry = _rating_entry(rows[0]["beer_name"], rows[0].get("brewery_name") or "", rows)
         items.append({
             "id": f"mine-{len(items)}",
-            "key": key,
             "product_key": rows[0].get("beer_product_key"),
             "name": rows[0]["beer_name"],
             "meta": " · ".join(part for part in (rows[0].get("pub_name"), _ago(rows[0].get("checked_in_at"))) if part),
@@ -233,7 +229,6 @@ def _my_beers(checkins: list[dict], unrated: list[dict]) -> list[dict]:
             continue
         items.append({
             "id": f"mine-{len(items)}",
-            "key": row["product_key"],
             "product_key": row["product_key"],
             "name": row["name"],
             "meta": gettext("Vypil jsi ho %(n)s×") % {"n": row["count"]},
@@ -455,7 +450,6 @@ def my_pubs(request: HttpRequest) -> HttpResponse:
         item = next((item for item in mine.get(pub["cache_key"], []) if names_match(item["name"], pub["name"])), None)
         row["mine"] = _mine_lines(item)
         row["favorite"] = bool(item and item["favorite"])
-        row["visits"] = item["visits"] if item else 0
         row["friends"] = out_now.get(pub["cache_key"], [])
         rows.append(row)
 
@@ -473,7 +467,7 @@ def my_pubs(request: HttpRequest) -> HttpResponse:
                 "lat": item["lat"], "lng": item["lng"], "hours": None, "beers": [], "tank": False, "price": None,
                 "volume": None, "garden": False, "rating": None, "raters": 0, "ratings": 0,
             }, now, item["city"])
-            row.update(url="", mine=_mine_lines(item), favorite=item["favorite"], visits=item["visits"],
+            row.update(url="", mine=_mine_lines(item), favorite=item["favorite"],
                        friends=out_now.get(key, []))
             rows.append(row)
 
@@ -790,7 +784,6 @@ def taproom(request: HttpRequest) -> HttpResponse:
                 if feed.get("next_cursor") else ""
             ),
             "publish": publish_context(request.web_account, _night_to_publish(request.web_account)),
-            "log_url": web_reverse("web-log-beer"),
         },
         title=gettext("Výčep"),
         section="taproom",

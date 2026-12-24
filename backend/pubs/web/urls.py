@@ -1,7 +1,5 @@
 """URL table of the web. One line per page: Czech path, English path, view, name.
 
-A page that is not built yet points at ``coming_soon`` (404 inside the right
-shell); the PR that builds it swaps in its own view on the same line.
 ``/ceny``, ``/pivo``, ``/`` and the invite links live in ``config/urls.py``.
 """
 
