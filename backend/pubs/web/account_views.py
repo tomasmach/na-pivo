@@ -445,7 +445,7 @@ def my_pubs(request: HttpRequest) -> HttpResponse:
 
     now = timezone.now()
     out_now: dict[str, list[str]] = {}
-    for row in (_api(request, api.FriendsView) or {}).get("active_friends") or []:
+    for row in (_api(request, api.FriendsView, {"view": "compact"}) or {}).get("active_friends") or []:
         if row.get("cache_key"):
             out_now.setdefault(row["cache_key"], []).append(_person(row.get("account")))
 
@@ -752,7 +752,7 @@ def taproom(request: HttpRequest) -> HttpResponse:
     cursor = request.GET.get("dalsi", "")[:200]
     feed = _api(request, api.PublishedNightFeedView, {"scope": scope, "cursor": cursor, "limit": 10}) or {}
     summary = _api(request, vycep_views.NightsSummaryView, {"scope": scope, "days": 7})
-    live = _api(request, api.FriendsView) or {}
+    live = _api(request, api.FriendsView, {"view": "compact"}) or {}
 
     nights = []
     for night in feed.get("nights") or []:
@@ -854,7 +854,7 @@ def friend_invite(request: HttpRequest, code: str) -> HttpResponse:
     elif inviter["id"] == str(request.web_account.public_id):
         state = "self"
     else:
-        crew = _api(request, api.FriendsView) or {}
+        crew = _api(request, api.FriendsView, {"view": "compact"}) or {}
         if any(friend["id"] == inviter["id"] for friend in crew.get("friends") or []):
             state = "friends"
         elif any(row["recipient"]["id"] == inviter["id"] for row in crew.get("outgoing_requests") or []):
