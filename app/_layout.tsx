@@ -152,9 +152,9 @@ function OnboardingGate() {
 
 /**
  * Seed the Parta tab badge once on launch with a single cheap live fetch, so
- * pending requests / live friends surface before the user first opens Parta (§D1).
+ * pending requests / live friends surface before the user first opens Parta.
  * Only for signed-in accounts (anonymous devices have no social graph); silent on
- * failure. No polling — the bounded poll stays inside FriendsScreen.
+ * failure. No polling — the bounded poll stays inside PartaScreen.
  */
 function seedPartaBadge(): void {
   if (!selectIsSignedIn(useAccountStore.getState())) return;
@@ -385,7 +385,6 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    // Favourite pubs (srdcovky) push the same way as private ratings.
     const unsubscribeFavorites = installPubFavoritesSync();
     return unsubscribeFavorites;
   }, []);
@@ -394,8 +393,8 @@ export default function RootLayout() {
 
   useEffect(() => {
     // Install the "Zmapuj hospodu" amenity-vote push subscriber once for the
-    // process lifetime, mirroring the ratings subscriber: it diffs every store
-    // change into a queued per-amenity upsert/delete tombstone.
+    // process lifetime: it diffs every store change into a queued per-amenity
+    // upsert/delete tombstone.
     const unsubscribeAmenities = installPubAmenitiesSync();
     return unsubscribeAmenities;
   }, []);
