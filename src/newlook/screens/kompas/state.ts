@@ -3,7 +3,6 @@ import type { useRouter } from 'expo-router';
 
 import { updateAccountPreferences } from '@/data/account';
 import type { CommunityBeer, WeeklyHours } from '@/data/communityHours';
-import { geohash8 } from '@/data/geohash';
 import type { Pub } from '@/data/pubs';
 import type { AmenityKey } from '@/data/amenities';
 import { EMPTY_PUB_SEARCH_FILTERS, MAX_AMENITY_FILTERS, normalizePubSearchFilters, type PubSearchFilters } from '@/data/pubSearchFilters';
@@ -113,8 +112,4 @@ export function showOnKompas(router: Router, pub: Pub, view: KompasView, mapView
   useKompasState.getState().pick(pub);
   useKompasState.getState().set({ view, mapView });
   router.dismissTo('/nv/kompas');
-}
-
-export function pubKey(pub: { lat: number; lng: number }): string {
-  return geohash8(pub.lat, pub.lng);
 }

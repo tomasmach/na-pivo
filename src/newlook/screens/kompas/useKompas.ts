@@ -251,7 +251,6 @@ export function useKompas() {
     arrived,
     dismissArrival: dismiss,
     nextTarget,
-    tourRun: activeRun,
   };
 }
 

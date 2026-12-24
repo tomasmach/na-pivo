@@ -227,5 +227,5 @@ export function usePubDetails(initial: Pub | null, key: string) {
     [events, now, pub],
   );
 
-  return { pub, hoursLoaded, hours, week, taps, events: shownEvents, beersLastWeek, mappedPercent, visit, aggregates, identityKey, now };
+  return { pub, hoursLoaded, hours, week, taps, events: shownEvents, beersLastWeek, mappedPercent, visit, identityKey, now };
 }

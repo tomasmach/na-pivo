@@ -49,7 +49,6 @@ jest.mock('@/newlook/screens/kompas/usePubPage', () => ({
     beersLastWeek: null,
     mappedPercent: 0,
     visit: null,
-    aggregates: undefined,
     identityKey: 'u2fkbn6c',
     now: new Date('2026-11-14T18:00:00Z'),
   }),
