@@ -11,6 +11,7 @@ import gzip
 import hashlib
 import re
 from compression import zstd
+from functools import cache
 from pathlib import Path
 
 from django.conf import settings
@@ -71,19 +72,19 @@ def _load() -> tuple[dict[str, bytes], dict[str, str]]:
     return bodies, urls
 
 
-def _compressed(bodies: dict[str, bytes]) -> dict[str, dict[str, bytes]]:
-    """Each script and stylesheet packed once at startup, not again on every request."""
+@cache
+def packed_files() -> dict[str, dict[str, bytes]]:
+    """Each script and stylesheet packed once per web process. ``config.asgi`` calls it before the first request."""
 
     return {
         name: {"zstd": zstd.compress(body, level=19), "gzip": gzip.compress(body, 9, mtime=0)}
-        for name, body in bodies.items()
+        for name, body in _BODIES.items()
         if name.endswith(_TEXT)
     }
 
 
 # Only files present at startup can be served; a URL name is looked up, never joined onto a path.
 _BODIES, URLS = _load()
-_PACKED = _compressed(_BODIES)
 
 
 def asset_url(name: str) -> str:
@@ -107,7 +108,7 @@ def web_asset(request: HttpRequest, filename: str) -> HttpResponse:
         # Not the 404 page: that one reads the database, and files skip the web's queue for it.
         return HttpResponseNotFound()
     encoding = ""
-    packed = _PACKED.get(filename)
+    packed = packed_files().get(filename)
     if packed:
         accepted = _accepted(request.headers.get("Accept-Encoding", ""))
         encoding = next((coding for coding in packed if coding in accepted), "")
