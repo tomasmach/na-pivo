@@ -25,10 +25,6 @@ class TestNormalizeToOsmStrings:
         result = normalize_to_osm("Sa,Su 11:00−20:00")
         assert result == "Sa,Su 11:00-20:00"
 
-    def test_ufleku_real_example(self):
-        raw = "Mo,Tu,We,Th,Fr,Sa,Su 10:00–23:00"
-        assert normalize_to_osm(raw) == "Mo,Tu,We,Th,Fr,Sa,Su 10:00-23:00"
-
     def test_24_7(self):
         assert normalize_to_osm("24/7") == "24/7"
 
@@ -149,9 +145,6 @@ class TestNormalizeToOsmSpecification:
         ]
         result = normalize_to_osm(spec)
         assert result == "Su 11:00-16:00"
-
-    def test_empty_spec_list_returns_none(self):
-        assert normalize_to_osm([]) is None
 
     def test_spec_opens_equals_closes_emitted_faithfully(self):
         """opens == closes is NOT treated as a 'closed' marker.

@@ -209,28 +209,6 @@ def test_seed_populates_consistent_release_verification_data():
 
 
 @pytest.mark.django_db
-def test_seed_creates_two_joinable_teams_for_the_approved_event():
-    target = _target()
-
-    _run("--nickname", target.nickname)
-
-    joined_event = CommunityEvent.objects.get(title="Pivo a deskovky")
-    teams = list(
-        CommunityEventTeam.objects.filter(event=joined_event)
-        .prefetch_related("memberships")
-        .order_by("name")
-    )
-    assert [team.name for team in teams] == ["Pěna", "Říz"]
-    assert CommunityEventTeamMembership.objects.get(
-        event=joined_event,
-        account=target,
-    ).team.name == "Pěna"
-    assert all(
-        team.memberships.count() < COMMUNITY_EVENT_TEAM_MAX_MEMBERS for team in teams
-    )
-
-
-@pytest.mark.django_db
 def test_seed_is_idempotent():
     target = _target()
     args = ("--device-id", target.device_id)

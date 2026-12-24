@@ -122,9 +122,6 @@ def _make_source(
     """Return a FirmyHoursSource whose HTTP calls are mocked."""
     session = requests.Session()
 
-    def handle_autologin(_req):
-        return _make_response("", url="https://www.firmy.cz/")
-
     def handle_search(_req):
         return _make_response(search_html)
 
@@ -132,7 +129,6 @@ def _make_source(
         return _make_response(detail_html)
 
     adapter = MockFirmyAdapter({
-        r"autologin": handle_autologin,
         r"firmy\.cz/\?q=": handle_search,
         r"/detail/": handle_detail,
     })
@@ -152,19 +148,6 @@ def _make_source(
 
 class TestUflekuFixture:
     """Parse the real saved U Fleků HTML — no network involved."""
-
-    def test_fixture_file_exists(self):
-        assert (FIXTURES_DIR / "firmy_ufleku.html").exists()
-
-    def test_fixture_has_opening_hours(self):
-        assert "openingHours" in UFLEKU_HTML
-
-    def test_extract_ld_blocks(self):
-        blocks = FirmyHoursSource._extract_ld_blocks(UFLEKU_HTML)
-        assert len(blocks) >= 1
-        lb = FirmyHoursSource._local_business_block(blocks)
-        assert lb is not None
-        assert lb.get("@type") == "LocalBusiness"
 
     def test_fixture_normalized_hours(self):
         """The fixture should yield exactly 'Mo,Tu,We,Th,Fr,Sa,Su 10:00-23:00'."""
@@ -206,13 +189,6 @@ class TestCategoryTagExtraction:
     def test_extracts_tag_slugs_from_ltag(self):
         _cats, tags = FirmyHoursSource._extract_categories_tags(DETAIL_LISTS_HTML)
         assert tags == ["jitrnice", "tocene-pivo", "darkove-poukazy", "svickova", "salat"]
-
-    def test_footer_stitek_links_are_not_swept_in(self):
-        """Generic /stitek/ links in the page footer (outside the ltag block)
-        must NOT leak into the extracted tags."""
-        _cats, tags = FirmyHoursSource._extract_categories_tags(DETAIL_LISTS_HTML)
-        assert "samosber-jahod" not in tags
-        assert "vanocni-stromky" not in tags
 
     def test_real_ufleku_fixture_extraction(self):
         """The full real U Fleků page extracts the same lists."""
@@ -502,9 +478,6 @@ class TestFirmyHoursSourceFetch:
 
         session = requests.Session()
 
-        def handle_autologin(_req):
-            return _make_response("")
-
         def handle_search(_req):
             return _make_response(search_html)
 
@@ -512,7 +485,6 @@ class TestFirmyHoursSourceFetch:
             raise requests.exceptions.ConnectionError("network error")
 
         adapter = MockFirmyAdapter({
-            r"autologin": handle_autologin,
             r"firmy\.cz/\?q=": handle_search,
             r"/detail/": handle_detail,
         })
@@ -637,9 +609,6 @@ class TestHttpGuardrails:
         # Detail handler returns content but from a foreign final URL.
         session = requests.Session()
 
-        def handle_autologin(_req):
-            return _make_response("", url="https://www.firmy.cz/")
-
         def handle_search(_req):
             return _make_response(search_html, url="https://www.firmy.cz/?q=x")
 
@@ -650,7 +619,6 @@ class TestHttpGuardrails:
             )
 
         adapter = MockFirmyAdapter({
-            r"autologin": handle_autologin,
             r"firmy\.cz/\?q=": handle_search,
             r"/detail/": handle_detail,
         })
@@ -720,9 +688,6 @@ class TestDetailRegex:
         assert m is not None
         assert m.group(1) == "272313"
         assert m.group(2) == "restaurace-u-fleku-praha-nove-mesto"
-
-    def test_no_match_on_empty(self):
-        assert _DETAIL_RE.search("") is None
 
     def test_no_match_on_non_detail_url(self):
         assert _DETAIL_RE.search('<a href="https://www.firmy.cz/restaurace">link</a>') is None

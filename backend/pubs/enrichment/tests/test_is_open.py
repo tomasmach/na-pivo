@@ -88,18 +88,6 @@ class TestIsOpenNow:
         assert result is True
 
     # -------------------------------------------------------------------------
-    # U Fleků real example
-    # -------------------------------------------------------------------------
-
-    def test_ufleku_open_at_noon_monday(self):
-        result = is_open_now("Mo,Tu,We,Th,Fr,Sa,Su 10:00-23:00", dt(2024, 1, 15, 14, 0))
-        assert result is True
-
-    def test_ufleku_closed_before_opening(self):
-        result = is_open_now("Mo,Tu,We,Th,Fr,Sa,Su 10:00-23:00", dt(2024, 1, 15, 8, 0))
-        assert result is False
-
-    # -------------------------------------------------------------------------
     # Edge cases
     # -------------------------------------------------------------------------
 

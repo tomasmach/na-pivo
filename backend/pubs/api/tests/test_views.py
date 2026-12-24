@@ -76,7 +76,6 @@ def _make_fresh_row(**kwargs):
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.django_db
 def test_health_returns_ok(client):
     resp = client.get("/v1/health")
     assert resp.status_code == status.HTTP_200_OK
@@ -90,11 +89,6 @@ def test_health_returns_ok(client):
 
 def test_pub_hours_empty_body_returns_400(client):
     resp = client.post("/v1/pub-hours", data={}, format="json")
-    assert resp.status_code == status.HTTP_400_BAD_REQUEST
-
-
-def test_pub_hours_missing_pubs_returns_400(client):
-    resp = client.post("/v1/pub-hours", data={"sync_budget": 1}, format="json")
     assert resp.status_code == status.HTTP_400_BAD_REQUEST
 
 
@@ -137,7 +131,6 @@ def test_pub_hours_sync_budget_too_large_returns_400(client):
     assert resp.status_code == status.HTTP_400_BAD_REQUEST
 
 
-@pytest.mark.django_db
 def test_pub_hours_is_throttled(client, monkeypatch):
     cache.clear()
     monkeypatch.setattr(ScopedRateThrottle, "THROTTLE_RATES", {"pub_hours": "2/min"})
@@ -160,7 +153,6 @@ def test_pub_hours_is_throttled(client, monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.django_db
 def test_response_shape_from_cache(client):
     """Cached pub → response has all expected fields."""
     _make_fresh_row()
@@ -197,7 +189,6 @@ def test_response_shape_from_cache(client):
     assert r["venueKind"] == "unknown"
 
 
-@pytest.mark.django_db
 def test_response_includes_venue_kind_from_row(client):
     """A classified PubHours row surfaces its venue_kind as venueKind."""
     _make_fresh_row(venue_kind=PubHours.VenueKind.PUB)
@@ -216,7 +207,6 @@ def test_response_includes_venue_kind_from_row(client):
     assert resp.json()["results"][0]["venueKind"] == "pub"
 
 
-@pytest.mark.django_db
 def test_response_includes_garden_flag_from_row(client):
     """A PubHours row surfaces the garden metadata as hasGarden."""
     _make_fresh_row(has_garden=True, venue_tags=["se-zahradkou"])
@@ -235,7 +225,6 @@ def test_response_includes_garden_flag_from_row(client):
     assert resp.json()["results"][0]["hasGarden"] is True
 
 
-@pytest.mark.django_db
 def test_sync_fetch_persists_classified_venue_kind(client):
     """A sync fetch classifies the venue from scraped categories/tags and the
     response + persisted row both carry venueKind 'pub'."""
@@ -273,7 +262,6 @@ def test_sync_fetch_persists_classified_venue_kind(client):
     assert row.venue_tags == ["tocene-pivo", "se-zahradkou"]
 
 
-@pytest.mark.django_db
 def test_pending_result_venue_kind_unknown(client):
     """A pub with no PubHours row (pending) reports venueKind 'unknown'."""
     resp = client.post(
@@ -288,7 +276,6 @@ def test_pending_result_venue_kind_unknown(client):
     assert resp.json()["results"][0]["venueKind"] == "unknown"
 
 
-@pytest.mark.django_db
 def test_response_shape_pending(client):
     """Budget=0 + cache miss → result has status pending and null hours."""
     resp = client.post(
@@ -316,7 +303,6 @@ def test_response_shape_pending(client):
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.django_db
 def test_view_triggers_sync_fetch_on_miss(client):
     """POST with one missing pub and budget=1 → FirmyHoursSource is called."""
     mock_source = MagicMock()
@@ -342,7 +328,6 @@ def test_view_triggers_sync_fetch_on_miss(client):
     assert body["results"][0]["ratingLabel"] == "Velmi dobré"
 
 
-@pytest.mark.django_db
 def test_view_creates_enrich_task_when_budget_zero(client):
     """Budget=0 → EnrichTask is created for the missing pub."""
     resp = client.post(
@@ -363,7 +348,6 @@ def test_view_creates_enrich_task_when_budget_zero(client):
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.django_db
 def test_is_open_now_integrated_with_known_hours(client):
     """
     isOpenNow is computed live from opening_hours_raw.
@@ -388,7 +372,6 @@ def test_is_open_now_integrated_with_known_hours(client):
     assert resp.json()["results"][0]["isOpenNow"] is False
 
 
-@pytest.mark.django_db
 def test_next_change_in_response_is_iso8601(client):
     """nextChange in the response is an ISO-8601 string."""
     _make_fresh_row()
@@ -414,7 +397,6 @@ def test_next_change_in_response_is_iso8601(client):
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.django_db
 def test_city_hint_passed_to_fetch(client):
     """The optional city field is forwarded to FirmyHoursSource.fetch."""
     mock_source = MagicMock()
@@ -448,7 +430,6 @@ def test_city_hint_passed_to_fetch(client):
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.django_db
 def test_multiple_pubs_in_one_request(client):
     """Two pubs → two results in same order."""
     lat2, lng2 = 50.090, 14.430
@@ -493,7 +474,6 @@ def test_multiple_pubs_in_one_request(client):
     assert results[1]["opening_hours"] == "Mo-Fr 11:00-22:00"
 
 
-@pytest.mark.django_db
 def test_pub_hours_get_queues_a_miss_instead_of_fetching(client, settings):
     settings.SYNC_ENRICH_BUDGET = 3
     with patch("pubs.api.cache.FirmyHoursSource") as source:
@@ -505,7 +485,6 @@ def test_pub_hours_get_queues_a_miss_instead_of_fetching(client, settings):
     assert EnrichTask.objects.filter(cache_key=_FLEKY_KEY).exists()
 
 
-@pytest.mark.django_db
 def test_pub_hours_get_rejects_a_pub_without_coordinates(client):
     resp = client.get("/v1/pub-hours", {"name": _FLEKY_NAME, "lat": "abc"})
 

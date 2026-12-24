@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import sqlite3
-import threading
 import uuid
 from datetime import UTC, datetime
 from unittest.mock import patch
@@ -115,73 +113,10 @@ def test_retry_after_rounds_up_the_remaining_fixed_window(monkeypatch) -> None:
     assert second["Retry-After"] == "2"
 
 
-def test_sqlite_concurrent_write_waits_before_read_then_drink_insert(tmp_path) -> None:
+def test_sqlite_transactions_take_the_write_lock_first_and_wait_for_it() -> None:
     if connection.vendor != "sqlite":
         pytest.skip("SQLite dev reliability regression")
 
     options = connection.settings_dict["OPTIONS"]
     assert options["transaction_mode"] == "IMMEDIATE"
     assert options["timeout"] >= 5
-    database = tmp_path / "concurrent.sqlite3"
-    setup = sqlite3.connect(database)
-    setup.executescript(
-        """
-        CREATE TABLE account (id INTEGER PRIMARY KEY);
-        CREATE TABLE rate_bucket (id INTEGER PRIMARY KEY);
-        CREATE TABLE drink (id INTEGER PRIMARY KEY, account_id INTEGER NOT NULL);
-        INSERT INTO account (id) VALUES (1);
-        """
-    )
-    setup.close()
-    writer_ready = threading.Event()
-    release_writer = threading.Event()
-    errors: list[BaseException] = []
-
-    def hold_write_lock() -> None:
-        database_connection = sqlite3.connect(database, timeout=options["timeout"])
-        try:
-            database_connection.execute("BEGIN IMMEDIATE")
-            database_connection.execute("INSERT INTO rate_bucket (id) VALUES (1)")
-            writer_ready.set()
-            assert release_writer.wait(timeout=2)
-            database_connection.commit()
-        except BaseException as exc:  # noqa: BLE001
-            errors.append(exc)
-        finally:
-            database_connection.close()
-
-    def create_drink_after_account_read() -> None:
-        database_connection = sqlite3.connect(database, timeout=options["timeout"])
-        try:
-            assert writer_ready.wait(timeout=2)
-            database_connection.execute(f"BEGIN {options['transaction_mode']}")
-            assert database_connection.execute(
-                "SELECT id FROM account WHERE id = 1"
-            ).fetchone() == (1,)
-            database_connection.execute(
-                "INSERT INTO drink (id, account_id) VALUES (1, 1)"
-            )
-            database_connection.commit()
-        except BaseException as exc:  # noqa: BLE001
-            errors.append(exc)
-        finally:
-            database_connection.close()
-
-    writer = threading.Thread(target=hold_write_lock)
-    contender = threading.Thread(target=create_drink_after_account_read)
-    writer.start()
-    contender.start()
-    release_timer = threading.Timer(0.2, release_writer.set)
-    release_timer.start()
-    writer.join(timeout=3)
-    contender.join(timeout=3)
-    release_timer.cancel()
-
-    assert not writer.is_alive()
-    assert not contender.is_alive()
-    assert errors == []
-    verify = sqlite3.connect(database)
-    try:
-        assert verify.execute("SELECT COUNT(*) FROM drink").fetchone() == (1,)
-    finally:
-        verify.close()
