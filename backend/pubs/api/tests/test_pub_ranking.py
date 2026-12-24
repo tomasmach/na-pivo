@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 from io import StringIO
 
 import pytest
@@ -188,6 +188,37 @@ def test_move_compares_with_last_weeks_final_order(client):
         ("Pegas", 1),
         ("U Zlatého tygra", -1),
     ]
+
+
+def _computed_at() -> dict:
+    return dict(PubRanking.objects.values_list("name", "computed_at"))
+
+
+@pytest.mark.django_db
+def test_a_rebuild_saves_only_the_pubs_that_changed(client):
+    for pub, stars in ((TYGR, [5, 5, 5]), (PEGAS, [4, 4, 4]), (FLEKU, [2, 2, 2])):
+        _directory(pub)
+        _rate_many(client, pub, stars)
+    # Wednesday noon, so an hour later is the same ranking week.
+    first = timezone.make_aware(datetime(2027, 1, 6, 12))
+    assert refresh_pub_ranking(first) == 3
+
+    second = first + timedelta(hours=2)
+    assert refresh_pub_ranking(second) == 3
+    assert sorted(_computed_at().values()) == [first, first, second]
+    assert refresh_pub_ranking(second + timedelta(minutes=5)) is None
+
+    _rate_many(client, FLEKU, [5] * 7)
+    third = second + timedelta(hours=2)
+    refresh_pub_ranking(third)
+    assert PubRanking.objects.get(name="U Fleků").rank == 2
+    assert _computed_at()["U Fleků"] == _computed_at()["Pegas"] == third
+    assert _computed_at()["U Zlatého tygra"] < third
+
+    next_week = first + timedelta(days=7)
+    refresh_pub_ranking(next_week)
+    assert set(_computed_at().values()) == {next_week}
+    assert all(row.last_week_rank == row.rank for row in PubRanking.objects.all())
 
 
 @pytest.mark.django_db

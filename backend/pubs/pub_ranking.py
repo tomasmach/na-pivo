@@ -75,6 +75,27 @@ def _brands(cache_keys: list[str], now: datetime) -> dict[str, str]:
     }
 
 
+_RANKED_FIELDS = (
+    "name",
+    "city",
+    "lat",
+    "lng",
+    "rank",
+    "last_week_rank",
+    "week_start",
+    "rating_count",
+    "rating_avg",
+    "stars",
+    "tag_counts",
+    "top_tag",
+    "brand_name",
+)
+
+
+def _ranked_values(row: PubRanking) -> list:
+    return [getattr(row, field) for field in _RANKED_FIELDS]
+
+
 def refresh_pub_ranking(now: datetime | None = None, *, force: bool = False) -> int | None:
     """Rebuild the pub ranking rows. Returns how many pubs it ranked, or None when it was fresh."""
 
@@ -137,6 +158,7 @@ def refresh_pub_ranking(now: datetime | None = None, *, force: bool = False) -> 
 
     monday = _monday(timezone.localdate(now))
     existing = {row.cache_key: row for row in PubRanking.objects.filter(cache_key__in=keys)}
+    before = {cache_key: _ranked_values(row) for cache_key, row in existing.items()}
     to_create: list[PubRanking] = []
     to_update: list[PubRanking] = []
     for cache_key, pub in per_pub.items():
@@ -162,27 +184,14 @@ def refresh_pub_ranking(now: datetime | None = None, *, force: bool = False) -> 
         row.brand_name = brands.get(cache_key, "")
         row.computed_at = now
 
+    # The newest computed_at says when the ranking was last rebuilt, so one row is saved even when none changed.
+    changed = [row for row in to_update if _ranked_values(row) != before[row.cache_key]]
     with transaction.atomic():
         PubRanking.objects.exclude(cache_key__in=keys).delete()
         PubRanking.objects.bulk_create(to_create, batch_size=500)
         PubRanking.objects.bulk_update(
-            to_update,
-            [
-                "name",
-                "city",
-                "lat",
-                "lng",
-                "rank",
-                "last_week_rank",
-                "week_start",
-                "rating_count",
-                "rating_avg",
-                "stars",
-                "tag_counts",
-                "top_tag",
-                "brand_name",
-                "computed_at",
-            ],
+            changed or to_update[:1],
+            [*_RANKED_FIELDS, "computed_at"],
             batch_size=500,
         )
     return len(ranks)
