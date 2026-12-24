@@ -1,0 +1,74 @@
+name: Dependency audit
+
+# A new advisory turns this red without any change in the repo, so it runs on its own: every day on
+# dev, and on pull requests that change dependencies. Dependency review in ci.yml still blocks a
+# pull request that brings in a vulnerable package.
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - package.json
+      - package-lock.json
+      - audit-ci.jsonc
+      - backend/pyproject.toml
+      - backend/uv.lock
+      - .github/workflows/dependency-audit.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-audit-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobile:
+    name: Mobile dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Audit production dependencies
+        run: npm run audit:ci
+
+  backend:
+    name: Backend dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          python-version: "3.14"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Audit dependencies
+        # CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9) crashes Pillow's ImageMath on integer divide and
+        # modulo. No fixed release exists as of 2026-12-22 and the backend never uses ImageMath;
+        # Ruff bans it in backend/pyproject.toml. Remove the ban and every --ignore-vuln for it
+        # (here, README.md, CONTRIBUTING.md, pull_request_template.md) together with the update
+        # to the first Pillow release after 13.0.0 that fixes it.
+        run: uv run pip-audit --ignore-vuln CVE-2026-137940
