@@ -21,8 +21,6 @@ import {
   type AccountExportActionResult,
   type AuthProvider,
   type AuthResult,
-  type ContentReportReason,
-  type NicknameAvailability,
 } from '@/data/auth';
 import { FALLBACK_LEVELS, FALLBACK_XP_RULES } from '@/data/mapperXp';
 import { reconcileDiarySnapshot, restoreAccountDiary, type DiarySnapshot } from '@/data/diarySync';
@@ -169,7 +167,6 @@ interface AccountState {
     isPublic?: boolean;
     showAsPubRegular?: boolean;
   }) => Promise<AuthResult>;
-  checkNicknameAvailable: (nickname: string) => Promise<NicknameAvailability>;
   uploadAvatar: (localUri: string) => Promise<AuthResult>;
   removeAvatar: () => Promise<AuthResult>;
 
@@ -184,11 +181,6 @@ interface AccountState {
     transactionId?: string;
     expiresAt?: string | null;
   }) => Promise<AuthResult>;
-  reportProfileContent: (params: {
-    targetAccountId: string;
-    reason: ContentReportReason;
-    comment?: string;
-  }) => Promise<AuthActionResult>;
   requestPasswordReset: (email: string) => Promise<AuthActionResult>;
   requestEmailVerification: () => Promise<AuthActionResult>;
   verifyEmail: (token: string) => Promise<AuthActionResult>;
@@ -406,11 +398,7 @@ export const useAccountStore = create<AccountState>((set, get) => {
     refreshBadges: async () => {
       const token = get().session?.token;
       const ticket = takeProfileTicket();
-      let fresh = await auth.fetchBadgeProgress();
-      if (fresh === 'unsupported') {
-        const profile = await auth.fetchAccountProfile();
-        fresh = profile?.badgeProgress ? { id: profile.id, badgeProgress: profile.badgeProgress } : null;
-      }
+      const fresh = await auth.fetchBadgeProgress();
       if (!fresh || get().session?.token !== token) return;
       const current = get().profile;
       if (current?.id !== fresh.id || !claimProfileWrite(ticket)) return;
@@ -478,8 +466,6 @@ export const useAccountStore = create<AccountState>((set, get) => {
     setPassword: (params) => auth.setPassword(params).then(applyProfileResult),
 
     updateProfile: (params) => auth.updateProfile(params).then(applyProfileResult),
-    // Thin pass-through: advisory check, never writes store state.
-    checkNicknameAvailable: (nickname) => auth.checkNicknameAvailable(nickname),
     uploadAvatar: (localUri) => auth.uploadAvatar(localUri).then(applyProfileResult),
     removeAvatar: () => auth.removeAvatar().then(applyProfileResult),
 
@@ -512,7 +498,6 @@ export const useAccountStore = create<AccountState>((set, get) => {
     },
     exportAccountData: () => auth.exportAccountData(),
     restorePurchases: (params) => auth.restorePurchases(params).then(applyProfileResult),
-    reportProfileContent: (params) => auth.reportProfileContent(params),
     requestPasswordReset: (email) => auth.requestPasswordReset(email),
     requestEmailVerification: () => auth.requestEmailVerification(),
     verifyEmail: async (token) => {
@@ -556,11 +541,6 @@ export function selectNeedsNickname(state: AccountState): boolean {
 /** Current nickname handle (without leading @), or null. */
 export function selectNickname(state: AccountState): string | null {
   return state.profile?.nickname ?? null;
-}
-
-/** Absolute avatar URL, or null when none is set. */
-export function selectAvatarUrl(state: AccountState): string | null {
-  return state.profile?.avatarUrl ?? null;
 }
 
 /** Public-by-default visibility (true when no profile yet). */

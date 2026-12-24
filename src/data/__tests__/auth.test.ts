@@ -207,7 +207,6 @@ describe('registerEmail', () => {
           total_spent_czk: 720,
           max_visits_to_one_pub: 5,
         },
-        usage: { walked_distance_m: 1234 },
       }),
     );
 
@@ -249,7 +248,6 @@ describe('registerEmail', () => {
         totalSpentCzk: 720,
         maxVisitsToOnePub: 5,
       },
-      usage: { walkedDistanceM: 1234 },
     });
 
     // 'ensure' bearer claims the current anonymous account first.

@@ -6,7 +6,6 @@ import {
   ensureHistoricalDrinkBatchQueued,
   flushDrinksQueue,
   getDrinksQueueBoundaryGeneration,
-  releaseHistoricalDrinkBatch,
   removeQueuedDrink,
   updateQueuedDrinkBeerName,
 } from '../drinksQueue';
@@ -195,15 +194,6 @@ describe('flushDrinksQueue', () => {
     const queue = await readQueue();
     expect(queue).toHaveLength(1);
     expect(queue[0].client_id).toBe('b');
-  });
-
-  it('drops a permanently-rejected drink during flush', async () => {
-    (submitDrink as jest.Mock).mockResolvedValue('retry');
-    await enqueueDrink(entry({ client_id: 'a' }));
-
-    (submitDrink as jest.Mock).mockResolvedValue('permanent-error');
-    await flushDrinksQueue();
-    expect(await readQueue()).toHaveLength(0);
   });
 
   it('keeps a rejected drink in the diary, flags it once and never resends it', async () => {
@@ -482,28 +472,6 @@ describe('ensureHistoricalDrinkBatchQueued', () => {
     expect(queue).toHaveLength(200);
     expect(queue[0].client_id).toBe('existing-0');
     expect(queue[199].client_id).toBe('history-a');
-    releaseHistoricalDrinkBatch(result.acceptedClientIds);
-  });
-
-  it('does not evict an accepted seed ID if a normal count lands before its flush check', async () => {
-    const existing = Array.from({ length: 199 }, (_, index) =>
-      entry({ client_id: `existing-${index}` }),
-    );
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
-    const generation = getDrinksQueueBoundaryGeneration();
-    const result = await ensureHistoricalDrinkBatchQueued(
-      [entry({ client_id: 'history-protected' })],
-      generation,
-    );
-
-    await enqueueDrink(entry({ client_id: 'new-count' }), { deliver: false });
-
-    const ids = (await readQueue()).map((queued) => queued.client_id);
-    expect(ids).toHaveLength(201);
-    expect(ids).toContain('history-protected');
-    expect(ids).toContain('new-count');
-    expect(ids).toContain('existing-0');
-    releaseHistoricalDrinkBatch(result.acceptedClientIds);
   });
 
   it('rejects a captured batch after an account-boundary clear', async () => {

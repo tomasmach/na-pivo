@@ -14,7 +14,6 @@ jest.mock('../drinksQueue', () => ({
   flushDrinksQueue: () => mockFlushQueue(),
   getDrinksQueueBoundaryGeneration: () => mockGetBoundary(),
   getQueuedDrinkIds: (ids: readonly string[]) => mockGetQueuedIds(ids),
-  releaseHistoricalDrinkBatch: jest.fn(),
 }));
 
 import {

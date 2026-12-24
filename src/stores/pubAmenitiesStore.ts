@@ -76,8 +76,6 @@ interface PubAmenitiesState {
    * amenities at the same pub are untouched.
    */
   setVote: (pubKey: string, amenityKey: AmenityKey, vote: AmenityVote | null) => void;
-  /** Remove all of a pub's votes (undo-all / account wipe). */
-  clearPub: (pubKey: string) => void;
   /**
    * Merge a batch of server votes (the PULL side). Per-(pubKey, amenityKey) LWW by
    * updatedAt: a row only overwrites the local entry when strictly newer. A
@@ -96,37 +94,6 @@ function isStrictlyNewer(candidate: string, existing: string | undefined): boole
   const candidateMs = Date.parse(candidate);
   const existingMs = Date.parse(existing);
   return Number.isFinite(candidateMs) && candidateMs > existingMs;
-}
-
-/**
- * Migrate persisted votes to the current shape. v1 ships a REAL migrate (not an
- * empty slot): it filters persisted votes through isKnownAmenityKey and prunes
- * empty pubs, so a future catalogue change has a defined, testable entry point and
- * unknown persisted keys can't crash rehydrate. Exported for unit testing.
- */
-export function migratePubAmenities(persisted: unknown, _version: number): PubAmenitiesState {
-  const base = (persisted ?? {}) as Partial<PubAmenitiesState>;
-  const legacy = (base.votes ?? {}) as Record<string, Record<string, unknown>>;
-  const votes: Record<string, PubAmenityVotes> = {};
-
-  for (const [pubKey, rawPub] of Object.entries(legacy)) {
-    if (!rawPub || typeof rawPub !== 'object') continue;
-    const pubVotes: PubAmenityVotes = {};
-    for (const [amenityKey, rawEntry] of Object.entries(rawPub)) {
-      if (!isKnownAmenityKey(amenityKey)) continue;
-      const entry = rawEntry as Partial<AmenityVoteEntry>;
-      if (
-        entry &&
-        (entry.vote === 'yes' || entry.vote === 'no') &&
-        typeof entry.updatedAt === 'string'
-      ) {
-        pubVotes[amenityKey] = { vote: entry.vote, updatedAt: entry.updatedAt };
-      }
-    }
-    if (Object.keys(pubVotes).length > 0) votes[pubKey] = pubVotes;
-  }
-
-  return { ...(base as PubAmenitiesState), votes };
 }
 
 export const usePubAmenitiesStore = create<PubAmenitiesState>()(
@@ -156,14 +123,6 @@ export const usePubAmenitiesStore = create<PubAmenitiesState>()(
               [pubKey]: { ...prevPub, [amenityKey]: entry },
             },
           };
-        }),
-
-      clearPub: (pubKey) =>
-        set((state) => {
-          if (!state.votes[pubKey]) return state;
-          const next = { ...state.votes };
-          delete next[pubKey];
-          return { votes: next };
         }),
 
       hydrateVotes: (rows) => {
@@ -206,7 +165,6 @@ export const usePubAmenitiesStore = create<PubAmenitiesState>()(
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({ votes: state.votes }),
-      migrate: migratePubAmenities,
     },
   ),
 );

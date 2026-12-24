@@ -79,21 +79,9 @@ function ledgerFrom(raw: unknown): BadgeLedger {
   };
 }
 
-export interface BadgeSheet {
-  key: BadgeKey;
-  /** The medal went up since it was last opened, so it mints itself once. */
-  minting: boolean;
-  /** New per opening, so the next opening starts fresh. */
-  session: number;
-}
-
 interface BadgeStore extends BadgeLedger {
-  /** The last medal opened anywhere in the app; it stays while the sheet fades out. */
-  sheet: BadgeSheet | null;
-  sheetOpen: boolean;
   observe: (accountId: string, tiers: Partial<Record<BadgeKey, number>>) => BadgeKey[];
-  open: (key: BadgeKey) => void;
-  close: () => void;
+  markOpened: (key: BadgeKey) => void;
   reset: () => void;
 }
 
@@ -101,22 +89,17 @@ export const useBadgeStore = create<BadgeStore>()(
   persist(
     (set, get) => ({
       ...EMPTY_LEDGER,
-      sheet: null,
-      sheetOpen: false,
 
       observe: (accountId, tiers) => {
         const { ledger, raised } = observeTiers(get(), accountId, tiers);
         set(ledger);
         return raised;
       },
-      open: (key) =>
+      markOpened: (key) =>
         set((state) => ({
-          sheet: { key, minting: state.unopened.includes(key), session: (state.sheet?.session ?? 0) + 1 },
-          sheetOpen: true,
           unopened: state.unopened.filter((unopened) => unopened !== key),
         })),
-      close: () => set({ sheetOpen: false }),
-      reset: () => set({ ...EMPTY_LEDGER, sheet: null, sheetOpen: false }),
+      reset: () => set(EMPTY_LEDGER),
     }),
     {
       name: BADGE_STORAGE_KEY,

@@ -22,7 +22,6 @@ import {
   flushDrinksQueue,
   getDrinksQueueBoundaryGeneration,
   getQueuedDrinkIds,
-  releaseHistoricalDrinkBatch,
 } from './drinksQueue';
 import { decodeGeohash8, geohash8 } from './geohash';
 import {
@@ -222,74 +221,69 @@ async function runHistorySeed(): Promise<void> {
       cancellationAtStart !== cancellationGeneration ||
       queueBoundaryAtStart !== getDrinksQueueBoundaryGeneration()
     ) {
-      releaseHistoricalDrinkBatch(result.acceptedClientIds);
       return;
     }
     // Full queue/storage failure: defer to a later lifecycle. Do not spin and
     // do not start a throttle timer because no historical POST was attempted.
     if (result.acceptedClientIds.length === 0) return;
 
-    try {
-      await flushDrinksQueue();
-      if (
-        cancellationAtStart !== cancellationGeneration ||
-        queueBoundaryAtStart !== getDrinksQueueBoundaryGeneration()
-      ) {
-        return;
-      }
+    await flushDrinksQueue();
+    if (
+      cancellationAtStart !== cancellationGeneration ||
+      queueBoundaryAtStart !== getDrinksQueueBoundaryGeneration()
+    ) {
+      return;
+    }
 
-      // Even duplicate/idempotent requests consume API throttle capacity.
-      nextWaveNotBeforeMs = Date.now() + SEED_WAVE_INTERVAL_MS;
-      const pending = await getQueuedDrinkIds(result.acceptedClientIds);
-      if (pending.length > 0) {
-        const pendingMarker = JSON.stringify({
-          clientIds: [...processed],
-          nextWaveAt: nextWaveNotBeforeMs,
-        });
-        try {
-          await AsyncStorage.setItem(DRINKS_HISTORY_PROGRESS_KEY, pendingMarker);
-          if (
-            cancellationAtStart !== cancellationGeneration ||
-            queueBoundaryAtStart !== getDrinksQueueBoundaryGeneration()
-          ) {
-            if ((await AsyncStorage.getItem(DRINKS_HISTORY_PROGRESS_KEY)) === pendingMarker) {
-              await AsyncStorage.removeItem(DRINKS_HISTORY_PROGRESS_KEY);
-            }
-          }
-        } catch {
-          // Retryable queue rows remain durable; the guard stays unset.
-        }
-        return;
-      }
-
-      for (const clientId of result.acceptedClientIds) processed.add(clientId);
-      const progressMarker = JSON.stringify({
+    // Even duplicate/idempotent requests consume API throttle capacity.
+    nextWaveNotBeforeMs = Date.now() + SEED_WAVE_INTERVAL_MS;
+    const pending = await getQueuedDrinkIds(result.acceptedClientIds);
+    if (pending.length > 0) {
+      const pendingMarker = JSON.stringify({
         clientIds: [...processed],
         nextWaveAt: nextWaveNotBeforeMs,
       });
       try {
-        await AsyncStorage.setItem(DRINKS_HISTORY_PROGRESS_KEY, progressMarker);
-      } catch {
-        scheduleNextWave(cancellationAtStart, queueBoundaryAtStart);
-        return;
-      }
-      if (
-        cancellationAtStart !== cancellationGeneration ||
-        queueBoundaryAtStart !== getDrinksQueueBoundaryGeneration()
-      ) {
-        try {
-          if ((await AsyncStorage.getItem(DRINKS_HISTORY_PROGRESS_KEY)) === progressMarker) {
+        await AsyncStorage.setItem(DRINKS_HISTORY_PROGRESS_KEY, pendingMarker);
+        if (
+          cancellationAtStart !== cancellationGeneration ||
+          queueBoundaryAtStart !== getDrinksQueueBoundaryGeneration()
+        ) {
+          if ((await AsyncStorage.getItem(DRINKS_HISTORY_PROGRESS_KEY)) === pendingMarker) {
             await AsyncStorage.removeItem(DRINKS_HISTORY_PROGRESS_KEY);
           }
-        } catch {
-          // clearLocalPrivateAccountData also removes the key.
         }
-        return;
+      } catch {
+        // Retryable queue rows remain durable; the guard stays unset.
       }
-      if (!result.persisted) return;
-    } finally {
-      releaseHistoricalDrinkBatch(result.acceptedClientIds);
+      return;
     }
+
+    for (const clientId of result.acceptedClientIds) processed.add(clientId);
+    const progressMarker = JSON.stringify({
+      clientIds: [...processed],
+      nextWaveAt: nextWaveNotBeforeMs,
+    });
+    try {
+      await AsyncStorage.setItem(DRINKS_HISTORY_PROGRESS_KEY, progressMarker);
+    } catch {
+      scheduleNextWave(cancellationAtStart, queueBoundaryAtStart);
+      return;
+    }
+    if (
+      cancellationAtStart !== cancellationGeneration ||
+      queueBoundaryAtStart !== getDrinksQueueBoundaryGeneration()
+    ) {
+      try {
+        if ((await AsyncStorage.getItem(DRINKS_HISTORY_PROGRESS_KEY)) === progressMarker) {
+          await AsyncStorage.removeItem(DRINKS_HISTORY_PROGRESS_KEY);
+        }
+      } catch {
+        // clearLocalPrivateAccountData also removes the key.
+      }
+      return;
+    }
+    if (!result.persisted) return;
 
     if (entries.some((entry) => !processed.has(entry.client_id))) {
       scheduleNextWave(cancellationAtStart, queueBoundaryAtStart);

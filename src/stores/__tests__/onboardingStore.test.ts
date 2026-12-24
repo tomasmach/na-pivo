@@ -5,8 +5,6 @@
  * and a device that already completed the onboarding.
  */
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
@@ -26,7 +24,6 @@ function requireStore() {
 
 beforeEach(() => {
   jest.resetModules();
-  (AsyncStorage as any).__INTERNAL_MOCK_STORAGE__ = {};
 });
 
 afterEach(() => {

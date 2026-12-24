@@ -6,7 +6,6 @@ import { pulledRecently, trackForegroundPull } from '../foregroundPulls';
 import { loadBeerPhotos, useBeerPhotosStore } from '@/stores/beerPhotosStore';
 import { useBeerWatchStore } from '@/stores/beerWatchStore';
 import { useCommunityStore } from '@/stores/communityStore';
-import { useContestResultsStore } from '@/stores/contestResultsStore';
 import { useHomeEveningStore } from '@/stores/homeEveningStore';
 import { usePubAmenitiesStore } from '@/stores/pubAmenitiesStore';
 import { usePubRatingsStore } from '@/stores/pubRatingsStore';
@@ -90,10 +89,6 @@ beforeEach(async () => {
 
 it('clears local private stores and private sync queue storage', async () => {
   useHomeEveningStore.setState({ evening: { activityId: 'plan-1', hostName: '@klara', startedAt: '2026-06-14T19:00:00.000Z' } });
-  useContestResultsStore.setState({
-    lastSeenResultsContestId: 'round-0',
-    counterNudgeDismissal: { contestId: 'round-1', onLastDay: false },
-  });
   useTallyStore.setState({
     current: session(),
     history: [session({ clientId: 'visit-2' })],
@@ -141,7 +136,6 @@ it('clears local private stores and private sync queue storage', async () => {
     locationSet: true,
     loaded: true,
   });
-  // A friend's profile left open in a right half of the open iPhone Duo.
 
   for (const key of PRIVATE_KEYS) {
     await AsyncStorage.setItem(key, JSON.stringify({ private: true }));
@@ -180,10 +174,6 @@ it('clears local private stores and private sync queue storage', async () => {
   });
   expect(useSettingsStore.getState().homePoint).toBeNull();
   expect(useSettingsStore.getState().navigationProvider).toBe('mapy');
-  expect(useContestResultsStore.getState()).toMatchObject({
-    lastSeenResultsContestId: null,
-    counterNudgeDismissal: null,
-  });
 
   const settings = JSON.parse(
     await AsyncStorage.getItem('na-pivo-settings') as string,
@@ -221,12 +211,12 @@ it('removes retired 2.0 private data and settings while retaining public caches 
   for (const key of retiredKeys) await AsyncStorage.setItem(key, '{malformed private data');
   await AsyncStorage.setItem('na-pivo-pubs-snapshot', 'public-pubs');
   useSettingsStore.setState({
-    marketingEmailsEnabled: true, lastSeenPartyStreak: 12, navigationProvider: 'mapy', hapticEnabled: false,
+    marketingEmailsEnabled: true, navigationProvider: 'mapy', hapticEnabled: false,
     bodyProfile: { sex: 'male', age: 32, heightCm: 182, weightKg: 84 },
   });
   await AsyncStorage.setItem('na-pivo-settings', JSON.stringify({ version: 1, state: {
     navigationProvider: 'mapy', hapticEnabled: false,
-    homePoint: { lat: 50, lng: 14 }, marketingEmailsEnabled: true, lastSeenPartyStreak: 12,
+    homePoint: { lat: 50, lng: 14 }, marketingEmailsEnabled: true,
     bodyProfile: { sex: 'male', age: 32, heightCm: 182, weightKg: 84 },
     pendingAccountPreferences: { home_point: { lat: 50, lng: 14 } },
     pendingAccountPreferencesOwnerId: 'old-account',
@@ -237,11 +227,11 @@ it('removes retired 2.0 private data and settings while retaining public caches 
   for (const key of retiredKeys) expect(await AsyncStorage.getItem(key)).toBeNull();
   expect(await AsyncStorage.getItem('na-pivo-pubs-snapshot')).toBe('public-pubs');
   expect(useSettingsStore.getState()).toMatchObject({
-    homePoint: null, marketingEmailsEnabled: false, lastSeenPartyStreak: 0, bodyProfile: null,
+    homePoint: null, marketingEmailsEnabled: false, bodyProfile: null,
   });
   const settings = JSON.parse((await AsyncStorage.getItem('na-pivo-settings'))!);
   expect(settings.state).toMatchObject({
-    homePoint: null, marketingEmailsEnabled: false, lastSeenPartyStreak: 0, bodyProfile: null,
+    homePoint: null, marketingEmailsEnabled: false, bodyProfile: null,
     pendingAccountPreferences: {}, pendingAccountPreferencesOwnerId: null,
     navigationProvider: 'mapy',
   });

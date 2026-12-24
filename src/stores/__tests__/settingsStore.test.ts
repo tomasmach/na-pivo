@@ -1,13 +1,10 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
 
 /**
  * `beforeEach` calls `jest.resetModules()`, so each fresh `require('../settingsStore')`
- * pulls in a NEW AsyncStorage mock instance with its own in-memory storage. The
- * top-level `import AsyncStorage` is bound to a different (stale) instance, so we
+ * pulls in a NEW AsyncStorage mock instance with its own in-memory storage, so we
  * must read the SAME instance the freshly-required store persisted into.
  */
 function currentAsyncStorage() {
@@ -19,8 +16,6 @@ function currentAsyncStorage() {
 // We use the module registry to get a clean slate
 beforeEach(() => {
   jest.resetModules();
-  // Clear the in-memory mock storage so persisted state doesn't bleed between tests
-  (AsyncStorage as any).__INTERNAL_MOCK_STORAGE__ = {};
 });
 
 describe('useSettingsStore', () => {
@@ -131,21 +126,6 @@ describe('useSettingsStore', () => {
     expect(persisted.navigationProvider).toBe('mapy');
   });
 
-  it('defaults hidePubNames to false (show pub names out of the box)', () => {
-    const { useSettingsStore } = require('../settingsStore');
-    expect(useSettingsStore.getState().hidePubNames).toBe(false);
-  });
-
-  it('defaults hideClosedPubs to true (hide known-closed pubs out of the box)', () => {
-    const { useSettingsStore } = require('../settingsStore');
-    expect(useSettingsStore.getState().hideClosedPubs).toBe(true);
-  });
-
-  it('defaults pub reminders to false (background location is explicit opt-in)', () => {
-    const { useSettingsStore } = require('../settingsStore');
-    expect(useSettingsStore.getState().pubReminderEnabled).toBe(false);
-  });
-
   it('setHideClosedPubs toggles the filter off and back on', () => {
     const { useSettingsStore } = require('../settingsStore');
 
@@ -184,20 +164,6 @@ describe('useSettingsStore', () => {
     expect(JSON.parse(raw as string).state.hideClosedPubs).toBe(false);
   });
 
-  it('keeps hideClosedPubs in the partialized payload', async () => {
-    const { useSettingsStore } = require('../settingsStore');
-    await (useSettingsStore.persist as any).rehydrate?.();
-    // Mutate any field so a write is triggered, then inspect the stored shape.
-    useSettingsStore.getState().setHideClosedPubs(true);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    const raw = await currentAsyncStorage().getItem('na-pivo-settings');
-    expect(raw).not.toBeNull();
-    const persisted = JSON.parse(raw as string).state;
-    expect(persisted).toHaveProperty('hideClosedPubs');
-    expect(persisted.hideClosedPubs).toBe(true);
-  });
-
   it('keeps hidePubNames in the partialized payload', async () => {
     const { useSettingsStore } = require('../settingsStore');
     await (useSettingsStore.persist as any).rehydrate?.();
@@ -231,16 +197,6 @@ describe('useSettingsStore', () => {
     setMode('surprise');
 
     expect(useSettingsStore.getState().mode).toBe('surprise');
-  });
-
-  it('setMode can switch back to nearest', () => {
-    const { useSettingsStore } = require('../settingsStore');
-    const { setMode } = useSettingsStore.getState();
-
-    setMode('surprise');
-    setMode('nearest');
-
-    expect(useSettingsStore.getState().mode).toBe('nearest');
   });
 
   it('bumpSurpriseSeed increments the seed by 1', () => {

@@ -4,14 +4,13 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-// The store mints a clientId per session via account.generateUuidV4 and, on
-// reset, lazily requires visitsSync to retract visits. Keep both deterministic
+// The store mints a clientId per session via account.generateUuidV4 and
+// lazily requires visitsSync. Keep both deterministic
 // and network-free here.
 let uuidSeq = 0;
 jest.mock('@/data/account', () => ({ generateUuidV4: jest.fn(() => `uuid-${++uuidSeq}`) }));
 
-const deleteVisitByClientId = jest.fn();
-jest.mock('@/data/visitsSync', () => ({ deleteVisitByClientId, syncVisit: jest.fn() }));
+jest.mock('@/data/visitsSync', () => ({ syncVisit: jest.fn() }));
 
 import {
   useTallyStore,
@@ -20,8 +19,6 @@ import {
   shouldStartNewSession,
   sessionCount,
   sessionTotalCzk,
-  sessionBeerCounts,
-  sessionDrinkCount,
   sessionDrinkTypeCounts,
   sessionLastActivityMs,
   resumableSession,
@@ -233,31 +230,7 @@ describe('session rollover by drinking day (04:00 cutoff)', () => {
   });
 });
 
-describe('undoLast', () => {
-  it('removes the most recent drink and returns its id', () => {
-    useTallyStore.getState().addDrink(PUB_A, beer());
-    useTallyStore.getState().addDrink(PUB_A, beer());
-    const lastId = useTallyStore.getState().current?.drinks[1].id;
-    const removed = useTallyStore.getState().undoLast();
-    expect(removed).toBe(lastId);
-    expect(useTallyStore.getState().current?.drinks).toHaveLength(1);
-  });
-
-  it('returns null when there is nothing to undo', () => {
-    expect(useTallyStore.getState().undoLast()).toBeNull();
-    useTallyStore.getState().addDrink(PUB_A, beer());
-    useTallyStore.getState().undoLast();
-    // Session object remains but empty; another undo is a no-op.
-    expect(useTallyStore.getState().undoLast()).toBeNull();
-  });
-
-  it('does not remove the last drink when the expected id no longer matches', () => {
-    useTallyStore.getState().addDrink(PUB_A, beer());
-    useTallyStore.getState().addDrink(PUB_A, beer());
-    expect(useTallyStore.getState().undoLast('id-1')).toBeNull();
-    expect(useTallyStore.getState().current?.drinks).toHaveLength(2);
-  });
-
+describe('markDrinkSynced', () => {
   it('marks a drink as synced so delivered drinks are not treated as pending undo', () => {
     useTallyStore.getState().addDrink(PUB_A, beer());
     useTallyStore.getState().markDrinkSynced('id-1');
@@ -435,22 +408,13 @@ describe('history cap', () => {
   });
 });
 
-describe('totals + per-beer counts', () => {
+describe('totals', () => {
   it('sums count and price for the current session', () => {
     useTallyStore.getState().addDrink(PUB_A, beer({ priceCzk: 60 }));
     useTallyStore.getState().addDrink(PUB_A, beer({ priceCzk: 45 }));
     const { current } = useTallyStore.getState();
     expect(sessionCount(current)).toBe(2);
     expect(sessionTotalCzk(current)).toBe(105);
-  });
-
-  it('counts per beer keyed by normalized name + volume', () => {
-    useTallyStore.getState().addDrink(PUB_A, beer({ beerName: 'Plzeň', volumeMl: 500 }));
-    useTallyStore.getState().addDrink(PUB_A, beer({ beerName: ' plzeň ', volumeMl: 500 }));
-    useTallyStore.getState().addDrink(PUB_A, beer({ beerName: 'Plzeň', volumeMl: 300 }));
-    const counts = sessionBeerCounts(useTallyStore.getState().current);
-    expect(counts.get('plzeň|500')).toBe(2);
-    expect(counts.get('plzeň|300')).toBe(1);
   });
 
   it('keeps non-beers in the evening total but out of beer counts', () => {
@@ -466,16 +430,13 @@ describe('totals + per-beer counts', () => {
     const { current } = useTallyStore.getState();
 
     expect(sessionCount(current)).toBe(1);
-    expect(sessionDrinkCount(current)).toBe(3);
     expect(sessionTotalCzk(current)).toBe(176);
     expect(sessionDrinkTypeCounts(current)).toEqual({ beer: 1, soft_drink: 1, shot: 1, wine: 0 });
-    expect(sessionBeerCounts(current).has('kofola|400')).toBe(false);
   });
 
   it('totals are 0 for a null session', () => {
     expect(sessionCount(null)).toBe(0);
     expect(sessionTotalCzk(null)).toBe(0);
-    expect(sessionBeerCounts(null).size).toBe(0);
   });
 
   it('drinks without a price count as beers but add nothing to the total', () => {
@@ -513,24 +474,6 @@ describe('outside ("mimo hospodu") sessions', () => {
     expect(current?.pubKey).toBe('ctx:private');
     expect(history[0]?.pubKey).toBe(PUB_A.pubKey);
     expect(history[0]?.archivedReason).toBe('pub-change');
-  });
-});
-
-describe('reset', () => {
-  it('clears current and history', () => {
-    useTallyStore.getState().addDrink(PUB_A, beer());
-    useTallyStore.getState().addDrink(PUB_B, beer());
-    useTallyStore.getState().reset();
-    expect(useTallyStore.getState().current).toBeNull();
-    expect(useTallyStore.getState().history).toHaveLength(0);
-  });
-
-  it('retracts each wiped session from the backend by its clientId', () => {
-    deleteVisitByClientId.mockClear();
-    useTallyStore.getState().addDrink(PUB_A, beer());
-    const curId = useTallyStore.getState().current?.clientId;
-    useTallyStore.getState().reset();
-    expect(deleteVisitByClientId).toHaveBeenCalledWith(curId);
   });
 });
 
@@ -599,7 +542,7 @@ describe('archiveCurrent (Dopito)', () => {
 
   it('drops an empty pinned session without archiving it', () => {
     useTallyStore.getState().addDrink(PUB_A, beer());
-    useTallyStore.getState().undoLast(); // session object stays, but empty
+    useTallyStore.getState().removeDrink('id-1'); // session object stays, but empty
     useTallyStore.getState().archiveCurrent('manual');
     expect(useTallyStore.getState().current).toBeNull();
     expect(useTallyStore.getState().history).toHaveLength(0);

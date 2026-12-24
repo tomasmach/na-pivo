@@ -41,7 +41,6 @@ import { BADGE_STORAGE_KEY, useBadgeStore } from '@/stores/badgeStore';
 import { clearBeerPhotosForAccountBoundary } from '@/stores/beerPhotosStore';
 import { useBeerWatchStore } from '@/stores/beerWatchStore';
 import { useCommunityStore } from '@/stores/communityStore';
-import { useContestResultsStore } from '@/stores/contestResultsStore';
 import { useHomeEveningStore } from '@/stores/homeEveningStore';
 import { usePartyGroupsStore } from '@/stores/partyGroupsStore';
 import { usePubAmenitiesStore } from '@/stores/pubAmenitiesStore';
@@ -106,7 +105,6 @@ const SETTINGS_STORAGE_KEY = 'na-pivo-settings';
 const PRIVATE_SETTINGS_DEFAULTS = {
   homePoint: null,
   marketingEmailsEnabled: false,
-  lastSeenPartyStreak: 0,
   bodyProfile: null,
   pendingAccountPreferences: {},
   pendingAccountPreferencesOwnerId: null,
@@ -171,11 +169,6 @@ export async function clearLocalPrivateAccountData(): Promise<void> {
   clearLeaderboardsCache();
   // So do the contest snapshot (own entry and votes) and the counter nudge state.
   clearPhotoContestTeaserCache();
-  useContestResultsStore.setState({
-    lastSeenResultsContestId: null,
-    pendingResult: null,
-    counterNudgeDismissal: null,
-  });
   // Výčep publication ledger is tied to the outgoing account's nights.
   forgetSharingPrefsForAccountBoundary();
   useVycepStore.setState({ published: {}, ...DEFAULT_SHARING_PREFS });
