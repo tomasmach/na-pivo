@@ -563,7 +563,7 @@ class TestFirmyHoursSourceFetch:
 
 class TestHttpGuardrails:
     def test_max_redirects_capped(self):
-        """The session caps redirects at 5, not requests' default of 30."""
+        """The session caps redirects at 10, not requests' default of 30."""
         from pubs.enrichment.firmy import _MAX_REDIRECTS
 
         src = _make_source(

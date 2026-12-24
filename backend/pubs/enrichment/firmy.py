@@ -288,9 +288,6 @@ class RawHours:
     opening_hours_raw: str | None
     source: str
     source_ref: str | None
-    matched_name: str | None
-    matched_lat: float | None
-    matched_lng: float | None
     confidence: float
     rating_value: float | None = None
     rating_count: int | None = None
@@ -363,8 +360,6 @@ class FirmyHoursSource:
         Per-request HTTP timeout in seconds.
     daily_cap : int
         Hard cap on the number of Firmy.cz requests per UTC calendar day.
-    min_confidence : float
-        Minimum verify_match score required to accept a result.
     request_budget : Callable[[str], bool] | None
         Reserves one request on a route (DIRECT or PROXY); False refuses it.
         Defaults to an in-process counter capped at daily_cap.
@@ -379,7 +374,6 @@ class FirmyHoursSource:
         min_interval: float = 3.0,
         timeout: int = 15,
         daily_cap: int = 2000,
-        min_confidence: float = MIN_CONFIDENCE,
         request_budget: Callable[[str], bool] | None = None,
         proxy_session: requests.Session | None = None,
         direct_block: DirectBlockMemory | None = None,
@@ -391,7 +385,6 @@ class FirmyHoursSource:
             lambda _route: _global_counter.increment_and_check(self._daily_cap)
         )
         self._direct_block = direct_block or DirectBlockMemory()
-        self._min_confidence = min_confidence
         self._last_request_at: float = 0.0
         self._lock = threading.Lock()
         # Requests actually sent in this source's lifetime, per route.
@@ -1006,7 +999,7 @@ class FirmyHoursSource:
 
         # Step 4: Verify match
         confidence = verify_match(name, lat, lng, c_name, c_lat, c_lng)
-        if confidence < self._min_confidence:
+        if confidence < MIN_CONFIDENCE:
             logger.debug(
                 "firmy: low confidence %.2f for %r → %r (firm %s) — discarding",
                 confidence, name, c_name, firm_id,
@@ -1021,9 +1014,6 @@ class FirmyHoursSource:
             opening_hours_raw=osm_hours,
             source="firmy",
             source_ref=firm_id,
-            matched_name=c_name or None,
-            matched_lat=c_lat,
-            matched_lng=c_lng,
             confidence=confidence,
             rating_value=rating_value,
             rating_count=rating_count,

@@ -18,8 +18,6 @@ names_match         — name-only gate for cache-read collision guard; see match
 name_similarity     — normalized name score used to choose among safe matches
 geohash8            — canonical PubHours cache-key helper (precision 8); see matcher.py
 geohash6            — cache-cell helper for legacy nearby seed rows; see matcher.py
-geohash5            — legacy coarse cell helper; see matcher.py
-geohash5_center     — legacy (lat, lng) centre of a geohash-5 cell; see matcher.py
 TransientFetchError — raised by FirmyHoursSource on a retryable network/proxy error
 OpenRouterVisionSource — AI vision client for the beer-menu scan; see openrouter.py
 OpenRouterDailyCapExceededError — raised by OpenRouterVisionSource when the daily cap is hit
@@ -48,8 +46,6 @@ from .google_places import (  # noqa: F401
 )
 from .is_open import is_open_now, next_change  # noqa: F401
 from .matcher import (  # noqa: F401
-    geohash5,
-    geohash5_center,
     geohash6,
     geohash8,
     name_similarity,
@@ -89,7 +85,5 @@ __all__ = [
     "name_similarity",
     "geohash8",
     "geohash6",
-    "geohash5",
-    "geohash5_center",
     "classify_venue",
 ]

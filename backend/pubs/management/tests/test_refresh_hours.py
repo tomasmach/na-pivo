@@ -36,9 +36,6 @@ _GOOD_RESULT = RawHours(
     opening_hours_raw="Mo,Tu,We,Th,Fr,Sa,Su 10:00-23:00",
     source="firmy",
     source_ref="272313",
-    matched_name="Restaurace U Fleků",
-    matched_lat=_LAT,
-    matched_lng=_LNG,
     confidence=0.95,
 )
 
@@ -46,9 +43,6 @@ _NO_HOURS_RESULT = RawHours(
     opening_hours_raw=None,
     source="firmy",
     source_ref="272313",
-    matched_name="Restaurace U Fleků",
-    matched_lat=_LAT,
-    matched_lng=_LNG,
     confidence=0.85,
 )
 
@@ -331,9 +325,6 @@ class TestStaleRowsAreRefreshed:
             opening_hours_raw="Mo-Fr 11:00-22:00",
             source="firmy",
             source_ref="272313",
-            matched_name=_PUB_NAME,
-            matched_lat=_LAT,
-            matched_lng=_LNG,
             confidence=0.90,
         )
 
@@ -463,9 +454,6 @@ class TestDryRun:
             opening_hours_raw="Mo-Fr 09:00-21:00",
             source="firmy",
             source_ref="272313",
-            matched_name=_PUB_NAME,
-            matched_lat=_LAT,
-            matched_lng=_LNG,
             confidence=0.88,
         )
 
