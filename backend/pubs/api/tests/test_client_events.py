@@ -8,6 +8,7 @@ from unittest.mock import patch
 import pytest
 from django.core.cache import cache
 from django.db import OperationalError, close_old_connections, connection
+from django.test.utils import CaptureQueriesContext
 from psycopg.errors import DeadlockDetected
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -82,10 +83,10 @@ def test_deadlock_reruns_event_transaction_without_duplicates(client):
     real_update = views._update_usage_stats
     calls = 0
 
-    def deadlock_after_writes(event):
+    def deadlock_after_writes(events):
         nonlocal calls
         calls += 1
-        real_update(event)
+        real_update(events)
         if calls == 1:
             exc = OperationalError("deadlock detected")
             exc.__cause__ = DeadlockDetected("deadlock detected")
@@ -127,10 +128,10 @@ def test_event_commit_finishes_before_concurrent_account_purge(client):
     account = Account.objects.get(device_id=_DEVICE_ID)
     event_inserted, allow_commit, purge_started, purge_locked = (Event() for _ in range(4))
 
-    def paused_stats(event):
+    def paused_stats(events):
         event_inserted.set()
         assert allow_commit.wait(5)
-        _update_usage_stats(event)
+        _update_usage_stats(events)
 
     def post_event():
         close_old_connections()
@@ -242,6 +243,42 @@ def test_authenticated_client_events_update_usage_stats(client):
     assert stats_row.client_warning_count == 1
     assert stats_row.last_app_version == "v1.2.0 (42)"
     assert stats_row.last_platform == "ios"
+
+
+@pytest.mark.django_db
+def test_a_batch_adds_up_in_one_write_and_keeps_the_last_known_device(client, django_assert_num_queries):
+    _register(client)
+    account = Account.objects.get(device_id=_DEVICE_ID)
+    ios = {"app_version": "2.5.2", "platform": "ios", "os_version": "27.0"}
+    batch = [
+        {"event": "app_open", "app_version": "2.5.0", "platform": "ios", "os_version": "26.1"},
+        {"event": "app_open", **ios},
+        {"event": "walking_distance", "context": {"distance_m": 300}},
+        {"event": "walking_distance", "context": {"distance_m": 75}},
+        {"event": "not-an-event"},
+        {"event": "app_foreground", "severity": "warning"},
+        {"event": "api_failure", "severity": "error"},
+    ]
+    client.force_authenticate(user=account)
+    with CaptureQueriesContext(connection) as single:
+        client.post("/v1/client-events", data={"events": batch[:1]}, format="json")
+    ClientEvent.objects.all().delete()
+    AccountUsageStats.objects.all().delete()
+
+    with django_assert_num_queries(len(single)):
+        response = client.post("/v1/client-events", data={"events": batch}, format="json")
+
+    assert response.status_code == 202
+    events = list(ClientEvent.objects.order_by("id"))
+    assert [event.event for event in events] == [
+        "app_open", "app_open", "walking_distance", "walking_distance", "app_foreground", "api_failure",
+    ]
+    stats = AccountUsageStats.objects.get(account=account)
+    assert (stats.app_open_count, stats.app_foreground_count, stats.walked_distance_m) == (2, 1, 375)
+    assert (stats.api_failure_count, stats.client_warning_count, stats.client_error_count) == (1, 1, 1)
+    assert (stats.last_app_version, stats.last_platform, stats.last_os_version) == ("2.5.2", "ios", "27.0")
+    assert stats.last_app_open_at == events[1].created_at
+    assert stats.last_event_at == events[-1].created_at
 
 
 @pytest.mark.django_db
