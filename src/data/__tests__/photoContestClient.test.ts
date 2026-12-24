@@ -216,6 +216,23 @@ describe('fetchPhotoContest', () => {
     expect(await fetchPhotoContest()).toBeNull();
   });
 
+  it('asks for one entry when a teaser needs only the countdown, and for the whole round otherwise', async () => {
+    const spy = fetchResolving(200, { contest: WIRE_CONTEST, entries: [WIRE_ENTRY], my_entry_ids: ['mine', 'older'] });
+
+    clearPhotoContestTeaserCache();
+    const teaser = await fetchPhotoContestTeaser();
+    await fetchPhotoContest();
+    await fetchPhotoContest(undefined, { order: 'top' });
+
+    expect(teaser?.contest?.id).toBe('contest-7');
+    expect(teaser?.myEntryIds).toEqual(['mine', 'older']);
+    expect(spy.mock.calls.map(([url]) => url)).toEqual([
+      'https://api.test/v1/photo-contest?limit=1',
+      'https://api.test/v1/photo-contest',
+      'https://api.test/v1/photo-contest?order=top',
+    ]);
+  });
+
   it('never hands one account the snapshot fetched with another account', async () => {
     fetchResolving(200, { contest: WIRE_CONTEST, entries: [], my_entry_id: 'mine' });
     expect(await fetchPhotoContestTeaser()).not.toBeNull();

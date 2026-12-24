@@ -313,7 +313,7 @@ function stringList(list: unknown, fallback: unknown): string[] {
   return typeof fallback === 'string' ? [fallback] : [];
 }
 
-/** The snapshot for lightweight teaser surfaces: cached, TTL-bounded. */
+/** The snapshot for lightweight teaser surfaces: cached, TTL-bounded, with at most one of the round's entries. */
 export async function fetchPhotoContestTeaser(
   signal?: AbortSignal,
 ): Promise<PhotoContestSnapshot | null> {
@@ -324,7 +324,7 @@ export async function fetchPhotoContestTeaser(
   ) {
     return teaserCache.snapshot;
   }
-  return fetchPhotoContest(signal);
+  return fetchPhotoContest(signal, { limit: 1 });
 }
 
 /** The cached snapshot carries the signed-in account's own entry and vote. */
@@ -339,10 +339,14 @@ export function clearPhotoContestTeaserCache(): void {
  */
 export async function fetchPhotoContest(
   signal?: AbortSignal,
-  options: { order?: 'top' } = {},
+  options: { order?: 'top'; limit?: number } = {},
 ): Promise<PhotoContestSnapshot | null> {
   const generation = teaserGeneration;
-  const path = options.order === 'top' ? '/v1/photo-contest?order=top' : '/v1/photo-contest';
+  const query = [
+    options.order ? `order=${options.order}` : '',
+    options.limit ? `limit=${options.limit}` : '',
+  ].filter(Boolean).join('&');
+  const path = query ? `/v1/photo-contest?${query}` : '/v1/photo-contest';
   const res = await requestJson(path, { signal });
   if (!res.ok || generation !== teaserGeneration || res.accountId !== getLastKnownSessionAccountId()) {
     return null;
