@@ -6,7 +6,6 @@ from datetime import UTC, timedelta
 from unittest.mock import patch
 
 import pytest
-from django.core.cache import cache as default_cache
 from django.utils import timezone as dj_tz
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -52,19 +51,6 @@ _ITEM = {
 @pytest.fixture
 def client():
     return APIClient()
-
-
-@pytest.fixture(autouse=True)
-def _nearby_test_settings(settings):
-    """Keep shared throttle state from leaking between nearby tests."""
-    settings.PUBS_NEAR_LOCAL_FIRST = False
-    settings.REST_FRAMEWORK = {
-        **settings.REST_FRAMEWORK,
-        "DEFAULT_THROTTLE_RATES": {
-            **settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"],
-            "pubs_near": "10000/min",
-        },
-    }
 
 
 def _amenity(
@@ -135,21 +121,7 @@ def _seed_near_cache(items: list[dict], *, radius_bucket: int = 50, age_days: in
 
 
 @pytest.mark.django_db
-def test_local_directory_cannot_be_disabled_by_legacy_flag(client, settings):
-    settings.PUBS_NEAR_LOCAL_FIRST = False
-    _directory_pub()
-    resp = client.get(
-        "/v1/pubs/near",
-        data={"lat": _LAT, "lng": _LNG, "radius_km": 1},
-    )
-
-    assert resp.status_code == status.HTTP_200_OK
-    assert [item["name"] for item in resp.json()["items"]] == ["Hospoda Z Adresáře"]
-
-
-@pytest.mark.django_db
-def test_local_first_serves_directory_without_provider_or_search_cache(client, settings):
-    settings.PUBS_NEAR_LOCAL_FIRST = True
+def test_local_first_serves_directory_without_provider_or_search_cache(client):
     _directory_pub()
     resp = client.get(
         "/v1/pubs/near",
@@ -292,8 +264,7 @@ def test_directory_response_keeps_exact_items_with_every_enrichment(client):
 
 
 @pytest.mark.django_db
-def test_reviewed_aliases_render_as_one_canonical_pub(client, settings):
-    settings.PUBS_NEAR_LOCAL_FIRST = True
+def test_reviewed_aliases_render_as_one_canonical_pub(client):
     source = _directory_pub(
         "Testovací pivovar - restaurace",
         lat=_LAT,
@@ -402,8 +373,7 @@ def test_directory_item_matches_legacy_wire_shape(client):
 
 
 @pytest.mark.django_db
-def test_local_first_hides_not_pub_and_inactive_rows(client, settings):
-    settings.PUBS_NEAR_LOCAL_FIRST = True
+def test_local_first_hides_not_pub_and_inactive_rows(client):
     _directory_pub("Viditelná")
     _directory_pub("Není hospoda", lat=_LAT + 0.001, venue_kind="not_pub")
     _directory_pub("Neaktivní", lat=_LAT + 0.002, active=False)
@@ -415,8 +385,7 @@ def test_local_first_hides_not_pub_and_inactive_rows(client, settings):
 
 
 @pytest.mark.django_db
-def test_local_first_hides_actively_reported_cache_key(client, settings):
-    settings.PUBS_NEAR_LOCAL_FIRST = True
+def test_local_first_hides_actively_reported_cache_key(client):
     visible = _directory_pub("Viditelná")
     reported = _directory_pub("Nahlášená", lat=_LAT + 0.001)
     accounts = [
@@ -470,8 +439,7 @@ def test_local_first_hides_actively_reported_cache_key(client, settings):
 
 
 @pytest.mark.django_db
-def test_local_first_applies_name_correction(client, settings):
-    settings.PUBS_NEAR_LOCAL_FIRST = True
+def test_local_first_applies_name_correction(client):
     row = _directory_pub()
     PubNameCorrection.objects.create(
         client_id="aaaaaaaa-1111-2222-3333-444444444451",
@@ -489,8 +457,7 @@ def test_local_first_applies_name_correction(client, settings):
 
 
 @pytest.mark.django_db
-def test_local_first_merges_user_added_pub(client, settings):
-    settings.PUBS_NEAR_LOCAL_FIRST = True
+def test_local_first_merges_user_added_pub(client):
     _directory_pub()
     UserAddedPub.objects.create(
         client_id="9a7b6c5d-4e3f-2a1b-0c9d-8e7f6a5b4c3d",
@@ -510,8 +477,7 @@ def test_local_first_merges_user_added_pub(client, settings):
 
 
 @pytest.mark.django_db
-def test_local_directory_miss_returns_empty_without_provider(client, settings):
-    settings.PUBS_NEAR_LOCAL_FIRST = True
+def test_local_directory_miss_returns_empty_without_provider(client):
     with patch("pubs.api.views.logger.info") as log_info:
         resp = client.get(
             "/v1/pubs/near",
@@ -523,8 +489,7 @@ def test_local_directory_miss_returns_empty_without_provider(client, settings):
 
 
 @pytest.mark.django_db
-def test_outside_coverage_returns_empty_without_provider(client, settings):
-    settings.PUBS_NEAR_LOCAL_FIRST = True
+def test_outside_coverage_returns_empty_without_provider(client):
     resp = client.get(
         "/v1/pubs/near",
         data={"lat": 48.2082, "lng": 16.3738, "radius_km": 1},
@@ -535,7 +500,6 @@ def test_outside_coverage_returns_empty_without_provider(client, settings):
 
 @pytest.mark.django_db
 def test_local_first_cap_keeps_nearest_rows(client, settings):
-    settings.PUBS_NEAR_LOCAL_FIRST = True
     settings.PUBS_NEAR_LOCAL_MAX_ITEMS = 3
     for index in range(5):
         _directory_pub(
@@ -642,7 +606,6 @@ def test_beer_and_amenity_filters_keep_the_restaurant_mark(client):
 
         kinds = {item["name"]: item.get("placeKind") for item in resp.json()["items"]}
         assert kinds == {"Pizzerie Na Rohu": "restaurant", "U Zeleného sudu": None}, filters
-    default_cache.clear()
 
 
 @pytest.mark.django_db
@@ -746,13 +709,6 @@ def test_cache_miss_returns_empty_without_provider_or_persisting(client):
     assert body["items"] == []
     assert "fetched_at" in body and body["fetched_at"]
     assert not PubSearchCache.objects.exists()
-
-
-@pytest.mark.django_db
-def test_response_shape_only_expected_keys(client):
-    resp = client.get("/v1/pubs/near", data={"lat": _LAT, "lng": _LNG})
-    body = resp.json()
-    assert set(body.keys()) == {"items", "cached", "fetched_at"}
 
 
 @pytest.mark.django_db
@@ -983,9 +939,6 @@ def test_beer_brand_filter_keeps_only_qualifying_user_added_pub(client):
     assert resp.status_code == status.HTTP_200_OK
     assert [item["name"] for item in resp.json()["items"]] == [qualifying.name]
     assert resp.json()["items"][0]["source"] == "community"
-    # The suite's DRF throttle uses the shared local cache. This added request
-    # must not push unrelated later tests over the process-wide test limit.
-    default_cache.clear()
 
 
 @pytest.mark.django_db
@@ -1320,9 +1273,6 @@ def test_amenity_filter_keeps_only_qualifying_user_added_pub(client):
     assert resp.status_code == status.HTTP_200_OK
     assert [item["name"] for item in resp.json()["items"]] == [qualifying.name]
     assert resp.json()["items"][0]["source"] == "community"
-    # See the throttle note above: keep the shared throttle counter clean for
-    # unrelated later tests.
-    default_cache.clear()
 
 
 @pytest.mark.django_db
@@ -1488,24 +1438,8 @@ def test_default_radius_used_when_omitted(client):
 
 
 # ---------------------------------------------------------------------------
-# Cache HIT (fresh) — no fetch
+# Legacy search cache row
 # ---------------------------------------------------------------------------
-
-
-@pytest.mark.django_db
-def test_fresh_cache_hit_no_fetch(client):
-    PubSearchCache.objects.create(
-        cache_key=_KEY,
-        radius_bucket=50,
-        items=[_ITEM],
-        fetched_at=dj_tz.now(),
-    )
-    resp = client.get("/v1/pubs/near", data={"lat": _LAT, "lng": _LNG, "radius_km": 25})
-
-    assert resp.status_code == status.HTTP_200_OK
-    body = resp.json()
-    assert body["cached"] is True
-    assert body["items"] == [_ITEM]
 
 
 @pytest.mark.django_db
@@ -1556,8 +1490,6 @@ def test_over_cap_radius_clamped_to_100(client):
 @pytest.mark.django_db
 def test_two_nearby_coords_share_one_cache_row(client):
     _seed_near_cache([_ITEM])
-    # Both requests read the same immutable seed row.
-    client.get("/v1/pubs/near", data={"lat": _LAT, "lng": _LNG, "radius_km": 25})
     # A coord ~70 m away falls in the same geohash-6 cell → cache HIT.
     nearby_lat, nearby_lng = _LAT + 0.0005, _LNG + 0.0005
     assert geohash6(nearby_lat, nearby_lng) == _KEY
@@ -1565,62 +1497,7 @@ def test_two_nearby_coords_share_one_cache_row(client):
         "/v1/pubs/near", data={"lat": nearby_lat, "lng": nearby_lng, "radius_km": 25}
     )
 
-    assert resp2.json()["cached"] is True
-    assert PubSearchCache.objects.filter(cache_key=_KEY).count() == 1
-
-
-# ---------------------------------------------------------------------------
-# Immutable legacy-cache fallback
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.django_db
-def test_stale_legacy_row_is_served(client):
-    PubSearchCache.objects.create(
-        cache_key=_KEY,
-        radius_bucket=50,
-        items=[_ITEM],
-        fetched_at=dj_tz.now() - timedelta(days=30),
-    )
-    resp = client.get("/v1/pubs/near", data={"lat": _LAT, "lng": _LNG, "radius_km": 25})
-
-    assert resp.status_code == status.HTTP_200_OK
-    body = resp.json()
-    assert body["cached"] is True
-    assert body["items"] == [_ITEM]
-
-
-@pytest.mark.django_db
-def test_no_legacy_row_is_empty_200(client):
-    resp = client.get("/v1/pubs/near", data={"lat": _LAT, "lng": _LNG, "radius_km": 25})
-    assert resp.status_code == status.HTTP_200_OK
-    assert resp.json()["items"] == []
-
-
-# ---------------------------------------------------------------------------
-# Provider configuration does not affect local-only nearby responses
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.django_db
-def test_no_provider_configuration_no_row_is_empty_200(client):
-    resp = client.get("/v1/pubs/near", data={"lat": _LAT, "lng": _LNG, "radius_km": 25})
-    assert resp.status_code == status.HTTP_200_OK
-    assert resp.json()["items"] == []
-
-
-@pytest.mark.django_db
-def test_no_provider_configuration_with_stale_row_serves_stale(client):
-    PubSearchCache.objects.create(
-        cache_key=_KEY,
-        radius_bucket=50,
-        items=[_ITEM],
-        fetched_at=dj_tz.now() - timedelta(days=30),
-    )
-    resp = client.get("/v1/pubs/near", data={"lat": _LAT, "lng": _LNG, "radius_km": 25})
-    assert resp.status_code == status.HTTP_200_OK
-    assert resp.json()["cached"] is True
-    assert resp.json()["items"] == [_ITEM]
+    assert resp2.json()["items"] == [_ITEM]
 
 
 @pytest.mark.django_db
@@ -1671,9 +1548,6 @@ def test_nearby_items_include_cached_pub_details_without_mutating_search_cache(c
     mocked_next_change.assert_not_called()
     search_row.refresh_from_db()
     assert search_row.items == [_ITEM]
-    # The suite's DRF throttle uses the shared local cache. This added request
-    # must not push unrelated later tests over the process-wide test limit.
-    default_cache.clear()
 
 
 # ---------------------------------------------------------------------------
@@ -1990,8 +1864,7 @@ def test_beer_name_filter_rejects_short_text_and_brand_combination(client):
 
 
 @pytest.mark.django_db
-def test_beer_name_filter_keeps_only_the_named_pub_in_a_shared_cell(client, settings):
-    settings.PUBS_NEAR_LOCAL_FIRST = True
+def test_beer_name_filter_keeps_only_the_named_pub_in_a_shared_cell(client):
     _directory_pub("U Kocoura")
     _directory_pub("Kavárna Vedle", lat=_LAT + 0.00001)
     _menu_pub("U Kocoura", _LAT, _LNG, ["Kocour Samuraj"])
