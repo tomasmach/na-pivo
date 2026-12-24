@@ -1,18 +1,5 @@
 """
 Data models for the na-pivo pub-hours enrichment service.
-
-PubHours  — the cached result of enriching a pub with opening hours from Firmy.cz.
-EnrichTask — a queued enrichment job for pubs that missed the sync_budget.
-PubReport — user reports for places that should no longer be shown as pubs.
-PubNameCorrection — community-submitted pub rename/name fixes.
-UserAddedPub — community-added pubs missing from Mapy.cz / suggest results.
-ReleaseNote — a "what's new" entry shown once after the app updates to a version.
-FeedbackReport — an in-app feedback / bug report submitted by a user.
-PubCommunityData — current community-contributed hours + beers for a pub.
-PubExternalBeerMenu — imported beer-price fallback that never overrides community data.
-PubContributionLog — append-only history of community contributions.
-ClientEvent — privacy-safe diagnostic / usage telemetry from the app.
-AccountUsageStats — aggregated per-account app usage counters.
 """
 
 import hashlib
@@ -601,24 +588,17 @@ def account_avatar_path(instance, filename: str) -> str:
 
 class Account(models.Model):
     """
-    An anonymous, device-bound user account.
+    A user account.
 
-    Created automatically the first time a device contacts the backend. There is
-    no registration or login yet — identity is the ``device_id`` the mobile app
-    generates and persists locally, which survives until the app is reinstalled
-    or the phone is replaced. A future auth feature will attach real credentials
-    (email / phone) to this same row, so downstream per-user data should FK to
+    Created automatically the first time a device contacts the backend.
+    Sign-in credentials attach to this same row, so downstream per-user data should FK to
     ``Account`` rather than to a credential.
 
     ``device_id`` is the stable PUBLIC anchor the client owns; the bearer token
     is the server-issued SECRET used to authenticate future calls. Only a SHA-256
     hash of the token is stored (``token_hash``) — the raw token is returned once
     at registration and never persisted, so a DB leak exposes no usable
-    credentials. Re-registering with a known ``device_id`` ROTATES the token (a
-    fresh one is issued, since the old raw value cannot be recovered from its
-    hash), so ``device_id`` is still effectively as sensitive as a token. That is
-    an accepted trade-off while accounts hold no personal data; real auth will
-    bind ``device_id`` to a verified credential and tighten this.
+    credentials.
 
     Downstream relations: future per-user models must FK to this model's PRIMARY
     KEY — ``account = models.ForeignKey("pubs.Account", on_delete=models.CASCADE)``
@@ -1211,7 +1191,7 @@ class PushDevice(models.Model):
     """One Expo push-token registration for an account-owned device.
 
     Stores no location or pub context. The mobile app decides locally when a pub
-    reminder is appropriate; this row only keeps the server ready for future
+    reminder is appropriate; this row serves
     account/device-targeted pushes and lets users disable a token cleanly.
     """
 
@@ -3901,7 +3881,7 @@ class PubBeerBrand(models.Model):
     Brand-level index of what beer brands are known to be served at a pub.
 
     This is deliberately separate from PubCommunityData.beers. The JSON menu is
-    the user-facing current menu; this table is the queryable path for future
+    the user-facing current menu; this table is the queryable path for
     "show pubs that serve Pilsner Urquell" filtering.
     """
 
@@ -3966,9 +3946,6 @@ class PubBeerBrand(models.Model):
 class PubBeerProduct(models.Model):
     """
     Product-level index of concrete beers known to be served at a pub.
-
-    Future UI can filter by brand via PubBeerBrand, or narrow to a specific
-    product via this table. The current feature only writes the index.
     """
 
     class Source(models.TextChoices):
@@ -5408,7 +5385,7 @@ class PubAmenity(models.Model):
     Confidence-weighted community truth for one (pub, amenity), aggregated from
     PubAmenityVote. One row per (cache_key, amenity_key). PUBLIC (no account FK on
     the row identity). This is the everyone-sees-it fact AND the queryable path
-    for the FUTURE map filter ("pubs with garden + wifi"), exactly as PubBeerBrand
+    for the map filter ("pubs with garden + wifi"), exactly as PubBeerBrand
     is for "pubs serving brand X".
 
     Recomputed synchronously on every vote write (no Celery). The recompute holds
@@ -5437,7 +5414,7 @@ class PubAmenity(models.Model):
 
     # Last-known pub identity (denormalised from the most recent vote, same as
     # PubBeerBrand stores name/lat/lng/city). Free text → TextField. name is the
-    # collision guard surfaced in reads (§2.6); lat/lng feed the future bbox scan
+    # collision guard surfaced in reads (§2.6); lat/lng feed the bbox scan
     # and are NOT exposed in the read payload (§6 privacy).
     name = models.TextField(blank=True, default="")
     lat = models.FloatField()
@@ -5493,7 +5470,7 @@ class PubAmenity(models.Model):
             )
         ]
         indexes = [
-            # FUTURE map filter: "which pubs have amenity X with status yes".
+            # Map filter: "which pubs have amenity X with status yes".
             models.Index(fields=["amenity_key", "status"]),
             # Read all amenities for one pub cell (dedicated GET, §4.4).
             models.Index(fields=["cache_key"]),
