@@ -552,7 +552,7 @@ describe("the area around the person next to the map viewport", () => {
     _reset();
     (fetchBlockedPubReports as jest.Mock).mockResolvedValue([]);
     search.mockImplementation(async (lat: number) =>
-      lat === PERSON.lat ? [NEAR_PERSON] : Array(300).fill(NEAR_PANNED),
+      Array(300).fill(lat === PERSON.lat ? NEAR_PERSON : NEAR_PANNED),
     );
   });
 
@@ -574,11 +574,15 @@ describe("the area around the person next to the map viewport", () => {
 
   it("lets the map read its viewport when a position arrives during its download", async () => {
     await compassFetch();
-    const mapRead = mapFetch().then(() => getAllLoadedPubs().map((pub) => pub.id));
+    await mapFetch();
+    const mapRead = fetchPubsNear(PANNED.lat + 0.1, PANNED.lng, undefined, {
+      radiusKm: 2.5,
+      coverageKm: 2,
+    }).then(() => getAllLoadedPubs().map((pub) => pub.id));
     await compassFetch();
 
     expect(await mapRead).toContain("near-panned");
-    expect(search).toHaveBeenCalledTimes(2);
+    expect(search).toHaveBeenCalledTimes(3);
     expect(getPubById("near-person")).not.toBeNull();
   });
 
@@ -593,7 +597,7 @@ describe("the area around the person next to the map viewport", () => {
     await mapFetch();
     await compassFetch();
 
-    expect(search).toHaveBeenCalledTimes(6);
+    expect(search).toHaveBeenCalledTimes(5);
   });
 
   it("downloads again for another radius, another filter, a forced refresh and after 10 minutes", async () => {
