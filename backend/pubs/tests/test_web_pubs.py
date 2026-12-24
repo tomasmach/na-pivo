@@ -4,8 +4,10 @@ import json
 import re
 import uuid
 from datetime import datetime, timedelta
+from unittest.mock import patch
 
 import pytest
+from django.core.cache import cache
 from django.utils import timezone
 
 from pubs.enrichment.matcher import geohash8
@@ -460,6 +462,24 @@ def test_pages_stay_cheap_once_cached(client, django_assert_max_num_queries):
     client.get("/hledat?q=hospoda")
     with django_assert_max_num_queries(4):
         assert client.get("/hledat?q=hospoda").status_code == 200
+
+
+def test_the_pub_index_is_built_once_until_the_cache_expires(client):
+    tiger = _pub()
+    _menu(tiger)
+
+    with patch("pubs.web.pubs_data._build_indexed", wraps=pubs_data._build_indexed) as build:
+        client.get("/hospody/praha")
+        client.get("/hospody/praha")
+        pubs_data.indexed_pubs()
+        assert build.call_count == 1
+
+        added = _pub("Nová hospoda", lat=50.09, lng=14.43)
+        _menu(added)
+        assert added.cache_key not in " ".join(pubs_data.indexed_pubs())
+        cache.clear()
+        assert added.cache_key in " ".join(pubs_data.indexed_pubs())
+        assert build.call_count == 2
 
 
 def test_sitemap_paths_list_cities_and_pubs_with_data():
