@@ -25,7 +25,7 @@ jest.mock('@/data/pubs', () => ({
   hydratePubsSnapshot: jest.fn(async () => undefined),
   isRestaurant: () => false,
 }));
-jest.mock('@/data/friendsClient', () => ({ fetchFriendsLive: jest.fn(async () => null) }));
+jest.mock('@/data/friendsClient', () => ({ fetchLiveFriends: jest.fn(async () => null) }));
 jest.mock('@/data/friendsSnapshot', () => ({ loadFriendsDashboardSnapshot: jest.fn(async () => null) }));
 jest.mock('@/data/visitsSnapshot', () => ({
   loadVisitsSnapshot: jest.fn(async () => []),

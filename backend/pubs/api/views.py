@@ -5244,19 +5244,8 @@ class PushDeviceView(APIView):
         return Response({"disabled": disabled}, status=status.HTTP_200_OK)
 
 
-def _friend_activity_slices(
-    request, friend_ids, now, activity_context, *, include_plans: bool = True
-) -> dict:
-    """Serialized live + plan activity slices shared by the dashboard and the poll.
-
-    Returns ``active_friends`` / ``my_active_activity`` (kind=live) and, unless
-    ``include_plans`` is off, ``plans`` / ``my_plan`` (kind=plan scheduled for the
-    current Prague day). Callers pass ``friend_ids`` already stripped of blocked
-    accounts. Live rows keep the exact meaning old clients expect (narrowed to
-    kind=live is byte-identical for anyone without plans); plans live only in the
-    new keys old clients ignore.
-    """
-    prefetches = _friend_activity_prefetches()
+def _live_friends_payload(request, friend_ids, now, activity_context) -> list[dict]:
+    """Friends' live pub activities the viewer may see. ``friend_ids`` come stripped of blocked accounts."""
 
     active = (
         _apply_friend_activity_visibility(
@@ -5273,10 +5262,14 @@ def _friend_activity_slices(
         # immediately (their own broadcast row is kept for their own view).
         .exclude(account__ghost_mode=True)
         .select_related("account")
-        .prefetch_related(*prefetches)
+        .prefetch_related(*_friend_activity_prefetches())
         .order_by("-started_at")[:20]
     )
-    my_active_activity = (
+    return FriendPubActivitySerializer(active, many=True, context=activity_context).data
+
+
+def _my_live_activity_payload(request, now, activity_context) -> dict | None:
+    activity = (
         FriendPubActivity.objects.filter(
             account=request.user,
             active=True,
@@ -5284,22 +5277,32 @@ def _friend_activity_slices(
             kind=FriendPubActivity.Kind.LIVE,
         )
         .select_related("account")
-        .prefetch_related(*prefetches)
+        .prefetch_related(*_friend_activity_prefetches())
         .order_by("-started_at")
         .first()
     )
+    return FriendPubActivitySerializer(activity, context=activity_context).data if activity is not None else None
+
+
+def _friend_activity_slices(
+    request, friend_ids, now, activity_context, *, include_plans: bool = True
+) -> dict:
+    """Serialized live + plan activity slices shared by the dashboard and the poll.
+
+    Returns ``active_friends`` / ``my_active_activity`` (kind=live) and, unless
+    ``include_plans`` is off, ``plans`` / ``my_plan`` (kind=plan scheduled for the
+    current Prague day). Callers pass ``friend_ids`` already stripped of blocked
+    accounts. Live rows keep the exact meaning old clients expect (narrowed to
+    kind=live is byte-identical for anyone without plans); plans live only in the
+    new keys old clients ignore.
+    """
     slices = {
-        "active_friends": FriendPubActivitySerializer(
-            active, many=True, context=activity_context
-        ).data,
-        "my_active_activity": (
-            FriendPubActivitySerializer(my_active_activity, context=activity_context).data
-            if my_active_activity is not None
-            else None
-        ),
+        "active_friends": _live_friends_payload(request, friend_ids, now, activity_context),
+        "my_active_activity": _my_live_activity_payload(request, now, activity_context),
     }
     if not include_plans:
         return slices
+    prefetches = _friend_activity_prefetches()
     day_start, day_end = _prague_today_bounds(now)
     plans = (
         _apply_friend_activity_visibility(
@@ -5835,6 +5838,38 @@ class FriendsView(APIView):
         return entries
 
 
+def _friend_signal_counts(viewer: Account, blocked_ids) -> dict[str, int]:
+    """Pending requests and unread notifications behind the Parta badge."""
+
+    incoming_count = (
+        Friendship.objects.filter(
+            recipient=viewer,
+            status=Friendship.Status.PENDING,
+            requester__status=Account.Status.ACTIVE,
+        )
+        .exclude(requester_id__in=blocked_ids)
+        .count()
+    )
+    unread_count = (
+        FriendNotification.objects.filter(recipient=viewer, read_at__isnull=True)
+        .filter(
+            Q(actor__isnull=True)
+            | Q(actor__status=Account.Status.ACTIVE, actor__ghost_mode=False)
+        )
+        .filter(
+            Q(activity__isnull=True)
+            | Q(activity__account=viewer)
+            | Q(
+                activity__account__status=Account.Status.ACTIVE,
+                activity__account__ghost_mode=False,
+            )
+        )
+        .exclude(actor_id__in=blocked_ids)
+        .count()
+    )
+    return {"incoming_count": incoming_count, "unread_count": unread_count}
+
+
 class FriendsLiveView(APIView):
     """
     GET /v1/friends/live
@@ -5849,6 +5884,9 @@ class FriendsLiveView(APIView):
     ``GET /v1/friends/plans`` come in the same answer as ``parta_plans``, and the
     day's ``plans`` / ``my_plan`` that only released apps read are left out. The
     body holds no clock, so an unchanged party answers a conditional GET with 304.
+
+    ``?view=map`` answers only ``active_friends`` for the screens that draw friends
+    at pubs, ``?view=badge`` adds what lights the Parta tab badge.
     """
 
     authentication_classes = [AccountTokenAuthentication]
@@ -5858,51 +5896,30 @@ class FriendsLiveView(APIView):
 
     def get(self, request: Request) -> Response:
         now = dj_timezone.now()
-        parta_view = request.query_params.get("view") == "parta"
+        view = request.query_params.get("view")
+        parta_view = view == "parta"
         blocked_ids = _blocked_account_ids(request.user)
         activity_context = _friend_activity_context(request, blocked_ids)
 
         friend_ids = [fid for fid in _accepted_friend_ids(request.user) if fid not in blocked_ids]
+        if view in ("map", "badge"):
+            light = {"active_friends": _live_friends_payload(request, friend_ids, now, activity_context)}
+            if view == "badge":
+                light["my_active_activity"] = _my_live_activity_payload(request, now, activity_context)
+                light.update(_friend_signal_counts(request.user, blocked_ids))
+            return Response(light, status=status.HTTP_200_OK)
         slices = _friend_activity_slices(
             request, friend_ids, now, activity_context, include_plans=not parta_view
         )
         presence_slice = _friend_presence_slice(request, friend_ids, now)
         from .parta_views import home_presence_slice, parta_plans
 
-        incoming_count = (
-            Friendship.objects.filter(
-                recipient=request.user,
-                status=Friendship.Status.PENDING,
-                requester__status=Account.Status.ACTIVE,
-            )
-            .exclude(requester_id__in=blocked_ids)
-            .count()
-        )
-        unread_count = (
-            FriendNotification.objects.filter(recipient=request.user, read_at__isnull=True)
-            .filter(
-                Q(actor__isnull=True)
-                | Q(actor__status=Account.Status.ACTIVE, actor__ghost_mode=False)
-            )
-            .filter(
-                Q(activity__isnull=True)
-                | Q(activity__account=request.user)
-                | Q(
-                    activity__account__status=Account.Status.ACTIVE,
-                    activity__account__ghost_mode=False,
-                )
-            )
-            .exclude(actor_id__in=blocked_ids)
-            .count()
-        )
-
         body = {
             **slices,
             "presence": presence_slice["presence"],
             "my_presence": presence_slice["my_presence"],
             "home_presence": home_presence_slice(request.user, friend_ids, now),
-            "incoming_count": incoming_count,
-            "unread_count": unread_count,
+            **_friend_signal_counts(request.user, blocked_ids),
         }
         if parta_view:
             body["parta_plans"] = parta_plans(request, friend_ids, now)

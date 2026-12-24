@@ -12,7 +12,8 @@ from datetime import timedelta
 
 import pytest
 from django.core.cache import cache
-from django.db import transaction
+from django.db import connection, transaction
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -505,6 +506,36 @@ def test_home_presence_asks_who_sees_an_evening_only_when_there_is_one(party, dj
     _, guest = party["guest"]
     with django_assert_num_queries(2):
         assert home_presence_slice(host, [guest.id], timezone.now()) == []
+
+
+@pytest.mark.django_db
+def test_the_light_live_views_repeat_the_full_answer_with_fewer_queries(client, party):
+    host_token, host = party["host"]
+    guest_token, _ = party["guest"]
+    other_token, other = party["other"]
+    for token in (host_token, guest_token, other_token):
+        body = {"client_id": str(uuid.uuid4()), "name": "U Tygra", "lat": LAT, "lng": LNG}
+        assert client.post("/v1/friends/pub-activity", body, format="json", **_auth(token)).status_code in (200, 201)
+    other.ghost_mode = True
+    other.save(update_fields=["ghost_mode"])
+
+    def get(view):
+        with CaptureQueriesContext(connection) as queries:
+            response = client.get("/v1/friends/live" + view, **_auth(guest_token))
+        return response.json(), len(queries)
+
+    full, full_queries = get("")
+    on_map, map_queries = get("?view=map")
+    badge, badge_queries = get("?view=badge")
+
+    assert [row["account"]["nickname"] for row in full["active_friends"]] == ["klara"]
+    assert full["my_active_activity"] is not None
+    assert on_map == {"active_friends": full["active_friends"]}
+    assert badge == {
+        key: full[key] for key in ("active_friends", "my_active_activity", "incoming_count", "unread_count")
+    }
+    assert map_queries < badge_queries < full_queries
+    assert get("?view=unknown")[0] == full
 
 
 @pytest.mark.django_db

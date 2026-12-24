@@ -14,7 +14,7 @@ import {
   type PermissionState,
 } from '@/compass/permissions';
 import { geohash8 } from '@/data/geohash';
-import { fetchFriendsLive, type FriendPubActivity } from '@/data/friendsClient';
+import { fetchLiveFriends, type FriendPubActivity } from '@/data/friendsClient';
 import { loadFriendsDashboardSnapshot } from '@/data/friendsSnapshot';
 import {
   fetchPubsNear,
@@ -297,7 +297,7 @@ export function useBeerMap(
       }
       if (!signedIn || livePulledRecently(accountId, generation)) return;
 
-      const live = await fetchFriendsLive();
+      const live = await fetchLiveFriends();
       if (
         cancelled ||
         privateReadsSuspended.current ||
@@ -305,7 +305,7 @@ export function useBeerMap(
       ) return;
       setStale(live === null);
       if (live) {
-        setFriendActivities(live.activeFriends);
+        setFriendActivities(live);
         lastLivePull = { accountId, generation, at: Date.now() };
       }
     })();
@@ -330,13 +330,13 @@ export function useBeerMap(
       setNowMs(Date.now());
       if (privateReadsSuspended.current) return;
       const generation = visitsSnapshotGeneration();
-      void fetchFriendsLive().then((live) => {
+      void fetchLiveFriends().then((live) => {
         if (
           live &&
           !privateReadsSuspended.current &&
           generation === visitsSnapshotGeneration()
         ) {
-          setFriendActivities(live.activeFriends);
+          setFriendActivities(live);
           lastLivePull = { accountId: useAccountStore.getState().session?.accountId ?? null, generation, at: Date.now() };
         }
       });

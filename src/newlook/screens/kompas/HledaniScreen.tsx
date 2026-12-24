@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { suggestBeerBrands, type BeerBrandSuggestion } from '@/data/beerSuggestionsClient';
 import { normalizeBeerName } from '@/data/communityHours';
-import { fetchFriendsLive } from '@/data/friendsClient';
+import { fetchLiveFriends } from '@/data/friendsClient';
 import { geohash8 } from '@/data/geohash';
 import type { PlaceKind, Pub } from '@/data/pubs';
 import { localPubSearch, resolvePubSearchResult, searchPubNames, type PubSearchResult } from '@/data/pubSearchClient';
@@ -53,8 +53,8 @@ function useLiveFriends(): LivePubSummary[] {
   const [live, setLive] = useState<LivePubSummary[]>([]);
   useEffect(() => {
     const controller = new AbortController();
-    void fetchFriendsLive(controller.signal).then((slice) => {
-      if (!controller.signal.aborted && slice) setLive(buildLivePubs(slice.activeFriends));
+    void fetchLiveFriends(controller.signal).then((friends) => {
+      if (!controller.signal.aborted && friends) setLive(buildLivePubs(friends));
     });
     return () => controller.abort();
   }, []);
