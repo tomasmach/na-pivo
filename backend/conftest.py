@@ -4,7 +4,7 @@ import sqlite3
 import subprocess
 import sys
 import time
-from contextlib import closing
+from contextlib import closing, suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -54,13 +54,16 @@ _compile_messages_if_stale()
 
 
 def _schema_template_path() -> Path:
-    """Name the template after everything a migration run can read, the day included."""
+    """Name the template after the migrations, the modules they import, the settings and the day.
+
+    `pubs.models` is left out: migrations import it at load time, which also runs on a copy.
+    """
 
     migrations = sorted(BACKEND_DIR.glob("*/migrations/*.py"))
     modules = {
         BACKEND_DIR.joinpath(*name.split("."))
         for migration in migrations
-        for name in re.findall(r"^(?:from|import) (pubs(?:\.\w+)+)", migration.read_text(), re.M)
+        for name in re.findall(r"^\s*(?:from|import) (pubs(?:\.\w+)+)", migration.read_text(), re.M)
         if name != "pubs.models" and not name.startswith("pubs.migrations")
     }
     helpers = {
@@ -86,8 +89,9 @@ def _schema_template_path() -> Path:
 def _drop_old_schema_templates() -> None:
     oldest = time.time() - SCHEMA_TEMPLATE_MAX_AGE_S
     for path in SCHEMA_TEMPLATE_DIR.iterdir():
-        if path.stat().st_mtime < oldest:
-            path.unlink(missing_ok=True)
+        with suppress(FileNotFoundError):
+            if path.stat().st_mtime < oldest:
+                path.unlink()
 
 
 @pytest.fixture(scope="session")
@@ -104,11 +108,16 @@ def django_db_setup(request, django_db_modify_db_settings, django_db_use_migrati
         request.getfixturevalue("django_db_setup")
         return
 
-    SCHEMA_TEMPLATE_DIR.mkdir(parents=True, exist_ok=True)
     template = _schema_template_path()
     with closing(sqlite3.connect(name, uri=True)) as database:
         if not template.exists():
-            with template.with_suffix(".lock").open("w") as lock:
+            try:
+                SCHEMA_TEMPLATE_DIR.mkdir(parents=True, exist_ok=True)
+                lock = template.with_suffix(".lock").open("w")
+            except OSError:
+                request.getfixturevalue("django_db_setup")
+                return
+            with lock:
                 locks.lock(lock, locks.LOCK_EX)
                 if not template.exists():
                     request.getfixturevalue("django_db_setup")
