@@ -23,7 +23,6 @@ export interface CommunityJoinRequest {
   account: CommunityEventProfile;
   message: string;
   status: CommunityMembershipStatus;
-  requestedAt: string;
 }
 
 export interface CommunityEvent {
@@ -37,7 +36,6 @@ export interface CommunityEvent {
   endsAt: string;
   capacity: number;
   availableSpots: number;
-  adultsOnly: true;
   status: CommunityEventStatus;
   distanceBand: DistanceBand | null;
   isHost: boolean;
@@ -88,7 +86,6 @@ function parseEvent(value: unknown): CommunityEvent | null {
     endsAt: typeof raw.ends_at === 'string' ? raw.ends_at : '',
     capacity: typeof raw.capacity === 'number' ? raw.capacity : 2,
     availableSpots: typeof raw.available_spots === 'number' ? raw.available_spots : 0,
-    adultsOnly: true,
     status:
       raw.status === 'live' || raw.status === 'ended' || raw.status === 'cancelled'
         ? raw.status
@@ -119,7 +116,6 @@ function parseEvent(value: unknown): CommunityEvent | null {
             message: typeof request.message === 'string' ? request.message : '',
             status:
               request.status === 'approved' ? 'approved' : 'pending',
-            requestedAt: typeof request.requested_at === 'string' ? request.requested_at : '',
           };
         })
       : [],

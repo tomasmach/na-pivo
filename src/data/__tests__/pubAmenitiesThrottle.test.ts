@@ -34,7 +34,7 @@ import {
   flushPubAmenitiesQueue,
   type AmenityQueueItem,
 } from '../pubAmenitiesQueue';
-import { submitAmenityVotesDetailed } from '../pubAmenitiesClient';
+import { submitAmenityVotes } from '../pubAmenitiesClient';
 import { clearAmenityVotesRateLimit } from '../pubAmenitiesRateLimit';
 
 const QUEUE_KEY = 'na-pivo-pub-amenities-queue';
@@ -115,7 +115,7 @@ it('stops the pass at the first 429 and sends nothing until Retry-After, then de
     flushPubAmenitiesQueue(),
     flushPubAmenitiesQueue(),
     enqueueAmenityOp(upsert('practical_toilet')),
-    submitAmenityVotesDetailed([upsert('game_pool').payload]),
+    submitAmenityVotes([upsert('game_pool').payload]),
   ]);
   await jest.advanceTimersByTimeAsync(29_000);
   expect(sent).toHaveLength(1);
@@ -150,14 +150,14 @@ it('drops a live vote whose account read finished after another request got 429'
       return new Promise((resolve) => { releaseAccount = () => resolve(mockSession); });
     });
   });
-  const live = submitAmenityVotesDetailed([upsert('game_pool').payload]);
+  const live = submitAmenityVotes([upsert('game_pool').payload]);
   await accountRequested;
 
   await enqueueAmenityOp(upsert('game_darts'));
   await flushPubAmenitiesQueue();
   releaseAccount();
 
-  expect((await live).status).toBe('retry');
+  expect(await live).toBe('retry');
   expect(sent).toEqual(['game_darts']);
 });
 

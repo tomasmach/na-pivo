@@ -4,10 +4,7 @@ import {
   createPubMarksClient,
   type WirePubMark,
   type WirePubMarkRemoval,
-  type WirePubMarkUpsert,
 } from './pubMarksClient';
-
-export type WireFavoriteUpsert = WirePubMarkUpsert<'favorite'>;
 
 const client = createPubMarksClient<'favorite'>({
   endpoint: '/v1/pub-favorites',

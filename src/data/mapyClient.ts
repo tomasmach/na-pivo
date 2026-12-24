@@ -105,13 +105,10 @@ interface MapyPosition {
 }
 
 interface MapyGeocodeItem {
-  id?: string;
   name: string;
   label?: string;
   position: MapyPosition;
   type?: string;
-  location?: string;
-  zip?: string;
   regionalStructure?: { name: string; type: string }[];
   /** Additive backend classification for opt-in non-pub tap places. */
   discoveryKind?: 'pub' | 'seasonal_stand' | 'campsite' | 'sports_venue';
@@ -167,21 +164,6 @@ const SPECIFIC_GEOCODE_TYPES = new Set<string>([
   'poi',
   'regional.address',
 ]);
-
-/** True when a geocode result pins a concrete place rather than an area centroid. */
-export function isSpecificGeocodeResult(result: PubLocationGeocodeResult | null): boolean {
-  return !!result && !!result.type && SPECIFIC_GEOCODE_TYPES.has(result.type);
-}
-
-export interface PubLocationSuggestion {
-  id: string;
-  name: string;
-  lat: number;
-  lng: number;
-  city?: string;
-  address?: string;
-  location?: string;
-}
 
 /** Shape of the backend's pubs-near response. items are RAW Mapy suggest items
  *  fed through itemToPub below. */
@@ -314,7 +296,7 @@ async function backendSuggest(
 }
 
 async function backendLocationLookup(
-  path: '/v1/pubs/suggest' | '/v1/pubs/geocode',
+  path: '/v1/pubs/geocode',
   query: string,
   near?: { lat: number; lng: number } | null,
   signal?: AbortSignal,
@@ -333,7 +315,7 @@ async function backendLocationLookup(
       signal,
     });
     if (!resp.ok) {
-      trackApiFailure(path === '/v1/pubs/suggest' ? 'pub_location_suggest_backend' : 'pub_location_geocode_backend', {
+      trackApiFailure('pub_location_geocode_backend', {
         endpoint: path,
         status: resp.status,
       });
@@ -344,7 +326,7 @@ async function backendLocationLookup(
   } catch (err) {
     const isAbortError = err instanceof Error && err.name === 'AbortError';
     if (!signal?.aborted && !isAbortError) {
-      trackApiFailure(path === '/v1/pubs/suggest' ? 'pub_location_suggest_backend' : 'pub_location_geocode_backend', {
+      trackApiFailure('pub_location_geocode_backend', {
         endpoint: path,
         reason: 'exception',
         error: err,
@@ -418,14 +400,6 @@ function geocodeResultFromItem(item: MapyGeocodeItem): PubLocationGeocodeResult 
   };
 }
 
-async function lookupGeocodeItems(
-  query: string,
-  near?: { lat: number; lng: number } | null,
-  signal?: AbortSignal,
-): Promise<MapyGeocodeItem[] | null> {
-  return backendLocationLookup('/v1/pubs/geocode', query, near, signal);
-}
-
 export async function geocodePubLocation(
   input: PubLocationGeocodeInput,
   signal?: AbortSignal,
@@ -443,7 +417,7 @@ export async function geocodePubLocation(
 
   let firstValid: MapyGeocodeItem | null = null;
   for (const query of queries) {
-    const items = await lookupGeocodeItems(query, input.near, signal);
+    const items = await backendLocationLookup('/v1/pubs/geocode', query, input.near, signal);
     if (items === null) continue;
 
     for (const item of items) {
@@ -454,46 +428,6 @@ export async function geocodePubLocation(
   }
 
   return firstValid ? geocodeResultFromItem(firstValid) : null;
-}
-
-function itemToLocationSuggestion(item: MapyGeocodeItem): PubLocationSuggestion | null {
-  if (!item.name || !isValidPosition(item.position)) return null;
-
-  const city = pickCity(item);
-  const address = pickAddress(item);
-  const key = `${item.position.lat.toFixed(5)},${item.position.lon.toFixed(5)}`;
-  return {
-    id: item.id?.trim() || `mapy:${key}:${item.name.trim()}`,
-    name: item.name.trim(),
-    lat: item.position.lat,
-    lng: item.position.lon,
-    city,
-    address,
-    location: address || city ? [address, city].filter(Boolean).join(', ') : item.location,
-  };
-}
-
-export async function suggestPubLocations(
-  input: PubLocationGeocodeInput,
-  signal?: AbortSignal,
-): Promise<PubLocationSuggestion[]> {
-  if (signal?.aborted) return [];
-
-  const query = input.name.trim().slice(0, 150);
-  if (query.length < 2) return [];
-
-  const items = await backendLocationLookup('/v1/pubs/suggest', query, input.near, signal);
-  if (items === null) return [];
-
-  const seen = new Set<string>();
-  const suggestions: PubLocationSuggestion[] = [];
-  for (const item of items) {
-    const suggestion = itemToLocationSuggestion(item);
-    if (!suggestion || seen.has(suggestion.id)) continue;
-    seen.add(suggestion.id);
-    suggestions.push(suggestion);
-  }
-  return suggestions;
 }
 
 function haversineKm(aLat: number, aLng: number, bLat: number, bLng: number): number {

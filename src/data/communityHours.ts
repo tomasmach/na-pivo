@@ -8,7 +8,7 @@
  * past midnight into the next day.
  *
  * These helpers let the app compute isOpenNow / nextChange for a locally-stored
- * override WITHOUT a backend round-trip, so the OpenStatusChip stays correct the
+ * override WITHOUT a backend round-trip, so the open status stays correct the
  * instant a user submits an edit (even offline). They are deliberately pure and
  * dependency-free so the logic is unit-testable.
  */
@@ -27,7 +27,7 @@ export interface CommunityBeer {
   name: string;
   /** Price in CZK; optional (1–1000). */
   priceCzk?: number;
-  /** Serving volume in millilitres; optional, one of {300,330,400,500,1000}. */
+  /** Serving volume in millilitres; optional, whole 100–2000. */
   volumeMl?: number;
 }
 
@@ -221,14 +221,6 @@ export function isValidHoursInterval([start, end]: HoursInterval): boolean {
   return parseHhMm(start) !== null && parseHhMm(end) !== null && start !== end;
 }
 
-/** Format minutes-since-midnight (may exceed 24h) back into `HH:MM` (mod 24h). */
-export function formatHhMm(totalMinutes: number): string {
-  const wrapped = ((totalMinutes % 1440) + 1440) % 1440;
-  const h = Math.floor(wrapped / 60);
-  const m = wrapped % 60;
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-}
-
 /** True when every day key is present and shaped like a list of HH:MM pairs. */
 export function isWeeklyHours(value: unknown): value is WeeklyHours {
   if (!value || typeof value !== 'object') return false;
@@ -390,7 +382,7 @@ export interface OpenState {
   /**
    * ISO-8601 local timestamp (no zone suffix) of the next open↔close transition,
    * or null when the schedule never changes within the next week. The
-   * OpenStatusChip only reads the `HH:MM` slice after the `T`, so a bare local
+   * app only reads the `HH:MM` slice after the `T`, so a bare local
    * timestamp is sufficient and avoids any timezone math.
    */
   nextChange: string | null;

@@ -18,9 +18,7 @@
 import {
   geocodePubLocation,
   isAcceptablePubName,
-  isSpecificGeocodeResult,
   searchPubsNear,
-  suggestPubLocations,
 } from '../mapyClient';
 
 const REST = 'Restaurace a pohostinství';
@@ -702,7 +700,7 @@ describe('geocodePubLocation', () => {
     ]);
   });
 
-  it('does not treat a street centroid as a precise geocode result', async () => {
+  it('still returns a street centroid, marked as one by its type', async () => {
     process.env.EXPO_PUBLIC_BACKEND_URL = 'https://api.example.com';
     const fetchMock = jest.fn(async () => ({
       ok: true,
@@ -727,7 +725,6 @@ describe('geocodePubLocation', () => {
     });
 
     expect(result?.type).toBe('regional.street');
-    expect(isSpecificGeocodeResult(result)).toBe(false);
   });
 
   it('does not fall back to direct Mapy geocode when the backend lookup is unavailable', async () => {
@@ -763,193 +760,6 @@ describe('geocodePubLocation', () => {
     const backendUrl = calledUrls.find((url) => url.pathname === '/v1/pubs/geocode');
     if (!backendUrl) throw new Error('Expected backend geocode call');
     expect(backendUrl.origin + backendUrl.pathname).toBe('https://api.example.com/v1/pubs/geocode');
-    expect(calledUrls.some((url) => url.origin === 'https://api.mapy.cz')).toBe(false);
-  });
-});
-
-describe('suggestPubLocations', () => {
-  const ORIGINAL_FETCH = global.fetch;
-  const ORIGINAL_BACKEND = process.env.EXPO_PUBLIC_BACKEND_URL;
-
-  afterEach(() => {
-    global.fetch = ORIGINAL_FETCH;
-    if (ORIGINAL_BACKEND === undefined) {
-      delete process.env.EXPO_PUBLIC_BACKEND_URL;
-    } else {
-      process.env.EXPO_PUBLIC_BACKEND_URL = ORIGINAL_BACKEND;
-    }
-    jest.clearAllMocks();
-  });
-
-  it('returns selectable backend suggestions with address text', async () => {
-    process.env.EXPO_PUBLIC_BACKEND_URL = 'https://api.example.com';
-    const fetchMock = jest.fn(async () => ({
-      ok: true,
-      status: 200,
-      json: async () => ({
-        items: [
-          {
-            name: 'Hospoda U Testu',
-            label: 'Hospoda',
-            type: 'poi',
-            position: { lat: 50.081, lon: 14.421 },
-            regionalStructure: [
-              { name: '12', type: 'regional.address' },
-              { name: 'Testovací', type: 'regional.street' },
-              { name: 'Praha', type: 'regional.municipality' },
-            ],
-          },
-          {
-            name: 'Kafe v Presu',
-            label: 'Bar',
-            type: 'poi',
-            position: { lat: 50.082, lon: 14.422 },
-          },
-          {
-            name: 'Vinotéka & Vinárna U Dómu',
-            label: 'Vinotéka',
-            type: 'poi',
-            position: { lat: 49.59715, lon: 17.26232 },
-            regionalStructure: [
-              { name: '861/3', type: 'regional.address' },
-              { name: 'Komenského', type: 'regional.street' },
-              { name: 'Olomouc', type: 'regional.municipality' },
-            ],
-          },
-        ],
-      }),
-    }));
-    global.fetch = fetchMock as unknown as typeof fetch;
-
-    const suggestions = await suggestPubLocations({
-      name: 'Hospoda U Te',
-      near: { lat: 50.08, lng: 14.42 },
-    });
-
-    expect(suggestions).toEqual([
-      {
-        id: 'mapy:50.08100,14.42100:Hospoda U Testu',
-        name: 'Hospoda U Testu',
-        lat: 50.081,
-        lng: 14.421,
-        city: 'Praha',
-        address: 'Testovací 12',
-        location: 'Testovací 12, Praha',
-      },
-      {
-        id: 'mapy:50.08200,14.42200:Kafe v Presu',
-        name: 'Kafe v Presu',
-        lat: 50.082,
-        lng: 14.422,
-        city: undefined,
-        address: undefined,
-        location: undefined,
-      },
-      {
-        id: 'mapy:49.59715,17.26232:Vinotéka & Vinárna U Dómu',
-        name: 'Vinotéka & Vinárna U Dómu',
-        lat: 49.59715,
-        lng: 17.26232,
-        city: 'Olomouc',
-        address: 'Komenského 861/3',
-        location: 'Komenského 861/3, Olomouc',
-      },
-    ]);
-    const calledUrl = new URL(String((fetchMock.mock.calls[0] as unknown[])[0]));
-    expect(calledUrl.origin + calledUrl.pathname).toBe('https://api.example.com/v1/pubs/suggest');
-    expect(requestJson(fetchMock.mock.calls[0] as unknown[])).toEqual({
-      query: 'Hospoda U Te',
-      lat: 50.08,
-      lng: 14.42,
-    });
-    expect(calledUrl.search).toBe('');
-  });
-
-  it('does not call the backend for very short queries', async () => {
-    delete process.env.EXPO_PUBLIC_BACKEND_URL;
-    const fetchMock = jest.fn();
-    global.fetch = fetchMock as unknown as typeof fetch;
-
-    await expect(suggestPubLocations({ name: 'U' })).resolves.toEqual([]);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('prefers the backend suggest proxy when configured', async () => {
-    process.env.EXPO_PUBLIC_BACKEND_URL = 'https://api.example.com';
-    const fetchMock = jest.fn(async () => ({
-      ok: true,
-      status: 200,
-      json: async () => ({
-        items: [
-          {
-            name: 'Hospoda U Testu',
-            label: 'Hospoda',
-            position: { lat: 50.081, lon: 14.421 },
-            location: 'Testovací 12, Praha',
-          },
-        ],
-      }),
-    }));
-    global.fetch = fetchMock as unknown as typeof fetch;
-
-    const suggestions = await suggestPubLocations({
-      name: 'Hospoda U Te',
-      near: { lat: 50.08, lng: 14.42 },
-    });
-
-    expect(suggestions).toEqual([
-      {
-        id: 'mapy:50.08100,14.42100:Hospoda U Testu',
-        name: 'Hospoda U Testu',
-        lat: 50.081,
-        lng: 14.421,
-        city: undefined,
-        address: undefined,
-        location: 'Testovací 12, Praha',
-      },
-    ]);
-    const calledUrl = new URL(String((fetchMock.mock.calls[0] as unknown[])[0]));
-    expect(calledUrl.origin + calledUrl.pathname).toBe('https://api.example.com/v1/pubs/suggest');
-    expect(requestJson(fetchMock.mock.calls[0] as unknown[])).toEqual({
-      query: 'Hospoda U Te',
-      lat: 50.08,
-      lng: 14.42,
-    });
-    expect(calledUrl.search).toBe('');
-  });
-
-  it('does not fall back to direct Mapy suggestions when the backend lookup is unavailable', async () => {
-    process.env.EXPO_PUBLIC_BACKEND_URL = 'https://api.example.com';
-    const fetchMock = jest.fn(async (url: string) => {
-      const parsed = new URL(String(url));
-      if (parsed.pathname === '/v1/pubs/suggest') {
-        return {
-          ok: false,
-          status: 503,
-          json: async () => ({}),
-        };
-      }
-      if (parsed.pathname === '/v1/client-events') {
-        return {
-          ok: true,
-          status: 202,
-          json: async () => ({}),
-        };
-      }
-      throw new Error(`Unexpected direct request to ${parsed.toString()}`);
-    });
-    global.fetch = fetchMock as unknown as typeof fetch;
-
-    const suggestions = await suggestPubLocations({
-      name: 'Hospoda U Te',
-      near: { lat: 50.08, lng: 14.42 },
-    });
-
-    expect(suggestions).toEqual([]);
-    const calledUrls = fetchMock.mock.calls.map((call) => new URL(String((call as unknown[])[0])));
-    const backendUrl = calledUrls.find((url) => url.pathname === '/v1/pubs/suggest');
-    if (!backendUrl) throw new Error('Expected backend suggest call');
-    expect(backendUrl.origin + backendUrl.pathname).toBe('https://api.example.com/v1/pubs/suggest');
     expect(calledUrls.some((url) => url.origin === 'https://api.mapy.cz')).toBe(false);
   });
 });
