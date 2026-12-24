@@ -1061,12 +1061,6 @@ def home_presence_slice(viewer: Account, friend_ids: list[int], now) -> list[dic
     evenings = FriendPubActivity.objects.filter(
         active=True, expires_at__gt=now, place_kind="home"
     ).filter(Q(kind=FriendPubActivity.Kind.LIVE) | Q(scheduled_for__lte=now))
-    visible_ids = set(
-        _apply_friend_activity_visibility(
-            evenings.filter(account_id__in=friend_ids, account__ghost_mode=False), viewer
-        ).values_list("id", flat=True)
-    ) | set(evenings.filter(account=viewer).values_list("id", flat=True))
-
     found: dict[int, tuple[datetime, int]] = {}
     for account_id, started_at, activity_pk in evenings.filter(account_id__in=friend_ids).values_list(
         "account_id", "started_at", "id"
@@ -1080,6 +1074,11 @@ def home_presence_slice(viewer: Account, friend_ids: list[int], now) -> list[dic
     if not found:
         return []
 
+    visible_ids = set(
+        _apply_friend_activity_visibility(
+            evenings.filter(account_id__in=friend_ids, account__ghost_mode=False), viewer
+        ).values_list("id", flat=True)
+    ) | set(evenings.filter(account=viewer).values_list("id", flat=True))
     accounts = Account.objects.filter(
         id__in=found,
         status=Account.Status.ACTIVE,
