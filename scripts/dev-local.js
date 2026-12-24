@@ -16,6 +16,7 @@ const reuseOnly = args.includes('--reuse-only');
 const children = new Set();
 let stateFile;
 let buildLock;
+let portReservation;
 let stopping = false;
 
 function output(command, argv, cwd = root) {
@@ -94,6 +95,7 @@ async function stop(code = 0) {
   }
   if (stateFile && readJson(stateFile)?.ownerPid === process.pid) fs.rmSync(stateFile, { force: true });
   if (buildLock) fs.rmSync(buildLock, { force: true });
+  if (portReservation) fs.rmSync(portReservation, { force: true });
   process.exit(code);
 }
 process.on('SIGINT', () => stop(130));
@@ -125,6 +127,44 @@ function showSimulatorWindow() {
 }
 function isAlive(pid) {
   try { process.kill(pid, 0); return true; } catch (error) { return error.code !== 'ESRCH'; }
+}
+function sharedDirectory(name) {
+  const directory = path.join(output('git', ['rev-parse', '--path-format=absolute', '--git-common-dir']), name);
+  fs.mkdirSync(directory, { recursive: true });
+  return directory;
+}
+function runningSession() {
+  const directory = path.join(root, '.expo');
+  if (!fs.existsSync(directory)) return undefined;
+  return fs.readdirSync(directory).filter(file => /^dev-local-\d+\.json$/.test(file))
+    .map(file => readJson(path.join(directory, file)))
+    .find(session => session?.backendPort && isAlive(session.ownerPid));
+}
+function reservePorts() {
+  const reservations = sharedDirectory('napivo-dev-ports');
+  for (let offset = 0; offset < 50; offset++) {
+    const backendPort = 8012 + offset;
+    const metroPort = 8081 + offset;
+    if (listeners(backendPort).length || listeners(metroPort).length) continue;
+    const file = path.join(reservations, String(metroPort));
+    try {
+      fs.writeFileSync(file, String(process.pid), { flag: 'wx', mode: 0o600 });
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      const owner = Number(fs.readFileSync(file, 'utf8'));
+      if (!owner || isAlive(owner)) continue;
+      fs.writeFileSync(file, String(process.pid));
+    }
+    portReservation = file;
+    return { backendPort, metroPort };
+  }
+  throw new Error('No free pair of backend and Metro ports. Stop a dev session or set EXPO_PUBLIC_BACKEND_PORT and EXPO_METRO_PORT.');
+}
+function choosePorts() {
+  const backendPort = process.env.EXPO_PUBLIC_BACKEND_PORT;
+  const metroPort = process.env.EXPO_METRO_PORT;
+  if (backendPort || metroPort) return { backendPort: port(backendPort, 8012), metroPort: port(metroPort, 8081) };
+  return runningSession() || reservePorts();
 }
 async function withBuildLock(file, work) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -214,8 +254,7 @@ async function iosClient() {
   console.log(`==> Checking native client (${device.name})`);
   const hash = await nativeFingerprint();
   const bundle = require('expo/config').getConfig(root).exp.ios.bundleIdentifier;
-  const common = output('git', ['rev-parse', '--path-format=absolute', '--git-common-dir']);
-  const clients = path.join(common, 'napivo-dev-clients');
+  const clients = sharedDirectory('napivo-dev-clients');
   const stamp = path.join(clients, `${device.udid}.json`);
   const savedClient = path.join(clients, 'apps', `${hash}.app`);
   function installedIdentity() {
@@ -258,7 +297,7 @@ async function iosClient() {
 
 async function main() {
   if (args.includes('--help')) {
-    console.log('npm run dev [-- --metro | --rebuild]\n  --metro    Start local ASGI and Metro; use an already compatible native client.\n  --rebuild  Rebuild the local iOS simulator client.\niOS builds use NA_PIVO_BUILD_JOBS parallel jobs (4) and are shared by every simulator and worktree of this clone.\nPorts: EXPO_PUBLIC_BACKEND_PORT (8012), EXPO_METRO_PORT (8081).\niOS device: EXPO_IOS_DEVICE (UDID or name).');
+    console.log('npm run dev [-- --metro | --rebuild]\n  --metro    Start local ASGI and Metro; use an already compatible native client.\n  --rebuild  Rebuild the local iOS simulator client.\niOS builds use NA_PIVO_BUILD_JOBS parallel jobs (4) and are shared by every simulator and worktree of this clone.\nPorts: the first free pair from 8012 and 8081, or EXPO_PUBLIC_BACKEND_PORT and EXPO_METRO_PORT.\niOS device: EXPO_IOS_DEVICE (UDID or name).');
     return;
   }
   if (args.some(arg => !['--metro', '--rebuild', '--reuse-only'].includes(arg)) || (metroOnly && forceBuild)) throw new Error('Invalid options. Use npm run dev -- --help.');
@@ -268,8 +307,7 @@ async function main() {
   copyMainCheckoutEnvLocal();
   const expoRequire = require('node:module').createRequire(require.resolve('expo/package.json'));
   expoRequire('@expo/env').load(root);
-  const backendPort = port(process.env.EXPO_PUBLIC_BACKEND_PORT, 8012);
-  const metroPort = port(process.env.EXPO_METRO_PORT, 8081);
+  const { backendPort, metroPort } = choosePorts();
   if (backendPort === metroPort) throw new Error('Backend and Metro need different ports.');
   process.env.EXPO_PUBLIC_BACKEND_MODE = 'local';
   process.env.EXPO_PUBLIC_BACKEND_URL = 'local';
@@ -307,7 +345,7 @@ async function main() {
     }
     fs.mkdirSync(path.dirname(stateFile), { recursive: true });
     if (previous) fs.rmSync(stateFile);
-    fs.writeFileSync(stateFile, JSON.stringify({ ownerPid: process.pid }), { flag: 'wx', mode: 0o600 });
+    fs.writeFileSync(stateFile, JSON.stringify({ ownerPid: process.pid, backendPort, metroPort }), { flag: 'wx', mode: 0o600 });
     console.log(`==> Local API: http://127.0.0.1:${backendPort}; database: ${backend}/db.sqlite3`);
     await run('uv', ['run', 'python', 'manage.py', 'migrate'], backend, backendEnv);
     const server = start('uv', ['run', '--extra', 'prod', 'uvicorn', 'config.asgi:application',
@@ -317,7 +355,7 @@ async function main() {
     const metro = start(process.execPath, [require.resolve('expo/bin/cli'), 'start', '--dev-client', '--lan', '--port', String(metroPort)], root,
       { ...process.env, CI: '0' });
     await ready(metro, metroStatus, 'packager-status:running');
-    writeJson(stateFile, { ownerPid: process.pid, signature, backendPid: server.pid, metroPid: metro.pid });
+    writeJson(stateFile, { ownerPid: process.pid, backendPort, metroPort, signature, backendPid: server.pid, metroPid: metro.pid });
     for (const child of [server, metro]) child.on('exit', () => { if (!stopping) { console.error('A local dev process exited.'); stop(1); } });
   }
   if (!metroOnly) {
