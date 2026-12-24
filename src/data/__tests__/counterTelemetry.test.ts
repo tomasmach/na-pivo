@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { resetCounterTelemetryForTests, trackCounterTabOpened } from '../counterTelemetry';
+import { trackCounterTabOpened } from '../counterTelemetry';
 import { trackClientEvent } from '../telemetryClient';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -15,7 +15,6 @@ beforeEach(async () => {
   jest.useFakeTimers();
   jest.clearAllMocks();
   await AsyncStorage.clear();
-  await resetCounterTelemetryForTests();
 });
 
 afterEach(() => {

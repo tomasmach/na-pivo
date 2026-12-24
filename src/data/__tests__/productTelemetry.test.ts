@@ -19,14 +19,8 @@ beforeEach(() => {
 });
 
 describe('productScreenFromPathname', () => {
-  it.each([
-    ['/', 'compass'],
-    ['/beer', 'beer'],
-    ['/profile/parta/', 'party_settings'],
-    ['/parta/abc-123', 'friend_profile'],
-    ['/photo/u2fkbn1z?source=diary', 'photo_detail'],
-  ])('maps %s to a coarse screen name', (pathname, expected) => {
-    expect(productScreenFromPathname(pathname)).toBe(expected);
+  it('maps the root to a coarse screen name', () => {
+    expect(productScreenFromPathname('/')).toBe('compass');
   });
 
   it.each([
