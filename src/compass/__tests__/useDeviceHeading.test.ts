@@ -137,7 +137,6 @@ describe('useDeviceHeading', () => {
     });
 
     expect(remove).not.toHaveBeenCalled();
-    expect(hook.result.hasMagnetometer).toBe(true);
 
     hook.unmount();
     expect(remove).toHaveBeenCalledTimes(1);

@@ -1,13 +1,11 @@
 /**
- * Derives bearing and distance to the target pub from the user's position.
+ * Derives distance to the target pub from the user's position.
  */
 
 import { useMemo } from 'react';
-import { initialBearing } from './bearing';
 import { haversineMeters } from './distance';
 
 export interface TargetBearingResult {
-  bearing: number | null;
   distanceMeters: number | null;
 }
 
@@ -24,21 +22,14 @@ export function useTargetBearing(
 
   return useMemo(() => {
     if (userLat == null || userLng == null || targetLat == null || targetLng == null) {
-      return { bearing: null, distanceMeters: null };
+      return { distanceMeters: null };
     }
-
-    const bearing = initialBearing({
-      lat1: userLat,
-      lng1: userLng,
-      lat2: targetLat,
-      lng2: targetLng,
-    });
 
     const distanceMeters = haversineMeters(
       { lat: userLat, lng: userLng },
       { lat: targetLat, lng: targetLng },
     );
 
-    return { bearing, distanceMeters };
+    return { distanceMeters };
   }, [targetLat, targetLng, userLat, userLng]);
 }

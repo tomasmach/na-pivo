@@ -60,10 +60,10 @@ function renderTargetBearingHook(
 describe('useTargetBearing', () => {
   it('returns null values without a user position or target pub', () => {
     const hook = renderTargetBearingHook(null, TARGET_EAST);
-    expect(hook.result).toEqual({ bearing: null, distanceMeters: null });
+    expect(hook.result).toEqual({ distanceMeters: null });
 
     hook.update(USER_POS, null);
-    expect(hook.result).toEqual({ bearing: null, distanceMeters: null });
+    expect(hook.result).toEqual({ distanceMeters: null });
     hook.unmount();
   });
 
@@ -73,10 +73,6 @@ describe('useTargetBearing', () => {
 
     hook.update(USER_POS, TARGET_NORTH);
 
-    expect(first.bearing).toBeGreaterThan(85);
-    expect(first.bearing).toBeLessThan(95);
-    expect(hook.result.bearing).toBeGreaterThanOrEqual(0);
-    expect(hook.result.bearing).toBeLessThan(5);
     expect(hook.result.distanceMeters).not.toBe(first.distanceMeters);
     hook.unmount();
   });
