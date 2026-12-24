@@ -81,8 +81,6 @@ class Command(BaseCommand):
                 name=pub.name,
                 address=pub.address,
                 city=pub.city,
-                lat=pub.lat,
-                lng=pub.lng,
             )
             if resolved is None:
                 unresolved += 1

@@ -1,6 +1,6 @@
 /**
  * Personal beer-stats read client — GETs the account's durable aggregates from
- * the backend (/v1/me/stats), which mirror the local statsModel rules over the
+ * the backend (/v1/me/stats), which mirror the local rules over the
  * FULL synced drink history. This lets an account holder see lifetime totals,
  * records and per-pub counts that outlive the 50-session local history cap and
  * survive a reinstall.

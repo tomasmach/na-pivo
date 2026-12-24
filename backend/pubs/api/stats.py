@@ -2,12 +2,11 @@
 
 Pure, read-only aggregation of an account's :class:`~pubs.models.DrinkLog`
 history into the numbers the mobile "Výkon" screen shows. This is the durable,
-server-side mirror of the device-local read model in the app
-(``src/stats/statsModel.ts``): an account holder's stats can outlive the app's
+server-side mirror of the device-local read model in the app: an account holder's stats can outlive the app's
 50-evening local cap, and the same rules later feed the year-end Pivní Wrapped.
 
-Parity contract with ``statsModel.ts`` / ``eveningModel.ts``
------------------------------------------------------------
+Parity contract with the app
+----------------------------
 An "evening" = drinks at one pub (geohash-8 ``cache_key``) on one "drinking
 day", where the drinking day rolls at 04:00 *local* time. The app buckets by the
 device's local clock; our audience is Czech/Slovak, so we bucket every

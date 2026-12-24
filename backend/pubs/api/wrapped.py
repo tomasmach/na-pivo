@@ -315,7 +315,7 @@ def compute_wrapped(
     beer_card = None
     if beers >= BEER_CARD_MIN_BEERS:
         top_beer, *other_kinds = ranked_kinds
-        listed = other_kinds if len(other_kinds) <= BEER_CARD_MAX_OTHERS else other_kinds[:BEER_CARD_MAX_OTHERS]
+        listed = other_kinds[:BEER_CARD_MAX_OTHERS]
         rest = other_kinds[len(listed):]
         beer_card = {
             "name": top_beer.name,

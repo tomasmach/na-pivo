@@ -639,7 +639,7 @@ class PartaActivityView(FriendActivityView):
                     account=request.user, active=True, expires_at__gt=now, kind=FriendPubActivity.Kind.LIVE
                 ).exclude(pk=activity.pk).update(active=False, updated_at=now)
             activity.save()
-            if target_ids is not None or ("recipient_ids" in data and requested is None):
+            if "recipient_ids" in data:
                 _set_targets(activity, target_ids)
 
         fresh = _fresh(activity.pk)

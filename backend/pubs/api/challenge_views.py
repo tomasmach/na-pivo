@@ -267,28 +267,6 @@ def _challenge_friend_profile(account: Account, request: Request) -> dict:
     }
 
 
-def derive_challenges(
-    account,
-    *,
-    timezone_name: str | None = None,
-    now: datetime | None = None,
-) -> list[dict]:
-    """Compute the three small 3.0 challenges from durable account rows."""
-
-    _, stats_tz = resolve_stats_timezone(timezone_name)
-    local_now = (now or datetime.now(UTC)).astimezone(stats_tz)
-    today = local_now.date()
-    month_start, month_end, next_month_day = _month_bounds(today, stats_tz)
-    progress = _progress_for_accounts(
-        [account.id],
-        stats_tz=stats_tz,
-        today=today,
-        month_start=month_start,
-        month_end=month_end,
-    )[account.id]
-    return _challenge_rows(progress, deadline=next_month_day - timedelta(days=1))
-
-
 class ChallengeListView(APIView):
     authentication_classes = [AccountTokenAuthentication]
     permission_classes = [IsAuthenticated]

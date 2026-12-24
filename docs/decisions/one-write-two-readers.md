@@ -18,7 +18,7 @@ Sdílený stůl je čtenář těchto řádků, ne druhé místo na zápis.
   `share_drinks_with_parta` server explicitní sdílení odmítne a už existující
   řádky ukáže jen jejich vlastníkovi.
 - Večer skládá časovou osu ze **dvou zdrojů**: `PartyEveningDrink` (staré
-  appky) a `DrinkLog.party_evening` (současná). Duplicity nevznikají, protože
+  appky) a `DrinkLog.party_evening` (vydaná 2.0). Duplicity nevznikají, protože
   žádný klient nepíše do obou.
 
 ## Proč

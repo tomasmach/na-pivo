@@ -346,10 +346,10 @@ def _serialize_evening(evening: PartyEvening, viewer: Account) -> dict:
     )
     # The same evening, from the diary. Two sources, one timeline:
     #
-    #   PartyEveningDrink   released apps, which POST a beer here as well as
+    #   PartyEveningDrink   older released apps, which POST a beer here as well as
     #                       into their diary. Kept for wire compatibility and
     #                       privacy-filtered against the owner's current choice.
-    #   DrinkLog            the current app, which writes a beer ONCE and tags
+    #   DrinkLog            released 2.0, which writes a beer ONCE and tags
     #                       it with the evening it happened in.
     #
     # No duplicates: a client that writes DrinkLog rows never posts to the other
@@ -1437,15 +1437,12 @@ def _visible_game_event_rows(
 
 def game_events_since(
     evening: PartyEvening,
-    viewer: Account,
     since: int,
     limit: int = 200,
     *,
-    participant_ids: set[int] | None = None,
+    participant_ids: set[int],
 ) -> list[PartyGameEvent]:
     """Visible events after ``since``; blocked or hidden profiles never serialize."""
-    if participant_ids is None:
-        participant_ids = _visible_party_account_ids(evening, viewer)
     return list(
         _visible_game_event_rows(evening, participant_ids)
         .filter(id__gt=since)
@@ -1478,7 +1475,6 @@ class PartyGameCollectionView(APIView):
         all_participant_public_ids = _evening_participant_public_ids(evening)
         events = game_events_since(
             evening,
-            request.user,
             since,
             participant_ids=participant_ids,
         )
@@ -2330,7 +2326,7 @@ def _stream_game_events(request, code: str, cursor: int) -> list[tuple[int, dict
     if context is None:
         return None
     evening, participant_ids, visible_public_ids, all_participant_public_ids = context
-    events = game_events_since(evening, account, cursor, participant_ids=participant_ids)
+    events = game_events_since(evening, cursor, participant_ids=participant_ids)
     return [
         (
             event.id,

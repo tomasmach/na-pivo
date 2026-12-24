@@ -1,26 +1,4 @@
-"""
-URL patterns for the pubs v1 API.
-
-Routes
-------
-POST   pub-hours/   → PubHoursView
-GET    pub-hours    → PubHoursView (one pub)
-POST   pubs/        → UserAddedPubView
-POST   pub-reports/ → PubReportView
-POST   pub-name-corrections/ → PubNameCorrectionView
-GET    pub-reports/blocked → BlockedPubReportsView
-GET/POST pubs/suggest → PubLocationSuggestView
-GET/POST pubs/geocode → PubLocationGeocodeView
-GET    beer-brands/suggest → BeerBrandSuggestView
-GET    drinks       → DrinksView
-POST   drinks       → DrinksView
-DELETE drinks/<client_id> → DrinksView
-GET    release-notes → ReleaseNotesView
-GET    health/      → HealthView
-GET    ops/live     → OpsLiveView
-GET    transit/stops → TransitStopsView
-GET    transit/last-direct → TransitLastDirectView
-"""
+"""URL patterns for the pubs v1 API."""
 
 from django.urls import path
 
@@ -270,8 +248,7 @@ urlpatterns = [
         PartyEveningDrinkView.as_view(),
         name="party-evening-drinks",
     ),
-    # Games. Additive: released apps do not call these, and the evening detail
-    # they DO call is unchanged.
+    # Games: only released 2.0 apps still call these.
     path(
         "party-evenings/<str:code>/games",
         PartyGameCollectionView.as_view(),

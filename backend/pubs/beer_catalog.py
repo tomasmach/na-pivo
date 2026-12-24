@@ -29,7 +29,6 @@ BEER_PRICE_MAX_CZK = 1000
 class BeerMatch:
     brand: BeerBrand
     product: BeerProduct | None
-    submitted_name: str
 
     @property
     def beer_name(self) -> str:
@@ -58,7 +57,7 @@ class BeerCatalogMatchCache:
         self._brand_aliases: list[tuple[BeerBrand, list[str]]] | None = None
         self._exact_products: dict[str, BeerProduct] | None = None
         self._exact_brands: dict[str, BeerBrand] | None = None
-        self._matches: dict[tuple[bool, str], tuple[BeerBrand, BeerProduct | None] | None] = {}
+        self._matches: dict[tuple[bool, str], BeerMatch | None] = {}
 
     def products(self) -> list[BeerProduct]:
         if self._products is None:
@@ -102,9 +101,7 @@ class BeerCatalogMatchCache:
                     self._exact_brands.setdefault(alias, brand)
         return self._exact_brands.get(normalized)
 
-    def get_match(
-        self, *, fuzzy: bool, normalized: str
-    ) -> tuple[BeerBrand, BeerProduct | None] | None | object:
+    def get_match(self, *, fuzzy: bool, normalized: str) -> BeerMatch | None | object:
         return self._matches.get((fuzzy, normalized), _CACHE_MISS)
 
     def set_match(
@@ -114,9 +111,7 @@ class BeerCatalogMatchCache:
         normalized: str,
         match: BeerMatch | None,
     ) -> None:
-        self._matches[(fuzzy, normalized)] = (
-            (match.brand, match.product) if match is not None else None
-        )
+        self._matches[(fuzzy, normalized)] = match
 
 
 def normalize_beer_text(value: str) -> str:
@@ -204,24 +199,20 @@ def match_beer(
     match_cache: BeerCatalogMatchCache | None = None,
 ) -> BeerMatch | None:
     """Find a canonical product/brand for a submitted beer name, if recognized."""
-    submitted = name.strip()
-    normalized = normalize_beer_text(submitted)
+    normalized = normalize_beer_text(name)
     if not normalized:
         return None
 
     if match_cache is not None:
         cached = match_cache.get_match(fuzzy=fuzzy, normalized=normalized)
         if cached is not _CACHE_MISS:
-            if cached is None:
-                return None
-            brand, product = cached
-            return BeerMatch(brand=brand, product=product, submitted_name=submitted)
+            return cached
 
     if match_cache is not None and not fuzzy:
         product = match_cache.exact_product(normalized)
         brand = product.brand if product is not None else match_cache.exact_brand(normalized)
         match = (
-            BeerMatch(brand=brand, product=product, submitted_name=submitted)
+            BeerMatch(brand=brand, product=product)
             if brand is not None
             else None
         )
@@ -253,7 +244,7 @@ def match_beer(
 
     if best_product is not None:
         product = best_product[2]
-        match = BeerMatch(brand=product.brand, product=product, submitted_name=submitted)
+        match = BeerMatch(brand=product.brand, product=product)
         if match_cache is not None:
             match_cache.set_match(fuzzy=fuzzy, normalized=normalized, match=match)
         return match
@@ -285,20 +276,10 @@ def match_beer(
         if match_cache is not None:
             match_cache.set_match(fuzzy=fuzzy, normalized=normalized, match=None)
         return None
-    match = BeerMatch(brand=best_brand[2], product=None, submitted_name=submitted)
+    match = BeerMatch(brand=best_brand[2], product=None)
     if match_cache is not None:
         match_cache.set_match(fuzzy=fuzzy, normalized=normalized, match=match)
     return match
-
-
-def match_beer_brand(
-    name: str,
-    *,
-    fuzzy: bool = True,
-    match_cache: BeerCatalogMatchCache | None = None,
-) -> BeerMatch | None:
-    """Compatibility wrapper for callers that only need the parent brand."""
-    return match_beer(name, fuzzy=fuzzy, match_cache=match_cache)
 
 
 def match_beer_identity(
@@ -439,7 +420,7 @@ def sync_pub_beer_indexes_for_menu(
 
     cell_menus = PubCommunityData.objects.filter(cache_key=cache_key).values_list("beers", flat=True)
     for beer in (beer for menu in cell_menus for beer in menu or []):
-        match = match_beer_brand(str(beer.get("name") or ""), match_cache=match_cache)
+        match = match_beer(str(beer.get("name") or ""), match_cache=match_cache)
         if match is None:
             continue
         active_brand_keys.add(match.brand.key)
@@ -565,10 +546,3 @@ def suggest_beers(query: str, *, brewery: str = "", limit: int = 12) -> list[Bee
 
     scored.sort(key=lambda item: (item[0], item[1], item[2]))
     return [item for _, _, _, item in scored[:limit]]
-
-
-def suggest_beer_brands(
-    query: str, *, brewery: str = "", limit: int = 12
-) -> list[BeerSuggestion]:
-    """Compatibility wrapper: endpoint now suggests concrete beers first."""
-    return suggest_beers(query, brewery=brewery, limit=limit)

@@ -114,8 +114,8 @@ def _ranked_regulars(cells: set[str], period: str, start: datetime | None, end: 
     return ranked
 
 
-def pub_regulars(request: Request, cache_key: str, period: str, now: datetime | None = None) -> dict:
-    now = now or timezone.now()
+def pub_regulars(request: Request, cache_key: str, period: str) -> dict:
+    now = timezone.now()
     start, end = _window(period, now)
     viewer = request.user
     cells = _pub_cells(cache_key)

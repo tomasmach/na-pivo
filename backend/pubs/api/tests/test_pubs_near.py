@@ -13,6 +13,7 @@ from rest_framework.test import APIClient
 from pubs.enrichment import (
     geohash6,
     geohash8,
+    names_match,
 )
 from pubs.models import (
     Account,
@@ -1775,11 +1776,22 @@ def _matching_fixture_items() -> list[dict]:
     ]
 
 
+def _items_refer_to_same_pub(left: dict, right: dict) -> bool:
+    from pubs.api.views import _item_cache_key, _strong_item_external_id
+
+    left_external_id = _strong_item_external_id(left)
+    right_external_id = _strong_item_external_id(right)
+    if left_external_id and right_external_id:
+        return left_external_id == right_external_id
+    return _item_cache_key(left) == _item_cache_key(right) and names_match(
+        str(left.get("name") or ""), str(right.get("name") or "")
+    )
+
+
 def test_indexed_pub_matching_equals_the_pairwise_identity_rule():
     """The indexed signal merges must keep the pairwise rule's exact results."""
     from pubs.api.views import (
         _filter_items_by_amenity_signals,
-        _items_refer_to_same_pub,
         _with_missing_pub_signal_items,
         _with_pub_signal_items,
     )
