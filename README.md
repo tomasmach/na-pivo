@@ -68,7 +68,7 @@ npm run dev
 
 The runner reuses a verified, compatible simulator client for JavaScript and ordinary asset changes. Expo's native fingerprint detects configuration, plugin, dependency and native asset changes. Only a changed fingerprint, missing client or unknown installed build triggers clean prebuild, CocoaPods and a local Xcode build. The first run records the installed client; that record is shared across this repository's worktrees. Force a rebuild with `npm run dev -- --rebuild`. Check generated `ios/` for manual changes before rebuilding.
 
-The API uses port `8012`, Metro uses `8081`. Override them with `EXPO_PUBLIC_BACKEND_PORT` and `EXPO_METRO_PORT`. Repeated starts reuse a healthy session only when the checkout, configuration and owning processes match. An occupied port from another or unverified session is an error; that process is left running. `EXPO_IOS_DEVICE` selects a simulator by UDID or name.
+The API and Metro use the first free pair of ports from `8012` and `8081` up, so several worktrees can run side by side. The `Ready` line shows the chosen pair. Pin the ports with `EXPO_PUBLIC_BACKEND_PORT` and `EXPO_METRO_PORT`; an older `.env.local` copied from the template may still pin `8012`, so remove that line. Repeated starts reuse a healthy session only when the checkout, configuration and owning processes match. A pinned port occupied by another or unverified session is an error; that process is left running. `EXPO_IOS_DEVICE` selects a simulator by UDID or name.
 
 The runner forces local API mode and the SQLite database at this checkout's `backend/db.sqlite3`, even if `DATABASE_URL` points elsewhere. `backend/.env` can configure optional integrations; ordinary development does not need production credentials.
 

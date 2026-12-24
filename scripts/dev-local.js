@@ -137,8 +137,8 @@ function runningSession() {
   const directory = path.join(root, '.expo');
   if (!fs.existsSync(directory)) return undefined;
   return fs.readdirSync(directory).filter(file => /^dev-local-\d+\.json$/.test(file))
-    .map(file => readJson(path.join(directory, file)))
-    .find(session => session?.backendPort && isAlive(session.ownerPid));
+    .map(file => ({ backendPort: 8012, metroPort: Number(file.match(/\d+/)[0]), ...readJson(path.join(directory, file)) }))
+    .find(session => session.ownerPid && isAlive(session.ownerPid));
 }
 function reservePorts() {
   const reservations = sharedDirectory('napivo-dev-ports');
@@ -151,7 +151,8 @@ function reservePorts() {
       fs.writeFileSync(file, String(process.pid), { flag: 'wx', mode: 0o600 });
     } catch (error) {
       if (error.code !== 'EEXIST') throw error;
-      const owner = Number(fs.readFileSync(file, 'utf8'));
+      let owner = 0;
+      try { owner = Number(fs.readFileSync(file, 'utf8')); } catch { /* Released between the two calls. */ }
       if (!owner || isAlive(owner)) continue;
       fs.writeFileSync(file, String(process.pid));
     }
@@ -316,7 +317,8 @@ async function main() {
   process.env.LANG ||= 'en_US.UTF-8';
   process.env.LC_ALL ||= process.env.LANG;
   // Local verification must never migrate a DB selected by production credentials.
-  const backendEnv = { ...process.env, DATABASE_URL: `sqlite:///${backend}/db.sqlite3`, DEBUG: 'True' };
+  const backendEnv = { ...process.env, DATABASE_URL: `sqlite:///${backend}/db.sqlite3`, DEBUG: 'True',
+    PUBLIC_API_ORIGIN: `http://localhost:${backendPort}` };
   const signature = crypto.createHash('sha256').update(JSON.stringify({
     root, backendPort, metroPort,
     env: Object.entries(process.env).filter(([key]) => key.startsWith('EXPO_PUBLIC_')).sort(),
