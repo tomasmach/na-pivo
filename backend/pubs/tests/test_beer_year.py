@@ -13,6 +13,7 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
+from django.core.cache import cache
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
@@ -22,6 +23,7 @@ from pubs import beer_year
 from pubs.beer_year import build_beer_year, refresh_beer_year
 from pubs.models import BeerYear, PubDirectory
 from pubs.tests.sitemaps import sitemap_xml
+from pubs.web.beer_year import _share_card
 
 PRAGUE = ZoneInfo("Europe/Prague")
 URL = "/pivni-rok-2026"
@@ -212,21 +214,89 @@ def test_refresh_runs_at_most_every_three_hours():
     assert refresh_beer_year(now=now + timedelta(hours=3, minutes=1)) is True
 
 
-@pytest.mark.django_db
-def test_once_the_year_is_over_the_last_stored_year_stays_even_when_someone_leaves(client, people):
-    tokens = _friday_crowd(people, _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1"))
-    assert refresh_beer_year(now=_at("2026-12-31", 23)) is True
+def _leave(people: People, token: str, at: datetime) -> None:
     with pytest.MonkeyPatch.context() as mp:
-        mp.setattr(timezone, "now", lambda: _at("2027-01-01", 4, 2))
-        assert people.client.delete("/v1/account/me", HTTP_AUTHORIZATION=f"Bearer {tokens[0]}").status_code == 204
+        mp.setattr(timezone, "now", lambda: at)
+        assert people.client.delete("/v1/account/me", HTTP_AUTHORIZATION=f"Bearer {token}").status_code == 204
 
-    assert refresh_beer_year(now=_at("2027-01-01", 4, 5)) is False
+
+def _page_text(client) -> str:
+    cache.clear()
+    return re.sub(r"<[^>]+>", "", client.get(URL).content.decode())
+
+
+@pytest.mark.django_db
+def test_one_last_count_a_day_after_the_year_has_the_whole_night_and_then_nothing_changes(client, people):
+    tokens = _friday_crowd(people, _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1"), count=6)
+    people.beer(tokens[0], _at("2026-12-31", 22))
+    assert refresh_beer_year(now=_at("2027-01-01", 0, 58)) is True
+    people.beer(tokens[1], _at("2027-01-01", 3, 50))
+    people.beer(tokens[2], _at("2027-01-01", 4))
+    people.beer(tokens[3], _at("2027-01-01", 1), posted=_at("2027-01-01", 15))
+
+    assert refresh_beer_year(now=_at("2027-01-01", 3, 57)) is False
+    assert refresh_beer_year(now=_at("2027-01-01", 4)) is False
+    assert refresh_beer_year(now=_at("2027-01-02", 3, 59)) is False
+    assert BeerYear.objects.get(year=2026).data["beers"] == 6 * 3 + 1
+    waiting = _page_text(client)
+    assert "Zatím jsou průběžná, konečná tu budou 2. ledna 2027." in waiting
+    assert "naposledy 1. 1. 2027 00:58. Konečná spočítám 2. ledna 2027" in waiting
+    assert "Rok skončil" not in waiting
+
+    assert refresh_beer_year(now=_at("2027-01-02", 4)) is True
+    final = BeerYear.objects.get(year=2026)
+    assert final.data["beers"] == 6 * 3 + 3
+    assert final.data["through"] == "2026-12-31"
+    text = _page_text(client)
+    assert "do 31. prosince 2026 zapsalo v Na pivo 6 lidí dohromady 21 piv." in text
+    assert "Rok skončil. Čísla jsem spočítal naposledy 2. 1. 2027 04:00 a už se nemění." in text
+    assert "průběžná, konečná" not in text
+
+    _leave(people, tokens[0], _at("2027-01-02", 9))
+    assert refresh_beer_year(now=_at("2027-01-02", 9, 5)) is False
     assert refresh_beer_year(now=_at("2027-03-01")) is False
-    with pytest.MonkeyPatch.context() as mp:
-        mp.setattr(timezone, "now", lambda: _at("2027-01-02", 12))
-        text = re.sub(r"<[^>]+>", "", client.get(URL).content.decode())
-    assert "Od poloviny června, kdy appka začala piva počítat, do 31. prosince 2026 zapsalo v Na pivo 4 lidí dohromady 12 piv." in text
-    assert "Rok skončil. Čísla jsem spočítal naposledy 31. 12. 2026 23:00 a už se nemění." in text
+    assert BeerYear.objects.get(year=2026).data == final.data
+
+
+@pytest.mark.django_db
+def test_the_last_count_does_not_show_what_an_account_deleted_since_the_one_before_took_away(people):
+    tokens = _friday_crowd(people, _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1"), count=6)
+    _leave(people, tokens[0], _at("2026-12-30", 12))
+    refresh_beer_year(now=_at("2027-01-01", 2))
+    before = BeerYear.objects.get(year=2026).data
+    assert before["people"] == 5
+    _leave(people, tokens[1], _at("2027-01-01", 3))
+    _leave(people, tokens[2], _at("2027-01-01", 18))
+
+    assert refresh_beer_year(now=_at("2027-01-02", 4)) is True
+    assert BeerYear.objects.get(year=2026).data == before
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("down_since", [None, _at("2026-12-29", 12)])
+def test_the_last_count_comes_even_when_the_worker_first_runs_after_the_year(people, down_since):
+    tokens = _friday_crowd(people, _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1"), count=6)
+    if down_since:
+        assert refresh_beer_year(now=down_since) is True
+    people.beer(tokens[0], _at("2026-12-31", 23))
+
+    assert refresh_beer_year(now=_at("2027-01-01", 10)) is False
+    assert refresh_beer_year(now=_at("2027-01-06", 10)) is True
+    assert refresh_beer_year(now=_at("2027-01-06", 14)) is False
+    year = BeerYear.objects.get(year=2026).data
+    assert (year["beers"], year["through"]) == (6 * 3 + 1, "2026-12-31")
+
+
+@pytest.mark.django_db
+def test_the_share_card_says_the_numbers_are_provisional_until_the_last_count(people):
+    _friday_crowd(people, _pub("Lokál Dlouhá", 50.09, 14.42, "Praha 1"))
+    data = build_beer_year(now=_at("2026-12-16", 10))
+
+    def kicker(at: datetime) -> str:
+        return _share_card({"data": data, "computed_at": at})["kicker"]
+
+    assert kicker(_at("2027-01-01", 3, 59)).startswith("Průběžně")
+    assert kicker(_at("2027-01-02", 4)) == "Kolik piv lidi zapsali v Na pivo"
 
 
 @pytest.mark.django_db

@@ -17,7 +17,7 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext, pgettext
 
 from pubs.beer_pages import page_path
-from pubs.beer_year import MIN_PEOPLE, YEAR, is_over
+from pubs.beer_year import FINAL_AT, MIN_PEOPLE, YEAR, is_final
 from pubs.home_views import AUTHOR, DATA_LICENSE_PATH, organization_ref
 from pubs.models import BeerPage, BeerYear
 from pubs.price_map import city_slug
@@ -221,9 +221,12 @@ def _prices(prices: dict | None, lang: str) -> dict | None:
     }
 
 
-def _share_card(data: dict) -> dict:
+def _share_card(stored: dict) -> dict:
+    data = stored["data"]
     return {
-        "kicker": gettext("Kolik piv lidi zapsali v Na pivo"),
+        "kicker": gettext("Kolik piv lidi zapsali v Na pivo")
+        if is_final(stored["computed_at"])
+        else gettext("Průběžně: kolik piv lidi zapsali v Na pivo"),
         "title": gettext("Pivní rok %(year)s celého Česka") % {"year": YEAR},
         "hero": thousands(data["beers"]),
         "hero_label": plural(data["beers"], gettext("pivo"), gettext("piva"), gettext("piv")),
@@ -323,8 +326,9 @@ def beer_year(request: HttpRequest) -> HttpResponse:
             ],
             "prices": _prices(data["prices"], lang),
             "computed": time_tag(computed, formats.date_format(computed, "j. n. Y H:i" if lang == "cs" else "N j, Y, H:i")),
-            "final": is_over(timezone.now()),
-            "og_image": f"{settings.PUBLIC_WEB_ORIGIN}{web_reverse('beer-year-og')}?v={og_version(_share_card(data))}",
+            "final": is_final(stored["computed_at"]),
+            "final_day": time_tag(FINAL_AT.date(), _day(FINAL_AT.date(), lang)),
+            "og_image": f"{settings.PUBLIC_WEB_ORIGIN}{web_reverse('beer-year-og')}?v={og_version(_share_card(stored))}",
             "structured_data": _structured(data, description, crumb_graph, f"{settings.PUBLIC_WEB_ORIGIN}{base}", lang),
         })
     else:
@@ -345,8 +349,7 @@ def beer_year(request: HttpRequest) -> HttpResponse:
 @web_page
 def beer_year_og(request: HttpRequest) -> HttpResponse:
     stored = _stored()
-    data = stored["data"] if stored else None
-    return og_png(request, _share_card(data) if data else None)
+    return og_png(request, _share_card(stored) if stored and stored["data"] else None)
 
 
 def sitemap_paths() -> list[str]:

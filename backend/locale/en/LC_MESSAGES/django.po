@@ -5338,6 +5338,10 @@ msgstr "hidden for privacy"
 msgid "Pivní rok %(year)s celého Česka: kolik piv lidi zapsali v Na pivo."
 msgstr "Czechia's beer year %(year)s: how many beers people logged in Na pivo."
 
+#, python-format
+msgid "Zatím jsou průběžná, konečná tu budou %(final_day)s."
+msgstr "They are provisional for now, the final ones will be here on %(final_day)s."
+
 msgid "Čísla klidně cituj, jen odkaž na tuhle stránku."
 msgstr "Feel free to quote the numbers, just link to this page."
 
@@ -5407,6 +5411,9 @@ msgstr "How I count"
 msgid "Nepočítám zápisy, které appka označila jako podezřelé, ani piva z účtů smazaných před výpočtem."
 msgstr "I leave out entries the app flagged as suspicious and beers from accounts deleted before the count."
 
+msgid "Nepočítám zápisy, které appka označila jako podezřelé, ani piva z účtů smazaných před posledním průběžným přepočtem."
+msgstr "I leave out entries the app flagged as suspicious and beers from accounts deleted before the last provisional count."
+
 #, python-format
 msgid "Číslo o pivu, hospodě, městě, měsíci nebo dni ukážu, jen když za ním je aspoň %(min_people)s lidí a nikdo z nich nezapsal víc než třetinu. Nikoho podle něj nepoznáš."
 msgstr "I show a number about a beer, pub, city, month or day only when at least %(min_people)s people are behind it and none of them logged more than a third of it. Nobody can be recognised from it."
@@ -5416,8 +5423,8 @@ msgid "Rok skončil. Čísla jsem spočítal naposledy %(computed)s a už se nem
 msgstr "The year is over. I counted the numbers for the last time on %(computed)s and they no longer change."
 
 #, python-format
-msgid "Do konce roku přepočítávám čísla každé 3 hodiny, potom se už nemění. Naposledy %(computed)s."
-msgstr "Until the year ends I recount the numbers every 3 hours; after that they no longer change. Last time %(computed)s."
+msgid "Do konce roku přepočítávám čísla každé 3 hodiny, naposledy %(computed)s. Konečná spočítám %(final_day)s, aby v nich byla i silvestrovská piva, která telefon pošle až druhý den. Potom se už nezmění."
+msgstr "Until the year ends I recount the numbers every 3 hours, last on %(computed)s. I count the final ones on %(final_day)s, so that they include New Year's Eve beers a phone sends only the next day. After that they no longer change."
 
 msgid "Udělej si svůj Pivní rok"
 msgstr "Make your own beer year"
@@ -5578,6 +5585,9 @@ msgstr "%(month)s only counts up to %(day)s."
 
 msgid "Kolik piv lidi zapsali v Na pivo"
 msgstr "How many beers people logged in Na pivo"
+
+msgid "Průběžně: kolik piv lidi zapsali v Na pivo"
+msgstr "So far: how many beers people logged in Na pivo"
 
 msgid "Výpravy na pivo (jeden člověk a jeden den)"
 msgstr "Trips out for beer (one person, one day)"

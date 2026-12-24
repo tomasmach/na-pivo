@@ -67,7 +67,7 @@ Tělo:
 > - nejvíc piv v hospodách: [číslo ze stránky: první tři města]
 > - střední cena nejlevnějšího piva v hospodě: [číslo ze stránky: cena] Kč
 >
-> K číslům: počítadlo piv je v appce od poloviny června, takže leden až květen jsou prázdné a souhrn pokrývá hlavně druhou půlku roku. Jsou to jen piva, která si lidi sami zapsali, žádná spotřeba celého Česka. Číslo o pivu, hospodě nebo městě se ukáže, jen když za ním je aspoň 10 lidí a nikdo z nich nemá víc než třetinu. Do konce roku se přepočítává každé 3 hodiny.
+> K číslům: počítadlo piv je v appce od poloviny června, takže leden až květen jsou prázdné a souhrn pokrývá hlavně druhou půlku roku. Jsou to jen piva, která si lidi sami zapsali, žádná spotřeba celého Česka. Číslo o pivu, hospodě nebo městě se ukáže, jen když za ním je aspoň 10 lidí a nikdo z nich nemá víc než třetinu. Do konce roku se přepočítává každé 3 hodiny, konečná čísla budou 2. ledna.
 >
 > Grafy po dnech a měsících a top 10 měst a hospod: https://na-pivo.cz/pivni-rok-2026
 >
@@ -135,7 +135,7 @@ S vyplněnými čísly má kolem 1 400 znaků včetně mezer. Počítal jsem s �
 >
 > "Kdo si piva zapisuje, chodí nejčastěji [číslo ze stránky: nejčastější den] a nejčastěji si dá [číslo ze stránky: 1. pivo]," uvádí Na pivo.
 >
-> Všechna čísla jsou souhrny přes všechny uživatele. Údaj o pivu, hospodě, městě nebo dni stránka ukáže, jen když za ním je aspoň 10 lidí a nikdo z nich nezapsal víc než třetinu. Do konce roku se čísla přepočítávají každé 3 hodiny, potom zůstanou beze změny.
+> Všechna čísla jsou souhrny přes všechny uživatele. Údaj o pivu, hospodě, městě nebo dni stránka ukáže, jen když za ním je aspoň 10 lidí a nikdo z nich nezapsal víc než třetinu. Do konce roku se čísla přepočítávají každé 3 hodiny, konečná se spočítají 2. ledna 2027 a potom zůstanou beze změny.
 >
 > Celý přehled s grafy a žebříčky: https://na-pivo.cz/pivni-rok-2026 (anglicky https://na-pivo.cz/en/beer-year-2026). Čísla můžete citovat s odkazem na stránku.
 >
@@ -196,12 +196,12 @@ Když stránka sekci s cenami neukáže, dej místo snímku 7 řádky z prvního
 2. Instagram a TikTok: post se snímky 2 a 3 (dny a měsíce) a větou, že Pivní rok se uzavře v noci na 1. ledna. Pro stávající uživatele: "Svůj Pivní rok máš v appce v deníku."
 3. Facebookové skupiny, pokud za značku post udělá člověk z osobního profilu.
 
-### 31. 12. a 1. 1.
+### 31. 12. až 2. 1.
 
-Ověřeno v kódu: rok stránky končí 1. 1. 2027 ve 4:00 ráno, protože den na pivu začíná ve 4:00. Do té doby se čísla přepočítávají každé 3 hodiny. Po konci roku worker uložená čísla nepřepočítá a stránka zůstane na stejné adrese s posledním přepočtem. V metodice se objeví "Rok skončil. Čísla jsem spočítal naposledy [datum a čas] a už se nemění." Poznámka o rozpočítaném prosinci zmizí. Poslední přepočet proběhne v posledních zhruba třech hodinách před 4:00 a jeho čas ukáže metodika, takže piva zapsaná po něm a piva nahraná z telefonu bez signálu později v konečných číslech nebudou.
+Ověřeno v kódu: rok stránky končí 1. 1. 2027 ve 4:00 ráno, protože den na pivu začíná ve 4:00. Do té doby se čísla přepočítávají každé 3 hodiny. Celý Nový rok pak stránka ukazuje poslední průběžná čísla a nahoře píše, že konečná budou 2. ledna. Závěrečný přepočet proběhne jednou, 2. 1. 2027 po 4:00, a bude v něm celá silvestrovská noc i piva, která telefon bez signálu poslal až na Nový rok. Potom se čísla už nezmění, stránka zůstane na stejné adrese a v metodice se objeví "Rok skončil. Čísla jsem spočítal naposledy [datum a čas] a už se nemění." Do závěrečného přepočtu má i obrázek pro sdílení nad názvem slovo "Průběžně".
 
 1. 31. 12.: Instagram story "poslední den Pivního roku" s aktuálním počtem piv.
-2. 1. 1. po 4:00, až stránka ukáže "Rok skončil": vyplň texty konečnými čísly. Na Instagramu a TikToku nový carousel "Konečná čísla Pivního roku 2026". Na Redditu jen úprava původního postu, žádný nový.
+2. 2. 1. po 4:00, až stránka ukáže "Rok skončil": vyplň texty konečnými čísly. Na Instagramu a TikToku nový carousel "Konečná čísla Pivního roku 2026". Na Redditu jen úprava původního postu, žádný nový.
 3. 4. 1. (pondělí): tisková zpráva s konečnými čísly médiím a pivním webům, které o ni stály.
 4. 22. až 28. 1.: v tomhle týdnu v posledních dvou letech vycházela roční čísla gastra. Konečný Pivní rok se k nim hodí jako doplněk s novým úhlem (piva podle značek, dny v týdnu). Svaz pivovarů zveřejňuje roční spotřebu až na jaře (za rok 2025 to bylo 28. 4. 2026), do té doby čerstvá celostátní pivní čísla chybí.
 
