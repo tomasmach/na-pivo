@@ -2,6 +2,7 @@
 // Local ASGI + Metro, with iOS builds only when the installed native client changes.
 const { spawn, spawnSync, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { setTimeout: delay } = require('node:timers/promises');
@@ -14,6 +15,7 @@ const forceBuild = args.includes('--rebuild');
 const reuseOnly = args.includes('--reuse-only');
 const children = new Set();
 let stateFile;
+let buildLock;
 let stopping = false;
 
 function output(command, argv, cwd = root) {
@@ -91,6 +93,7 @@ async function stop(code = 0) {
     try { process.kill(-child.pid, 'SIGKILL'); } catch { /* Group already exited. */ }
   }
   if (stateFile && readJson(stateFile)?.ownerPid === process.pid) fs.rmSync(stateFile, { force: true });
+  if (buildLock) fs.rmSync(buildLock, { force: true });
   process.exit(code);
 }
 process.on('SIGINT', () => stop(130));
@@ -120,6 +123,85 @@ function showSimulatorWindow() {
   }
   console.warn('==> Could not open the simulator window; the app still starts on the booted simulator.');
 }
+function isAlive(pid) {
+  try { process.kill(pid, 0); return true; } catch (error) { return error.code !== 'ESRCH'; }
+}
+async function withBuildLock(file, work) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  for (let announced = false; ; await delay(2000)) {
+    try {
+      fs.writeFileSync(file, String(process.pid), { flag: 'wx', mode: 0o600 });
+      break;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+    }
+    let owner = 0;
+    try { owner = Number(fs.readFileSync(file, 'utf8')); } catch { /* Released between the two calls. */ }
+    if (owner && !isAlive(owner)) fs.rmSync(file, { force: true });
+    else if (!announced) {
+      announced = true;
+      console.log(`==> Another checkout is building the iOS client (${owner}); waiting for it`);
+    }
+  }
+  buildLock = file;
+  try { return await work(); } finally {
+    fs.rmSync(file, { force: true });
+    buildLock = undefined;
+  }
+}
+async function waitForQuietMachine() {
+  const limit = os.cpus().length * 2;
+  const deadline = Date.now() + 10 * 60_000;
+  if (os.loadavg()[0] < limit) return;
+  console.log(`==> The machine is overloaded (load ${Math.round(os.loadavg()[0])}); starting the simulator once it drops below ${limit}, in 10 minutes at the latest`);
+  while (os.loadavg()[0] >= limit && Date.now() < deadline) await delay(5000);
+}
+async function nativeFingerprint() {
+  const { createFingerprintAsync, SourceSkips } = require('expo/fingerprint');
+  const { packages } = readJson(path.join(root, 'package-lock.json'));
+  const nativeTooling = Object.entries(packages)
+    .filter(([name]) => /(^|\/)node_modules\/(@expo\/|@react-native|expo|react-native|hermes)/.test(name))
+    .map(([name, { version }]) => `${name}@${version}`);
+  const patches = fs.readdirSync(path.join(root, 'scripts')).filter(file => file.startsWith('patch-'));
+  const { hash } = await createFingerprintAsync(root, {
+    platforms: ['ios'], silent: true,
+    sourceSkips: SourceSkips.PackageJsonScriptsAll | SourceSkips.GitIgnore,
+    extraSources: [
+      { type: 'contents', id: 'nativeTooling', contents: nativeTooling.join('\n'), reasons: ['Locked native tooling'] },
+      ...patches.map(file => ({ type: 'file', filePath: `scripts/${file}`, reasons: ['Local native patches'] })),
+    ],
+  });
+  return hash;
+}
+async function buildIosClient(savedClient) {
+  const env = { ...process.env, npm_lifecycle_event: 'ios:local', RCT_NO_LAUNCH_PACKAGER: 'true' };
+  const ios = path.join(root, 'ios');
+  await run(process.execPath, [require.resolve('expo/bin/cli'), 'prebuild', '--clean', '--platform', 'ios', '--no-install'], root, env);
+  await run('pod', ['install'], ios, env);
+  const workspace = fs.readdirSync(ios).find(file => file.endsWith('.xcworkspace'));
+  const derivedData = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'napivo-ios-'));
+  try {
+    await run('xcodebuild', ['-quiet', '-workspace', workspace, '-scheme', path.parse(workspace).name,
+      '-configuration', 'Debug', '-destination', 'generic/platform=iOS Simulator', '-derivedDataPath', derivedData,
+      '-jobs', process.env.NA_PIVO_BUILD_JOBS || '4', `ARCHS=${process.arch === 'arm64' ? 'arm64' : 'x86_64'}`,
+      'COMPILER_INDEX_STORE_ENABLE=NO', 'build'], ios, env);
+    const products = path.join(derivedData, 'Build/Products/Debug-iphonesimulator');
+    const apps = fs.readdirSync(products).filter(file => file.endsWith('.app'));
+    if (apps.length !== 1) throw new Error(`Expected one simulator app in ${products}.`);
+    const directory = path.dirname(savedClient);
+    const unfinished = `${savedClient}.unfinished`;
+    fs.mkdirSync(directory, { recursive: true });
+    fs.rmSync(unfinished, { recursive: true, force: true });
+    fs.cpSync(path.join(products, apps[0]), unfinished, { recursive: true, verbatimSymlinks: true, mode: fs.constants.COPYFILE_FICLONE });
+    fs.rmSync(savedClient, { recursive: true, force: true });
+    fs.renameSync(unfinished, savedClient);
+    const byAge = fs.readdirSync(directory).map(file => path.join(directory, file))
+      .sort((a, b) => fs.statSync(b).ctimeMs - fs.statSync(a).ctimeMs);
+    for (const old of byAge.slice(3)) fs.rmSync(old, { recursive: true, force: true });
+  } finally {
+    fs.rmSync(derivedData, { recursive: true, force: true });
+  }
+}
 async function iosClient() {
   const devices = JSON.parse(output('xcrun', ['simctl', 'list', 'devices', 'available', '--json']));
   const available = Object.entries(devices.devices).filter(([runtime]) => runtime.includes('.iOS-')).flatMap(([, items]) => items).filter(device => device.isAvailable);
@@ -129,22 +211,13 @@ async function iosClient() {
   if (!requested && booted.length > 1) throw new Error('Multiple iPhones are booted. Set EXPO_IOS_DEVICE to the intended UDID.');
   const device = requested ? available.find(item => item.udid === requested || item.name === requested) : booted[0] || phones[0];
   if (!device) throw new Error('No matching iPhone simulator. Create one in Xcode or set EXPO_IOS_DEVICE.');
-  if (device.state !== 'Booted') {
-    await run('xcrun', ['simctl', 'boot', device.udid]);
-    await run('xcrun', ['simctl', 'bootstatus', device.udid, '-b']);
-  }
   console.log(`==> Checking native client (${device.name})`);
-  const { createFingerprintAsync } = require('expo/fingerprint');
-  const { hash } = await createFingerprintAsync(root, {
-    platforms: ['ios'], silent: true,
-    extraSources: [
-      { type: 'file', filePath: 'package-lock.json', reasons: ['Locked native dependencies'] },
-      { type: 'dir', filePath: 'scripts', reasons: ['Local native patches and build commands'] },
-    ],
-  });
+  const hash = await nativeFingerprint();
   const bundle = require('expo/config').getConfig(root).exp.ios.bundleIdentifier;
   const common = output('git', ['rev-parse', '--path-format=absolute', '--git-common-dir']);
-  const stamp = path.join(common, 'napivo-dev-clients', `${device.udid}.json`);
+  const clients = path.join(common, 'napivo-dev-clients');
+  const stamp = path.join(clients, `${device.udid}.json`);
+  const savedClient = path.join(clients, 'apps', `${hash}.app`);
   function installedIdentity() {
     try {
       const app = output('xcrun', ['simctl', 'get_app_container', device.udid, bundle, 'app']);
@@ -157,17 +230,23 @@ async function iosClient() {
     } catch { return null; }
   }
   const previous = readJson(stamp);
+  const saveClient = () => withBuildLock(path.join(clients, 'build.lock'), async () => {
+    if (!forceBuild && fs.existsSync(savedClient)) return;
+    console.log('==> Native inputs changed or no matching client is saved; building iOS locally');
+    await buildIosClient(savedClient);
+  });
+  // A booted simulator only competes with the build for CPU and memory.
+  if (forceBuild || previous?.hash !== hash) await saveClient();
+  if (device.state !== 'Booted') {
+    await waitForQuietMachine();
+    await run('xcrun', ['simctl', 'boot', device.udid]);
+    await run('xcrun', ['simctl', 'bootstatus', device.udid, '-b']);
+  }
   const identity = installedIdentity();
   if (forceBuild || !identity || previous?.hash !== hash || previous?.identity !== identity) {
-    console.log('==> Native inputs changed or no verified client is installed; building iOS locally');
-    await run(process.execPath, [require.resolve('expo/bin/cli'), 'prebuild', '--clean', '--platform', 'ios', '--no-install']);
-    await run('pod', ['install'], path.join(root, 'ios'));
-    const outputDirectory = fs.mkdtempSync(path.join(root, '.expo', 'dev-client-ios-'));
-    // Build-only avoids Expo's System Events / GUI activation requirement over SSH.
-    await run('npm', ['run', 'ios:local', '--', '--device', 'generic', '--no-bundler', '--output', outputDirectory]);
-    const apps = fs.readdirSync(outputDirectory).filter(file => file.endsWith('.app'));
-    if (apps.length !== 1) throw new Error(`Expected one simulator app in ${outputDirectory}.`);
-    await run('xcrun', ['simctl', 'install', device.udid, path.join(outputDirectory, apps[0])]);
+    if (!fs.existsSync(savedClient)) await saveClient();
+    console.log('==> Installing the iOS client built from these native inputs');
+    await run('xcrun', ['simctl', 'install', device.udid, savedClient]);
     const built = installedIdentity();
     if (!built) throw new Error('The iOS build did not install the expected app.');
     writeJson(stamp, { hash, identity: built });
@@ -179,7 +258,7 @@ async function iosClient() {
 
 async function main() {
   if (args.includes('--help')) {
-    console.log('npm run dev [-- --metro | --rebuild]\n  --metro    Start local ASGI and Metro; use an already compatible native client.\n  --rebuild  Rebuild the local iOS simulator client.\nPorts: EXPO_PUBLIC_BACKEND_PORT (8012), EXPO_METRO_PORT (8081).\niOS device: EXPO_IOS_DEVICE (UDID or name).');
+    console.log('npm run dev [-- --metro | --rebuild]\n  --metro    Start local ASGI and Metro; use an already compatible native client.\n  --rebuild  Rebuild the local iOS simulator client.\niOS builds use NA_PIVO_BUILD_JOBS parallel jobs (4) and are shared by every simulator and worktree of this clone.\nPorts: EXPO_PUBLIC_BACKEND_PORT (8012), EXPO_METRO_PORT (8081).\niOS device: EXPO_IOS_DEVICE (UDID or name).');
     return;
   }
   if (args.some(arg => !['--metro', '--rebuild', '--reuse-only'].includes(arg)) || (metroOnly && forceBuild)) throw new Error('Invalid options. Use npm run dev -- --help.');
