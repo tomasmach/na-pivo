@@ -5526,7 +5526,7 @@ class FriendsView(APIView):
 
     ``?view=compact`` is the dashboard the current app reads: no following,
     followers, leaderboard, streak, block list, unread count or day plans, and only
-    the unread notifications. None of those are computed for it.
+    the unread notifications. None of those are computed for it. The website reads it too.
     """
 
     authentication_classes = [AccountTokenAuthentication, WebSessionAuthentication]
