@@ -125,13 +125,6 @@ export function buildNightSummary(sessions: TallySession[]): NightSummary | null
   return summary;
 }
 
-/** Whole hours of a night for the story stat trio (rounded to nearest hour,
- *  minimum 1 once the night spans at least half an hour). */
-export function nightHours(durationMinutes?: number): number {
-  if (!durationMinutes || durationMinutes < 30) return 0;
-  return Math.max(1, Math.round(durationMinutes / 60));
-}
-
 /** Every night with drinks, newest first. */
 export function nightSummariesNewestFirst(
   current: TallySession | null,

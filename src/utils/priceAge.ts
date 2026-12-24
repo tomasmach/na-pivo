@@ -2,9 +2,6 @@
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Observations older than this read as approximate ("≈ 42 Kč"). */
-export const PRICE_APPROX_AFTER_DAYS = 180;
-
 /** The server contract omits observations at or beyond this age. The client
  * repeats the guard for offline snapshots that can cross the boundary. */
 export const PRICE_EXPIRES_AFTER_DAYS = 365;

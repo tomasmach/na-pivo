@@ -1,8 +1,8 @@
 /**
  * The counter's write path without a screen around it, for the new look.
  *
- * Same data rules as CounterScreen's countBeer/removeDrinkById: the tally is
- * written first (works offline), the /v1/drinks POST is persisted at once but
+ * Data rules: the tally is written first (works offline),
+ * the /v1/drinks POST is persisted at once but
  * held back for the undo window so the payload stays retractable, a pub drink
  * refreshes the visit and merges its price into the local community menu, and
  * a live drink in a pub of the running tour checks that stop off.
@@ -28,7 +28,6 @@ import { useToursStore } from '@/stores/toursStore';
 import { tourStopAtPub } from '@/tours/counterLink';
 import type { TourStop } from '@/tours/model';
 
-/** Mirrors CounterScreen.UNDO_WINDOW_MS. */
 export const UNDO_WINDOW_MS = 6000;
 
 export type CountPlace = { kind: 'pub'; pub: Pub } | { kind: 'outside'; context: OutsidePlaceContext };
@@ -206,25 +205,6 @@ export function removeCountedDrink(id: string): boolean {
     const next = useTallyStore.getState().current;
     if (next && next.drinks.length > 0) syncVisit(next, new Date().toISOString());
     else deleteVisitByClientId(before.clientId);
-  }
-  retractDrink(id);
-  return true;
-}
-
-/** Drop one drink of any evening (diary edits). */
-export function removeDrinkFromEvening(session: TallySession, id: string): boolean {
-  const timer = sendTimers.get(id);
-  if (timer) {
-    clearTimeout(timer);
-    sendTimers.delete(id);
-  }
-  const removed = useTallyStore.getState().removeDrinkFromSession(session.startedAt, id);
-  if (!removed) return false;
-  if (!isContextPubKey(session.pubKey)) {
-    const state = useTallyStore.getState();
-    const next = [state.current, ...state.history].find((s) => s?.clientId === session.clientId) ?? null;
-    if (next && next.drinks.length > 0) syncVisit(next, new Date().toISOString());
-    else deleteVisitByClientId(session.clientId);
   }
   retractDrink(id);
   return true;

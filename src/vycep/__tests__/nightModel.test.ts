@@ -2,7 +2,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-import { buildNightSummary, nightHours, sessionsOfNight } from '../nightModel';
+import { buildNightSummary, sessionsOfNight } from '../nightModel';
 import type { TallySession } from '@/stores/tallyStore';
 
 let idSeq = 0;
@@ -22,15 +22,6 @@ function session(over: Partial<TallySession>): TallySession {
     ...over,
   };
 }
-
-describe('nightHours', () => {
-  it('rounds to whole hours with a floor of one past thirty minutes', () => {
-    expect(nightHours(undefined)).toBe(0);
-    expect(nightHours(20)).toBe(0);
-    expect(nightHours(40)).toBe(1);
-    expect(nightHours(200)).toBe(3);
-  });
-});
 
 describe('buildNightSummary', () => {
   it('merges a pub crawl into one night', () => {
