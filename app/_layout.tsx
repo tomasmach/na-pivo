@@ -34,7 +34,7 @@ import {
 } from '@/data/foregroundPulls';
 import { flushVisitsQueue } from '@/data/visitsQueue';
 import { flushFriendsQueue } from '@/data/friendsQueue';
-import { fetchFriendsLive } from '@/data/friendsClient';
+import { fetchPartaBadge } from '@/data/friendsClient';
 import {
   consumeAndClaimPendingInviteCode,
   parseInviteCodeFromUrl,
@@ -158,12 +158,12 @@ function OnboardingGate() {
  */
 function seedPartaBadge(): void {
   if (!selectIsSignedIn(useAccountStore.getState())) return;
-  void fetchFriendsLive().then((slice) => {
-    if (!slice) return;
+  void fetchPartaBadge().then((badge) => {
+    if (!badge) return;
     usePartaSignalStore.getState().setSignal({
-      pendingRequests: slice.incomingCount,
-      unread: slice.unreadCount,
-      liveNow: slice.activeFriends.length > 0 || slice.myActiveActivity != null,
+      pendingRequests: badge.incomingCount,
+      unread: badge.unreadCount,
+      liveNow: badge.liveNow,
     });
   });
 }

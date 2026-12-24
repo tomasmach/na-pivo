@@ -877,8 +877,33 @@ export async function fetchFriendsDashboard(signal?: AbortSignal): Promise<Frien
  * surfaces without the 365-day shared-stats / leaderboard work. Falls back to the
  * full dashboard when the endpoint 404s (older backend that predates §D2).
  */
-export async function fetchFriendsLive(signal?: AbortSignal): Promise<FriendsLiveSlice | null> {
-  const res = await requestJson('/v1/friends/live', { signal });
+export function fetchFriendsLive(signal?: AbortSignal): Promise<FriendsLiveSlice | null> {
+  return requestFriendsLive('/v1/friends/live', signal);
+}
+
+/** Friends at a pub right now, for screens that draw nothing else from the party. */
+export async function fetchLiveFriends(signal?: AbortSignal): Promise<FriendPubActivity[] | null> {
+  const slice = await requestFriendsLive('/v1/friends/live?view=map', signal);
+  return slice && slice.activeFriends;
+}
+
+export interface PartaBadge {
+  incomingCount: number;
+  unreadCount: number;
+  liveNow: boolean;
+}
+
+export async function fetchPartaBadge(signal?: AbortSignal): Promise<PartaBadge | null> {
+  const slice = await requestFriendsLive('/v1/friends/live?view=badge', signal);
+  return slice && {
+    incomingCount: slice.incomingCount,
+    unreadCount: slice.unreadCount,
+    liveNow: slice.activeFriends.length > 0 || slice.myActiveActivity != null,
+  };
+}
+
+async function requestFriendsLive(path: string, signal?: AbortSignal): Promise<FriendsLiveSlice | null> {
+  const res = await requestJson(path, { signal });
   if (!res.ok) {
     if (res.result.code === 'http_404') {
       const dashboard = await fetchFriendsDashboard(signal);

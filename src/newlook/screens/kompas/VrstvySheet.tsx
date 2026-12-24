@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { fetchFriendsLive } from '@/data/friendsClient';
+import { fetchLiveFriends } from '@/data/friendsClient';
 import { trackUiInteraction, type UiInteractionTarget } from '@/data/uxTelemetry';
 import { t } from '@/i18n';
 import { buildLivePubs } from '@/map/mapModel';
@@ -24,9 +24,9 @@ function useLiveFriendCount(): number | null {
   const [count, setCount] = useState<number | null>(null);
   useEffect(() => {
     const controller = new AbortController();
-    void fetchFriendsLive(controller.signal).then((live) => {
+    void fetchLiveFriends(controller.signal).then((live) => {
       if (controller.signal.aborted || !live) return;
-      const people = new Set(buildLivePubs(live.activeFriends).flatMap((pub) => pub.activities.map((a) => a.account.id)));
+      const people = new Set(buildLivePubs(live).flatMap((pub) => pub.activities.map((a) => a.account.id)));
       setCount(people.size);
     });
     return () => controller.abort();

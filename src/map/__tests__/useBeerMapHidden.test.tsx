@@ -28,7 +28,7 @@ jest.mock('@/data/pubs', () => ({
   hydratePubsSnapshot: jest.fn(() => Promise.resolve()),
   isRestaurant: jest.fn(() => false),
 }));
-jest.mock('@/data/friendsClient', () => ({ fetchFriendsLive: jest.fn(() => Promise.resolve(null)) }));
+jest.mock('@/data/friendsClient', () => ({ fetchLiveFriends: jest.fn(() => Promise.resolve(null)) }));
 jest.mock('@/data/friendsSnapshot', () => ({ loadFriendsDashboardSnapshot: jest.fn(() => Promise.resolve(null)) }));
 jest.mock('@/data/visitsSnapshot', () => ({
   loadVisitsSnapshot: jest.fn(() => Promise.resolve([])),

@@ -143,7 +143,7 @@ jest.mock('@/data/friendsQueue', () => ({
   isRetriableFriendError: jest.fn(() => false),
 }));
 jest.mock('@/data/friendsClient', () => ({
-  fetchFriendsLive: jest.fn(() => Promise.resolve(null)),
+  fetchPartaBadge: jest.fn(() => Promise.resolve(null)),
   sendFriendRequest: jest.fn(() => Promise.resolve({ ok: true })),
 }));
 jest.mock('@/data/beerCheckinsQueue', () => mockResolved('flushBeerCheckinsQueue'));
