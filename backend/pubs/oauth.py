@@ -48,7 +48,7 @@ happened:
   identifier you register, e.g. ``com.example.napivo.web``) as the audience.
 
 ``APPLE_ALLOWED_AUDIENCES`` therefore lists every value we accept — typically
-the bundle id, plus the services id if we ever add a web sign-in. PyJWT accepts
+the bundle id, plus the services id of the web sign-in. PyJWT accepts
 a list for ``audience`` and treats it as "any of these is acceptable".
 
 Email and name caveats
