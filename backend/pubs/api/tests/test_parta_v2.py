@@ -18,6 +18,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from pubs import accounts
+from pubs.api.parta_views import home_presence_slice
 from pubs.models import (
     Account,
     BeerBrand,
@@ -496,6 +497,14 @@ def test_home_presence_respects_ghost_and_sharing(client, party):
     host.share_drinks_with_parta = False
     host.save(update_fields=["share_drinks_with_parta"])
     assert client.get("/v1/friends/live", **_auth(guest_token)).json()["home_presence"] == []
+
+
+@pytest.mark.django_db
+def test_home_presence_asks_who_sees_an_evening_only_when_there_is_one(party, django_assert_num_queries):
+    _, host = party["host"]
+    _, guest = party["guest"]
+    with django_assert_num_queries(2):
+        assert home_presence_slice(host, [guest.id], timezone.now()) == []
 
 
 @pytest.mark.django_db
