@@ -172,10 +172,24 @@ let _lastFetchAmenityKey = "";
 let _lastFetchIncludeOtherPlaces = false;
 let _inflight: Promise<void> | null = null;
 let _inflightRequestKey = "";
+let _lastPositionArea: FetchedArea | null = null;
+let _positionAreaVersion = 0;
 /** Whether we have already attempted to hydrate from AsyncStorage this session.
  *  The persisted snapshot is only consulted once, on the first fetchPubsNear
  *  call — afterwards the in-memory state is authoritative. */
 let _hydrationAttempted = false;
+
+interface FetchedArea {
+  pubs: Pub[];
+  lat: number;
+  lng: number;
+  radiusKm: number;
+  coveredKm: number;
+  beerBrandKey: string;
+  amenityKey: string;
+  includeOtherPlaces: boolean;
+  fetchedAt: number;
+}
 
 interface FetchPubsNearOptions {
   force?: boolean;
@@ -194,6 +208,7 @@ interface FetchPubsNearOptions {
  *  the previous fetch center (km). */
 const REFETCH_THRESHOLD_KM = 2;
 const DEFAULT_FETCH_RADIUS_KM = 25;
+const POSITION_AREA_TTL_MS = 10 * 60 * 1000;
 /** The backend caps /v1/pubs/near responses (300 by default). A result at the
  *  cap does NOT cover the full requested radius — in dense areas the data ends
  *  at the farthest returned pub, so coverage gating must use that distance. */
@@ -250,10 +265,16 @@ async function saveSnapshot(snapshot: PubsSnapshot): Promise<void> {
   }
 }
 
+function forgetPositionArea(): void {
+  _lastPositionArea = null;
+  _positionAreaVersion += 1;
+}
+
 /** Clear the persisted nearby-pubs snapshot so the next cold start refetches.
  * Used after a user adds a missing pub; otherwise a stale 24h snapshot could
  * hide the server-side addition on this device. */
 export async function clearPubsSnapshot(): Promise<void> {
+  forgetPositionArea();
   try {
     await AsyncStorage.removeItem(SNAPSHOT_KEY);
   } catch {
@@ -439,6 +460,7 @@ export function _reset(): void {
   _inflight = null;
   _inflightRequestKey = "";
   _hydrationAttempted = false;
+  forgetPositionArea();
 }
 
 /**
@@ -493,6 +515,47 @@ function cacheCovers(
     : gateCovers(cached.lat, cached.lng, cached.radiusKm, lat, lng, radiusKm);
 }
 
+function showArea(area: FetchedArea): void {
+  const { pubs, lat, lng, radiusKm, coveredKm, beerBrandKey, amenityKey, includeOtherPlaces } = area;
+  const isFiltered = Boolean(beerBrandKey || amenityKey);
+  _currentIndexIsFiltered = isFiltered;
+  replaceBasePubs(pubs, !isFiltered);
+  _lastFetchCenter = { lat, lng };
+  _lastFetchRadiusKm = radiusKm;
+  _lastFetchCoveredKm = coveredKm;
+  _lastFetchBeerBrandKey = beerBrandKey;
+  _lastFetchAmenityKey = amenityKey;
+  _lastFetchIncludeOtherPlaces = includeOtherPlaces;
+  if (isFiltered || includeOtherPlaces) return;
+  _lastUnfilteredPubs = pubs.slice();
+  _lastUnfilteredCenter = { lat, lng };
+  _lastUnfilteredRadiusKm = radiusKm;
+  void saveSnapshot({
+    pubs: pubs.map(stripAmenitySummary),
+    centerLat: lat,
+    centerLng: lng,
+    radiusKm,
+    coveredKm,
+    savedAt: area.fetchedAt,
+  });
+}
+
+/**
+ * A result cut off at the backend cap ends at coveredKm, so in a dense city the
+ * nearest pub of someone near that edge may be missing from it.
+ */
+function stillKnowsNearestPub(area: FetchedArea, lat: number, lng: number): boolean {
+  if (!gateCovers(area.lat, area.lng, area.radiusKm, lat, lng, area.radiusKm)) return false;
+  return (
+    area.coveredKm >= area.radiusKm ||
+    haversineKm(area.lat, area.lng, lat, lng) <= area.coveredKm / 2
+  );
+}
+
+function letWaitingScreensReadTheIndex(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 /**
  * Fetch pubs near (lat, lng) through the local-directory backend and rebuild the
  * spatial index.
@@ -503,6 +566,10 @@ function cacheCovers(
  * network: a fresh (within TTL) snapshot whose center/radius covers the request
  * hydrates the index and skips the fetch entirely — killing the cold-start
  * backend requests. A force refetch always bypasses both caches.
+ *
+ * The map asks for its viewport (coverageKm), everyone else for the area around
+ * the person. The last area around the person is kept next to the current one, so
+ * a map pan does not make the compass download the same pubs again.
  */
 export async function fetchPubsNear(
   lat: number,
@@ -553,6 +620,31 @@ export async function fetchPubsNear(
     });
   }
 
+  if (options.force) forgetPositionArea();
+  const kept = _lastPositionArea;
+  if (
+    kept &&
+    coverageKm === undefined &&
+    kept.radiusKm === radiusKm &&
+    kept.beerBrandKey === beerBrandKey &&
+    kept.amenityKey === amenityKey &&
+    kept.includeOtherPlaces === includeOtherPlaces &&
+    Date.now() - kept.fetchedAt < POSITION_AREA_TTL_MS &&
+    stillKnowsNearestPub(kept, lat, lng)
+  ) {
+    _inflightRequestKey = requestKey;
+    _inflight = letWaitingScreensReadTheIndex()
+      .then(() => {
+        if (!signal?.aborted && kept === _lastPositionArea) showArea(kept);
+      })
+      .finally(() => {
+        _inflight = null;
+        _inflightRequestKey = "";
+      });
+    return _inflight;
+  }
+
+  const positionAreaVersion = _positionAreaVersion;
   _inflightRequestKey = requestKey;
   _inflight = (async () => {
     try {
@@ -634,32 +726,20 @@ export async function fetchPubsNear(
         }
         coveredKm = Math.min(radiusKm, farthestKm);
       }
-      if (!beerBrandKey && !amenityKey && !includeOtherPlaces) {
-        _lastUnfilteredPubs = filtered.slice();
-        _lastUnfilteredCenter = { lat, lng };
-        _lastUnfilteredRadiusKm = radiusKm;
-      }
-      _currentIndexIsFiltered = Boolean(beerBrandKey || amenityKey);
-      replaceBasePubs(filtered, !beerBrandKey && !amenityKey);
-      _lastFetchCenter = { lat, lng };
-      _lastFetchRadiusKm = radiusKm;
-      _lastFetchCoveredKm = coveredKm;
-      _lastFetchBeerBrandKey = beerBrandKey;
-      _lastFetchAmenityKey = amenityKey;
-      _lastFetchIncludeOtherPlaces = includeOtherPlaces;
-      // Persist the post-block-filtering result so the next cold start can skip
-      // the network. Fire-and-forget — saveSnapshot never throws.
-      if (!beerBrandKey && !amenityKey && !includeOtherPlaces) {
-        // Strip server-owned amenity summaries so they aren't double-cached in the
-        // 24h snapshot (spec §4.6); they rehydrate from their own short-TTL cache.
-        void saveSnapshot({
-          pubs: filtered.map(stripAmenitySummary),
-          centerLat: lat,
-          centerLng: lng,
-          radiusKm,
-          coveredKm,
-          savedAt: Date.now(),
-        });
+      const area: FetchedArea = {
+        pubs: filtered,
+        lat,
+        lng,
+        radiusKm,
+        coveredKm,
+        beerBrandKey,
+        amenityKey,
+        includeOtherPlaces,
+        fetchedAt: Date.now(),
+      };
+      showArea(area);
+      if (coverageKm === undefined && positionAreaVersion === _positionAreaVersion) {
+        _lastPositionArea = area;
       }
     } catch (error) {
       // A failed filtered lookup must never leave the previous unfiltered index

@@ -7,6 +7,7 @@ import {
   findNearestPub,
   findNearbyPubs,
   findRandomPubInRadius,
+  getAllLoadedPubs,
   getPubById,
   isLoaded,
   pubIdForCoords,
@@ -530,6 +531,137 @@ describe("fetchPubsNear — persistent snapshot cache", () => {
     await clearPubsSnapshot();
 
     expect(await AsyncStorage.getItem(SNAPSHOT_KEY)).toBeNull();
+  });
+});
+
+describe("the area around the person next to the map viewport", () => {
+  const PERSON = { lat: 50.08, lng: 14.42 };
+  const PANNED = { lat: 50.12, lng: 14.5 };
+  const NEAR_PERSON: Pub = { id: "near-person", name: "Za rohem", lat: 50.0801, lng: 14.4201 };
+  const NEAR_PANNED: Pub = { id: "near-panned", name: "Na výřezu", lat: 50.1201, lng: 14.5001 };
+  const search = searchPubsNear as jest.Mock;
+
+  const compassFetch = (options = {}) =>
+    fetchPubsNear(PERSON.lat, PERSON.lng, undefined, { radiusKm: 100, ...options });
+  const mapFetch = () =>
+    fetchPubsNear(PANNED.lat, PANNED.lng, undefined, { radiusKm: 2.5, coverageKm: 2 });
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    await AsyncStorage.clear();
+    _reset();
+    (fetchBlockedPubReports as jest.Mock).mockResolvedValue([]);
+    search.mockImplementation(async (lat: number) =>
+      Array(300).fill(lat === PERSON.lat ? NEAR_PERSON : NEAR_PANNED),
+    );
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    search.mockImplementation(async () => []);
+  });
+
+  it("downloads the person's area once while the map is panned away", async () => {
+    await compassFetch();
+    await mapFetch();
+    await compassFetch();
+
+    expect(search).toHaveBeenCalledTimes(2);
+    expect(findNearestPub({ ...PERSON, maxKm: 100 })?.id).toBe("near-person");
+    const saved = JSON.parse((await AsyncStorage.getItem(SNAPSHOT_KEY))!);
+    expect(saved).toMatchObject({ centerLat: PERSON.lat, radiusKm: 100 });
+  });
+
+  it("lets the map read its viewport when a position arrives during its download", async () => {
+    await compassFetch();
+    await mapFetch();
+    const mapRead = fetchPubsNear(PANNED.lat + 0.1, PANNED.lng, undefined, {
+      radiusKm: 2.5,
+      coverageKm: 2,
+    }).then(() => getAllLoadedPubs().map((pub) => pub.id));
+    await compassFetch();
+
+    expect(await mapRead).toContain("near-panned");
+    expect(search).toHaveBeenCalledTimes(3);
+    expect(getPubById("near-person")).not.toBeNull();
+  });
+
+  it("downloads again after a rename, even one made during the download", async () => {
+    await compassFetch();
+    renameLocalPub("near-person", "Nové jméno");
+    void clearPubsSnapshot();
+    await mapFetch();
+    const download = compassFetch();
+    void clearPubsSnapshot();
+    await download;
+    await mapFetch();
+    await compassFetch();
+
+    expect(search).toHaveBeenCalledTimes(5);
+  });
+
+  it("downloads again for another radius, another filter, a forced refresh and after 10 minutes", async () => {
+    await compassFetch();
+    await mapFetch();
+    await compassFetch({ radiusKm: 3 });
+    expect(search).toHaveBeenCalledTimes(3);
+    await compassFetch({ radiusKm: 3, beerBrandKey: "pilsner-urquell" });
+    expect(search).toHaveBeenCalledTimes(4);
+    await compassFetch({ force: true });
+    expect(search).toHaveBeenCalledTimes(5);
+    await mapFetch();
+    const later = Date.now() + 10 * 60 * 1000;
+    jest.spyOn(Date, "now").mockReturnValue(later);
+    await compassFetch();
+    expect(search).toHaveBeenCalledTimes(7);
+  });
+
+  it("downloads again when the person moved towards the edge of a result cut off at 300 pubs", async () => {
+    const north = (km: number) => PERSON.lat + km / 111.2;
+    search.mockImplementation(async (lat: number) =>
+      lat === PANNED.lat
+        ? [NEAR_PANNED]
+        : Array.from({ length: 300 }, (_, i): Pub => ({
+            id: `${lat}-${i}`, name: "Hospoda", lat: lat + i / 300 / 111.2, lng: PERSON.lng,
+          })),
+    );
+    const compassAt = (km: number) =>
+      fetchPubsNear(north(km), PERSON.lng, undefined, { radiusKm: 100 });
+
+    await compassAt(0);
+    await mapFetch();
+    await compassAt(0.4);
+    expect(search).toHaveBeenCalledTimes(2);
+    await mapFetch();
+    await compassAt(1.5);
+    expect(search).toHaveBeenCalledTimes(4);
+    const nearest = findNearestPub({ lat: north(1.5), lng: PERSON.lng, maxKm: 100 });
+    expect(nearest?.lat).toBeCloseTo(north(1.5), 5);
+  });
+
+  it("keeps the order of requests that arrive while the area is being restored", async () => {
+    await compassFetch();
+    await mapFetch();
+    const restored = compassFetch();
+    const filtered = compassFetch({ force: true, beerBrandKey: "pilsner-urquell" });
+    await Promise.all([restored, filtered]);
+
+    expect(search).toHaveBeenLastCalledWith(PERSON.lat, PERSON.lng, 100, undefined, {
+      beerBrandKey: "pilsner-urquell",
+      amenityKeys: [],
+    });
+    expect(search).toHaveBeenCalledTimes(3);
+  });
+
+  it("still finds the nearest pub when a filter is turned off offline after a pan", async () => {
+    await compassFetch();
+    await mapFetch();
+    await compassFetch();
+    search.mockRejectedValue(new Error("offline"));
+    await expect(compassFetch({ force: true, beerBrandKey: "pilsner-urquell" })).rejects.toThrow();
+    await expect(compassFetch({ force: true })).rejects.toThrow();
+
+    expect(findNearestPub({ ...PERSON, maxKm: 100 })?.id).toBe("near-person");
   });
 });
 
