@@ -540,6 +540,18 @@ function showArea(area: FetchedArea): void {
   });
 }
 
+/**
+ * A result cut off at the backend cap ends at coveredKm, so in a dense city the
+ * nearest pub of someone near that edge may be missing from it.
+ */
+function stillKnowsNearestPub(area: FetchedArea, lat: number, lng: number): boolean {
+  if (!gateCovers(area.lat, area.lng, area.radiusKm, lat, lng, area.radiusKm)) return false;
+  return (
+    area.coveredKm >= area.radiusKm ||
+    haversineKm(area.lat, area.lng, lat, lng) <= area.coveredKm / 2
+  );
+}
+
 function letWaitingScreensReadTheIndex(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
@@ -602,7 +614,7 @@ export async function fetchPubsNear(
   }
   if (_inflight) {
     if (!options.force && requestKey === _inflightRequestKey) return _inflight;
-    return _inflight.then(letWaitingScreensReadTheIndex).then(() => {
+    return _inflight.then(() => {
       if (signal?.aborted) return;
       return fetchPubsNear(lat, lng, signal, options);
     });
@@ -618,10 +630,18 @@ export async function fetchPubsNear(
     kept.amenityKey === amenityKey &&
     kept.includeOtherPlaces === includeOtherPlaces &&
     Date.now() - kept.fetchedAt < POSITION_AREA_TTL_MS &&
-    gateCovers(kept.lat, kept.lng, kept.radiusKm, lat, lng, radiusKm)
+    stillKnowsNearestPub(kept, lat, lng)
   ) {
-    showArea(kept);
-    return;
+    _inflightRequestKey = requestKey;
+    _inflight = letWaitingScreensReadTheIndex()
+      .then(() => {
+        if (!signal?.aborted && kept === _lastPositionArea) showArea(kept);
+      })
+      .finally(() => {
+        _inflight = null;
+        _inflightRequestKey = "";
+      });
+    return _inflight;
   }
 
   const positionAreaVersion = _positionAreaVersion;

@@ -612,6 +612,43 @@ describe("the area around the person next to the map viewport", () => {
     expect(search).toHaveBeenCalledTimes(7);
   });
 
+  it("downloads again when the person moved towards the edge of a result cut off at 300 pubs", async () => {
+    const north = (km: number) => PERSON.lat + km / 111.2;
+    search.mockImplementation(async (lat: number) =>
+      lat === PANNED.lat
+        ? [NEAR_PANNED]
+        : Array.from({ length: 300 }, (_, i): Pub => ({
+            id: `${lat}-${i}`, name: "Hospoda", lat: lat + i / 300 / 111.2, lng: PERSON.lng,
+          })),
+    );
+    const compassAt = (km: number) =>
+      fetchPubsNear(north(km), PERSON.lng, undefined, { radiusKm: 100 });
+
+    await compassAt(0);
+    await mapFetch();
+    await compassAt(0.4);
+    expect(search).toHaveBeenCalledTimes(2);
+    await mapFetch();
+    await compassAt(1.5);
+    expect(search).toHaveBeenCalledTimes(4);
+    const nearest = findNearestPub({ lat: north(1.5), lng: PERSON.lng, maxKm: 100 });
+    expect(nearest?.lat).toBeCloseTo(north(1.5), 5);
+  });
+
+  it("keeps the order of requests that arrive while the area is being restored", async () => {
+    await compassFetch();
+    await mapFetch();
+    const restored = compassFetch();
+    const filtered = compassFetch({ force: true, beerBrandKey: "pilsner-urquell" });
+    await Promise.all([restored, filtered]);
+
+    expect(search).toHaveBeenLastCalledWith(PERSON.lat, PERSON.lng, 100, undefined, {
+      beerBrandKey: "pilsner-urquell",
+      amenityKeys: [],
+    });
+    expect(search).toHaveBeenCalledTimes(3);
+  });
+
   it("still finds the nearest pub when a filter is turned off offline after a pan", async () => {
     await compassFetch();
     await mapFetch();
