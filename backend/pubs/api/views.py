@@ -4993,44 +4993,42 @@ def _account_from_request(request: Request) -> Account | None:
     return user if isinstance(user, Account) else None
 
 
-def _update_usage_stats(event: ClientEvent) -> None:
-    """Fold one authenticated client event into per-account usage counters."""
+def _update_usage_stats(events: list[ClientEvent]) -> None:
+    """Fold one account's client events, oldest first, into its usage counters."""
 
-    if event.account_id is None:
+    if not events or events[0].account_id is None:
         return
 
-    now = event.created_at or dj_timezone.now()
-    stats, _ = AccountUsageStats.objects.get_or_create(account=event.account)
+    added: Counter[str] = Counter()
+    latest: dict[str, object] = {}
+    for event in events:
+        latest["last_event_at"] = event.created_at
+        if event.app_version:
+            latest["last_app_version"] = event.app_version
+        if event.platform:
+            latest["last_platform"] = event.platform
+        if event.os_version:
+            latest["last_os_version"] = event.os_version
 
-    update_fields: dict[str, object] = {
-        "last_event_at": now,
-    }
-    if event.app_version:
-        update_fields["last_app_version"] = event.app_version
-    if event.platform:
-        update_fields["last_platform"] = event.platform
-    if event.os_version:
-        update_fields["last_os_version"] = event.os_version
+        if event.event == ClientEvent.Event.APP_OPEN:
+            added["app_open_count"] += 1
+            latest["last_app_open_at"] = event.created_at
+        elif event.event == ClientEvent.Event.APP_FOREGROUND:
+            added["app_foreground_count"] += 1
+        elif event.event == ClientEvent.Event.WALKING_DISTANCE:
+            added["walked_distance_m"] += max(0, int(event.context.get("distance_m") or 0))
+        elif event.event == ClientEvent.Event.API_FAILURE:
+            added["api_failure_count"] += 1
 
-    if event.event == ClientEvent.Event.APP_OPEN:
-        update_fields["app_open_count"] = F("app_open_count") + 1
-        update_fields["last_app_open_at"] = now
-    elif event.event == ClientEvent.Event.APP_FOREGROUND:
-        update_fields["app_foreground_count"] = F("app_foreground_count") + 1
-    elif event.event == ClientEvent.Event.WALKING_DISTANCE:
-        distance_m = int(event.context.get("distance_m") or 0)
-        if distance_m > 0:
-            update_fields["walked_distance_m"] = F("walked_distance_m") + distance_m
+        if event.severity == ClientEvent.Severity.WARNING:
+            added["client_warning_count"] += 1
+        elif event.severity == ClientEvent.Severity.ERROR:
+            added["client_error_count"] += 1
 
-    if event.event == ClientEvent.Event.API_FAILURE:
-        update_fields["api_failure_count"] = F("api_failure_count") + 1
-
-    if event.severity == ClientEvent.Severity.WARNING:
-        update_fields["client_warning_count"] = F("client_warning_count") + 1
-    elif event.severity == ClientEvent.Severity.ERROR:
-        update_fields["client_error_count"] = F("client_error_count") + 1
-
-    AccountUsageStats.objects.filter(pk=stats.pk).update(**update_fields)
+    stats, _ = AccountUsageStats.objects.get_or_create(account=events[0].account)
+    AccountUsageStats.objects.filter(pk=stats.pk).update(
+        **latest, **{field: F(field) + count for field, count in added.items()}
+    )
 
 
 CLIENT_EVENT_BATCH_MAX = 25
@@ -5093,8 +5091,8 @@ class ClientEventsView(APIView):
                 ).first()
                 if locked_account is None:
                     return
-            for data in events:
-                event = ClientEvent.objects.create(
+            saved = ClientEvent.objects.bulk_create(
+                ClientEvent(
                     account=locked_account,
                     event=data["event"],
                     severity=data["severity"],
@@ -5104,9 +5102,9 @@ class ClientEventsView(APIView):
                     platform=data.get("platform") or "",
                     os_version=data.get("os_version") or "",
                 )
-                # Keep the event and counters together. A failed counter write
-                # must not leave a partial event behind for the client retry.
-                _update_usage_stats(event)
+                for data in events
+            )
+            _update_usage_stats(saved)
 
         try:
             _atomic_with_deadlock_retry(write)
