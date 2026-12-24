@@ -4,11 +4,9 @@ import {
   clearCachedAnonymousAccount,
   ensureAccount,
   generateUuidV4,
-  getSessionToken,
   type AccountSession,
 } from './account';
 import { parseBadgeProgress, type BadgeProgress, type RawBadgeProgress } from './achievements';
-import { parseBeerCheckIn, type BeerCheckIn } from './beerCheckinsClient';
 import { getBackendEndpoint } from './backendConfig';
 import { chainAbortSignal } from './apiFetch';
 import { loadFriendsDashboardSnapshot, saveFriendsDashboardSnapshot, snapshotGeneration } from './friendsSnapshot';
@@ -49,10 +47,10 @@ export interface FriendStats {
 
 export type ActivityResponseKind = 'going' | 'maybe' | 'cant';
 
-/** Live broadcast vs a scheduled "Dnes v 20:00" plan (Parta 3.0 §B). */
+/** Live broadcast vs a scheduled "Dnes v 20:00" plan. */
 export type ActivityKind = 'live' | 'plan';
 
-/** Reaction glyph on an activity/feed row. Single glyph today (Parta 3.0 §C). */
+/** Reaction glyph on an activity/feed row. Single glyph today. */
 export type ReactionKind = 'cheers';
 
 export interface FriendPubActivity {
@@ -80,30 +78,9 @@ export interface FriendPubActivity {
   myReaction: ReactionKind | null;
 }
 
-export type FriendNotificationKind =
-  | 'friend_request'
-  | 'friend_accepted'
-  | 'friend_at_pub'
-  | 'friend_rsvp'
-  | 'friend_cheers'
-  | 'friend_plan'
-  | 'friend_ping';
-
 export interface FriendNotification {
   id: string;
-  // Known kinds are listed above for autocomplete; any unknown server kind is
-  // preserved verbatim by the parser so a newer backend value is never silently
-  // rewritten to the wrong kind.
-  kind: FriendNotificationKind | (string & {});
-  title: string;
-  body: string;
-  actor: FriendProfile | null;
-  friendshipId: string | null;
-  activityId: string | null;
-  pubCacheKey: string;
-  pubName: string;
   readAt: string | null;
-  createdAt: string;
 }
 
 export interface FriendSocialSettings {
@@ -119,14 +96,6 @@ export interface FriendSocialSettings {
    */
   shareDrinksWithParta: boolean;
 }
-
-export const DEFAULT_FRIEND_SOCIAL_SETTINGS: FriendSocialSettings = {
-  ghostMode: false,
-  quietHoursEnabled: true,
-  quietHoursStart: 23,
-  quietHoursEnd: 9,
-  shareDrinksWithParta: true,
-};
 
 /**
  * One friend currently sitting somewhere, derived server-side from the pub
@@ -187,7 +156,7 @@ export interface FriendsDashboard {
 }
 
 /**
- * Cheap poll slice for the bounded refresh loop (Parta 3.0 §D2). Falls back to
+ * Cheap poll slice for the bounded refresh loop. Falls back to
  * the full dashboard on an older backend that lacks `GET /v1/friends/live`.
  */
 export interface FriendsLiveSlice {
@@ -203,7 +172,7 @@ export interface FriendsLiveSlice {
   serverTime: string | null;
 }
 
-/** My reusable invite code + deep link (Parta 3.0 §A1). */
+/** My reusable invite code + deep link. */
 export interface FriendInvite {
   code: string;
   url: string;
@@ -218,7 +187,7 @@ export function buildFriendInviteWebUrl(code: string): string {
   return `${FRIEND_INVITE_WEB_ORIGIN}/p/${encodeURIComponent(code)}`;
 }
 
-/** Result of resolving an invite code to its inviter (Parta 3.0 §A2). */
+/** Result of resolving an invite code to its inviter. */
 export interface InviteResolveResult {
   valid: boolean;
   expired: boolean;
@@ -237,15 +206,6 @@ export interface InvitePublicStats {
   badgeProgress: BadgeProgress;
 }
 
-export interface FriendProfileStats {
-  sharedPubCount: number;
-  nightsTogether: number;
-  lastSharedAt: string | null;
-  lastPubName: string;
-  streakWeeks: number;
-  rituals: FriendRitual[];
-}
-
 export interface RecentTogether {
   pubName: string;
   cacheKey: string;
@@ -253,12 +213,6 @@ export interface RecentTogether {
   /** My beers that evening there. Null on older backends. */
   beers: number | null;
 }
-
-/**
- * Where the two accounts stand (leaderboards wave). Older backends omit the
- * field — the parser derives 'accepted'/'none' from `is_friend`.
- */
-export type FriendshipStatus = 'none' | 'outgoing_pending' | 'incoming_pending' | 'accepted';
 
 /** Public diary numbers shown on any public profile (leaderboards wave). */
 export interface PublicProfileStats {
@@ -269,36 +223,15 @@ export interface PublicProfileStats {
   mapperXp: number;
 }
 
-/** Full friend profile payload for `GET /v1/friends/<id>` (Parta 3.0 §F1). */
+/** Full friend profile payload for `GET /v1/friends/<id>`. */
 export interface FriendProfileDetail {
   profile: FriendProfile;
   isFriend: boolean;
-  friendshipId: string | null;
-  stats: FriendProfileStats;
-  liveActivity: FriendPubActivity | null;
-  plan: FriendPubActivity | null;
   recentTogether: RecentTogether[];
-  latestBeers: BeerCheckIn[];
-  blocked: boolean;
-  /** Additive (leaderboards wave); derived from `isFriend` on older backends. */
-  friendshipStatus: FriendshipStatus;
-  /** Friendship id to accept when status is 'incoming_pending', else null. */
-  incomingRequestId: string | null;
   /** Null on older backends → hide the public-numbers strip. */
   publicStats: PublicProfileStats | null;
   /** Public badge values only; null on older backends → hide the showcase. */
   badgeProgress: BadgeProgress | null;
-  /** The person's public Tour de pub copies; empty on older backends. */
-  publicTours: ProfilePublicTour[];
-}
-
-export interface ProfilePublicTour {
-  id: string;
-  token: string;
-  title: string;
-  city: string;
-  stopCount: number;
-  peopleCount: number;
 }
 
 /** The failure half of {@link FriendActionResult}. */
@@ -387,31 +320,13 @@ interface RawFriendPresence {
 
 interface RawFriendNotification {
   id?: string;
-  kind?: string;
-  title?: string;
-  body?: string;
-  actor?: RawFriendProfile | null;
-  friendship_id?: string | null;
-  activity_id?: string | null;
-  pub_cache_key?: string;
-  pub_name?: string;
   read_at?: string | null;
-  created_at?: string;
 }
 
 interface RawFriendStats {
   shared_pub_count?: number;
   last_shared_at?: string | null;
   last_pub_name?: string;
-  rituals?: { key?: string; title?: string }[];
-}
-
-interface RawFriendProfileStats {
-  shared_pub_count?: number;
-  nights_together?: number;
-  last_shared_at?: string | null;
-  last_pub_name?: string;
-  streak_weeks?: number;
   rituals?: { key?: string; title?: string }[];
 }
 
@@ -433,18 +348,9 @@ interface RawPublicProfileStats {
 interface RawFriendProfileDetail {
   profile?: RawFriendProfile;
   is_friend?: boolean;
-  friendship_id?: string | null;
-  stats?: RawFriendProfileStats;
-  live_activity?: RawFriendActivity | null;
-  plan?: RawFriendActivity | null;
   recent_together?: RawRecentTogether[];
-  latest_beers?: unknown[];
-  blocked?: boolean;
-  friendship_status?: string;
-  incoming_request_id?: string | null;
   public_stats?: RawPublicProfileStats | null;
   badge_progress?: RawBadgeProgress | null;
-  public_tours?: unknown[];
 }
 
 interface RawFriendInvite {
@@ -619,39 +525,9 @@ function parseHomePresence(raw: unknown): FriendHomePresence[] {
 }
 
 function parseNotification(raw: RawFriendNotification): FriendNotification {
-  // Recognised kinds pass through; unknown server kinds are kept verbatim so a
-  // newer backend value is never coerced. Only a missing/empty kind defaults.
-  const kind = typeof raw.kind === 'string' && raw.kind.length > 0 ? raw.kind : 'friend_at_pub';
   return {
     id: raw.id ?? '',
-    kind,
-    title: raw.title ?? '',
-    body: raw.body ?? '',
-    actor: raw.actor ? parseProfile(raw.actor) : null,
-    friendshipId: raw.friendship_id ?? null,
-    activityId: raw.activity_id ?? null,
-    pubCacheKey: raw.pub_cache_key ?? '',
-    pubName: raw.pub_name ?? '',
     readAt: raw.read_at ?? null,
-    createdAt: raw.created_at ?? '',
-  };
-}
-
-function parseRituals(raw: { key?: string; title?: string }[] | undefined): FriendRitual[] {
-  return Array.isArray(raw)
-    ? raw.map((r) => ({ key: r.key ?? '', title: r.title ?? '' })).filter((r) => r.key && r.title)
-    : [];
-}
-
-function parseProfileStats(raw: RawFriendProfileStats | undefined): FriendProfileStats {
-  const shared = typeof raw?.shared_pub_count === 'number' ? raw.shared_pub_count : 0;
-  return {
-    sharedPubCount: shared,
-    nightsTogether: typeof raw?.nights_together === 'number' ? raw.nights_together : shared,
-    lastSharedAt: raw?.last_shared_at ?? null,
-    lastPubName: raw?.last_pub_name ?? '',
-    streakWeeks: typeof raw?.streak_weeks === 'number' ? raw.streak_weeks : 0,
-    rituals: parseRituals(raw?.rituals),
   };
 }
 
@@ -662,21 +538,6 @@ function parseRecentTogether(raw: RawRecentTogether): RecentTogether {
     at: raw.at ?? '',
     beers: typeof raw.beers === 'number' ? raw.beers : null,
   };
-}
-
-function parseFriendshipStatus(raw: RawFriendProfileDetail): FriendshipStatus {
-  const value = raw.friendship_status;
-  if (
-    value === 'none' ||
-    value === 'outgoing_pending' ||
-    value === 'incoming_pending' ||
-    value === 'accepted'
-  ) {
-    return value;
-  }
-  // Older backend without the field: only accepted friends could reach this
-  // payload at all, so is_friend fully determines the status.
-  return raw.is_friend === true ? 'accepted' : 'none';
 }
 
 function parsePublicStats(raw: RawPublicProfileStats | null | undefined): PublicProfileStats | null {
@@ -694,36 +555,12 @@ function parseProfileDetail(raw: RawFriendProfileDetail): FriendProfileDetail {
   return {
     profile: parseProfile(raw.profile),
     isFriend: raw.is_friend === true,
-    friendshipId: raw.friendship_id ?? null,
-    stats: parseProfileStats(raw.stats),
-    liveActivity: raw.live_activity ? parseActivity(raw.live_activity) : null,
-    plan: raw.plan ? parseActivity(raw.plan) : null,
     recentTogether: Array.isArray(raw.recent_together)
       ? raw.recent_together.map(parseRecentTogether)
       : [],
-    latestBeers: Array.isArray(raw.latest_beers)
-      ? raw.latest_beers.map((item) => parseBeerCheckIn(item as Parameters<typeof parseBeerCheckIn>[0]))
-      : [],
-    blocked: raw.blocked === true,
-    friendshipStatus: parseFriendshipStatus(raw),
-    incomingRequestId: raw.incoming_request_id ?? null,
     publicStats: parsePublicStats(raw.public_stats),
     badgeProgress: raw.badge_progress ? parseBadgeProgress(raw.badge_progress) : null,
-    publicTours: parsePublicTours(raw.public_tours),
   };
-}
-
-function parsePublicTours(raw: unknown[] | undefined): ProfilePublicTour[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.flatMap((item) => {
-    const row = item as Record<string, unknown>;
-    if (typeof row?.id !== 'string' || typeof row.token !== 'string' || typeof row.title !== 'string') return [];
-    return [{
-      id: row.id, token: row.token, title: row.title, city: typeof row.city === 'string' ? row.city : '',
-      stopCount: Number.isInteger(row.stop_count) ? (row.stop_count as number) : 0,
-      peopleCount: Number.isInteger(row.people_count) ? (row.people_count as number) : 0,
-    }];
-  });
 }
 
 function extractError(data: unknown, status: number): FriendActionError {
@@ -865,17 +702,17 @@ export async function fetchFriendsDashboard(signal?: AbortSignal): Promise<Frien
       ? (res.data.notifications as RawFriendNotification[]).map(parseNotification)
       : [],
   };
-  // Persist the freshly-loaded graph so an offline cold start can hydrate it
-  // behind the OfflineBanner (§H2). Fire-and-forget; never blocks the return. The
-  // generation guard drops the write if an account boundary was crossed mid-fetch.
+  // Persist the freshly-loaded graph so an offline cold start can hydrate it.
+  // Fire-and-forget; never blocks the return. The generation guard drops the
+  // write if an account boundary was crossed mid-fetch.
   void saveFriendsDashboardSnapshot(dashboard, generation);
   return dashboard;
 }
 
 /**
- * Cheap poll slice for the bounded refresh loop (§D2). Returns just the live
+ * Cheap poll slice for the bounded refresh loop. Returns just the live
  * surfaces without the 365-day shared-stats / leaderboard work. Falls back to the
- * full dashboard when the endpoint 404s (older backend that predates §D2).
+ * full dashboard when the endpoint 404s (older backend).
  */
 export function fetchFriendsLive(signal?: AbortSignal): Promise<FriendsLiveSlice | null> {
   return requestFriendsLive('/v1/friends/live', signal);
@@ -957,111 +794,6 @@ export async function searchFriends(query: string, signal?: AbortSignal): Promis
     : [];
 }
 
-export type FriendTableReason = 'no_visit' | 'too_soon' | 'ghost' | 'private' | 'no_nickname';
-export type FriendTableStatus = 'none' | 'outgoing' | 'incoming';
-
-export interface FriendTablePerson extends FriendProfile {
-  friendshipStatus: FriendTableStatus;
-}
-
-/** "Kdo tu sedí s tebou": who else opened it in the same pub. Profiles only, no place. */
-export interface FriendTable {
-  eligible: boolean;
-  reason: FriendTableReason | null;
-  /** Null when I am not showing up at the table right now. */
-  visibleUntil: string | null;
-  /** Only for `too_soon`: when the server lets me in. */
-  availableAt: string | null;
-  people: FriendTablePerson[];
-}
-
-const FRIEND_TABLE_REASONS: readonly FriendTableReason[] = ['no_visit', 'too_soon', 'ghost', 'private', 'no_nickname'];
-
-export function parseFriendTable(raw: unknown): FriendTable | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const data = raw as Record<string, unknown>;
-  const reason = FRIEND_TABLE_REASONS.find((value) => value === data.reason) ?? null;
-  const isoOrNull = (value: unknown) =>
-    typeof value === 'string' && Number.isFinite(Date.parse(value)) ? value : null;
-  const visibleUntil = isoOrNull(data.visible_until);
-  const people = Array.isArray(data.people)
-    ? (data.people as (RawFriendProfile & { friendship_status?: unknown })[])
-        .map((person): FriendTablePerson => ({
-          ...parseProfile(person),
-          friendshipStatus:
-            person?.friendship_status === 'outgoing' || person?.friendship_status === 'incoming'
-              ? person.friendship_status
-              : 'none',
-        }))
-        .filter((person) => person.id.length > 0)
-    : [];
-  return {
-    eligible: data.eligible === true && reason === null,
-    reason,
-    visibleUntil,
-    availableAt: isoOrNull(data.available_at),
-    people,
-  };
-}
-
-export async function fetchFriendTable(signal?: AbortSignal): Promise<FriendTable | null> {
-  const res = await requestJson('/v1/friends/table', { signal });
-  return res.ok ? parseFriendTable(res.data) : null;
-}
-
-/** Bumped by every opt-in so a pending hide retry never undoes a newer one. */
-let friendTableOpenings = 0;
-/** Token of the account behind the latest opt-in. */
-let friendTableOpenedBy: string | null = null;
-const CLOSE_TABLE_RETRY_MS = [2_000, 10_000, 30_000];
-
-/**
- * Show me to people in the same pub for a few minutes; the server decides if I qualify.
- * `closed` fires when the screen closes. The POST is not cancelled, because the
- * server could still apply it after the screen's hide; instead this opt-in is
- * hidden again once its request has finished, whatever the answer was. A failed
- * or lost answer hides it too: the screen then says it is not open.
- */
-export async function openFriendTable(closed?: AbortSignal): Promise<FriendTable | null> {
-  const opening = ++friendTableOpenings;
-  // One session for the opt-in and its hide, even if the account changes meanwhile.
-  const session = await ensureAccount();
-  if (!session) return null;
-  friendTableOpenedBy = session.token;
-  const res = await requestJson('/v1/friends/table', { method: 'POST', session });
-  const table = res.ok ? parseFriendTable(res.data) : null;
-  // Anything but an open window (closed screen, lost or odd answer) is hidden again.
-  if (closed?.aborted || !table?.visibleUntil) {
-    void closeFriendTable(opening, session);
-    return closed?.aborted ? null : table;
-  }
-  return table;
-}
-
-/** Hide me again. A lost request is repeated; the server ends the window after 10 min anyway. */
-export async function closeFriendTable(
-  opening = friendTableOpenings,
-  posted?: AccountSession,
-): Promise<void> {
-  let session = posted ?? null;
-  if (!session) {
-    // Without an account there is nothing to hide; do not create one for this.
-    const token = await getSessionToken();
-    if (!token) return;
-    session = await ensureAccount();
-    // The account changed between the two reads: not mine to hide.
-    if (session?.token !== token) return;
-  }
-  for (const delay of [0, ...CLOSE_TABLE_RETRY_MS]) {
-    if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
-    // The same account opted in again meanwhile: that newer window stays.
-    if (opening !== friendTableOpenings && friendTableOpenedBy === session.token) return;
-    // Sent with the captured session, so it can only ever hide that account.
-    const res = await requestJson('/v1/friends/table', { method: 'DELETE', session });
-    if (res.ok || !/^(network|http_429|http_5\d\d)$/.test(res.result.code)) return;
-  }
-}
-
 /** `accepted`: the target had already asked me, so the server made us friends. */
 export type FriendRequestResult = { ok: true; accepted: boolean } | FriendActionError;
 
@@ -1071,7 +803,7 @@ export async function sendFriendRequest(params: {
   inviteCode?: string;
 }): Promise<FriendRequestResult> {
   // Exactly one path is sent; invite code wins, then account id, then nickname —
-  // matching the backend's mutually-exclusive `validate` (contract §A3).
+  // matching the backend's mutually-exclusive `validate`.
   const body = params.inviteCode
     ? { invite_code: params.inviteCode }
     : params.accountId
@@ -1081,7 +813,7 @@ export async function sendFriendRequest(params: {
   return res.ok ? { ok: true, accepted: res.data.status === 'accepted' } : res.result;
 }
 
-/** My reusable invite code + deep link, minting one if none is active (§A1). */
+/** My reusable invite code + deep link, minting one if none is active. */
 export async function fetchFriendInviteCode(signal?: AbortSignal): Promise<FriendInvite | null> {
   const res = await requestJson('/v1/friends/invite', { signal });
   if (!res.ok) return null;
@@ -1098,7 +830,7 @@ export async function fetchFriendInviteCode(signal?: AbortSignal): Promise<Frien
   };
 }
 
-/** Resolve an invite code to its inviter for the claim screen, without sending (§A2). */
+/** Resolve an invite code to its inviter for the claim screen, without sending. */
 export async function resolveInviteCode(
   code: string,
   signal?: AbortSignal,
@@ -1139,7 +871,7 @@ export async function resolveInviteCode(
 
 /**
  * Create a scheduled plan ("Na čas") — a future pub-activity the party can RSVP
- * to (§B1). Live "Teď" broadcasts keep using {@link shareFriendPubActivity}.
+ * to. Live "Teď" broadcasts keep using {@link shareFriendPubActivity}.
  */
 export async function createFriendPlan(
   pub: Pub,
@@ -1166,7 +898,7 @@ export async function createFriendPlan(
   return res.ok ? { ok: true } : res.result;
 }
 
-/** One-tap "Na zdraví" reaction on an activity/feed row (§C1). Idempotent upsert. */
+/** One-tap "Na zdraví" reaction on an activity/feed row. Idempotent upsert. */
 export async function reactToActivity(
   activityId: string,
   reaction: ReactionKind = 'cheers',
@@ -1178,7 +910,7 @@ export async function reactToActivity(
   return res.ok ? { ok: true } : res.result;
 }
 
-/** Retract my reaction on an activity (§C2). Idempotent — a missing row still 2xx. */
+/** Retract my reaction on an activity. Idempotent — a missing row still 2xx. */
 export async function clearActivityReaction(activityId: string): Promise<FriendActionResult> {
   const res = await requestJson(
     `/v1/friends/pub-activity/${encodeURIComponent(activityId)}/react`,
@@ -1204,7 +936,7 @@ export async function clearFriendCheer(accountId: string): Promise<{ ok: true; r
   return { ok: true, reactions: parseReactions((res.data as { reactions?: RawActivityReactions })?.reactions) };
 }
 
-/** Full friend profile (stats, live/plan, recent-together) for the pushed route (§F1). */
+/** Full friend profile for the pushed route. */
 export async function fetchFriendProfile(
   accountId: string,
   signal?: AbortSignal,
@@ -1214,7 +946,7 @@ export async function fetchFriendProfile(
   return parseProfileDetail(res.data as RawFriendProfileDetail);
 }
 
-/** Block an account: removes the friendship and filters them both ways (§G1). */
+/** Block an account: removes the friendship and filters them both ways. */
 export async function blockFriend(accountId: string): Promise<FriendActionResult> {
   const res = await requestJson('/v1/friends/blocks', {
     method: 'POST',
@@ -1231,7 +963,7 @@ export async function fetchBlockedAccounts(signal?: AbortSignal): Promise<Friend
   return Array.isArray(raw) ? (raw as RawFriendProfile[]).map(parseProfile) : [];
 }
 
-/** Lift a block (§G2). Does not auto-refriend. Idempotent. */
+/** Lift a block. Does not auto-refriend. Idempotent. */
 export async function unblockFriend(accountId: string): Promise<FriendActionResult> {
   const res = await requestJson(`/v1/friends/blocks/${encodeURIComponent(accountId)}`, {
     method: 'DELETE',
@@ -1240,7 +972,7 @@ export async function unblockFriend(accountId: string): Promise<FriendActionResu
 }
 
 /**
- * Cancel an outgoing pending invite (§F5). Reuses the broadened
+ * Cancel an outgoing pending invite. Reuses the broadened
  * `DELETE /v1/friends/<id>` — the outgoing chip carries the recipient's id.
  */
 export async function cancelFriendRequest(recipientAccountId: string): Promise<FriendActionResult> {

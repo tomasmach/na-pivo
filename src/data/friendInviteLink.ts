@@ -1,5 +1,5 @@
 /**
- * Invite deep-link plumbing (Parta 3.0 §A5).
+ * Invite deep-link plumbing.
  *
  * Growth invites arrive as a link the user taps: the custom scheme
  * `napivo://parta/pozvanka?code=<code>` (kept for compatibility) or the public
@@ -46,17 +46,6 @@ export async function peekPendingInviteCode(): Promise<string | null> {
   }
 }
 
-/** Read AND clear the stashed invite code (one-shot). Never throws. */
-export async function consumePendingInviteCode(): Promise<string | null> {
-  try {
-    const code = await AsyncStorage.getItem(PENDING_INVITE_CODE_KEY);
-    if (code) await AsyncStorage.removeItem(PENDING_INVITE_CODE_KEY);
-    return code;
-  } catch {
-    return null;
-  }
-}
-
 /** Clear any stashed invite code (e.g. after a manual dismiss). Never throws. */
 export async function clearPendingInviteCode(): Promise<void> {
   try {
@@ -68,7 +57,7 @@ export async function clearPendingInviteCode(): Promise<void> {
 
 /**
  * Claim an invite code: send the friend request, and on success (or a queued
- * transient failure) raise the pending-request UX signal so FriendsScreen
+ * transient failure) raise the pending-request UX signal so PartaScreen
  * refreshes and shows the new outgoing/accepted state. Returns `{ ok: true }`
  * once the request is either delivered or durably queued.
  */

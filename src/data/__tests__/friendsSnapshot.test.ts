@@ -66,7 +66,7 @@ it('drops a write whose generation predates an account-boundary clear', async ()
   expect(await loadFriendsDashboardSnapshot()).toBeNull();
 
   // A's still-in-flight fetch now resolves and tries to persist A's graph. It must
-  // be suppressed so B never hydrates A's friends behind the OfflineBanner.
+  // be suppressed so B never hydrates A's friends.
   await saveFriendsDashboardSnapshot(withFriend('alice'), genA);
   expect(await loadFriendsDashboardSnapshot()).toBeNull();
 });

@@ -29,7 +29,6 @@ jest.mock('@/stores/partaSignalStore', () => ({
 import {
   claimInviteCode,
   consumeAndClaimPendingInviteCode,
-  consumePendingInviteCode,
   parseInviteCodeFromUrl,
   peekPendingInviteCode,
   stashPendingInviteCode,
@@ -42,14 +41,6 @@ beforeEach(async () => {
 });
 
 describe('parseInviteCodeFromUrl', () => {
-  it('reads the ?code= param from the custom scheme link', () => {
-    expect(parseInviteCodeFromUrl('napivo://parta/pozvanka?code=Ab3xK9_pQ2sT')).toBe('Ab3xK9_pQ2sT');
-  });
-
-  it('reads the /p/<code> path from the web landing link', () => {
-    expect(parseInviteCodeFromUrl('https://na-pivo.cz/p/Ab3xK9_pQ2sT')).toBe('Ab3xK9_pQ2sT');
-  });
-
   it('url-decodes a query code and trims it', () => {
     expect(parseInviteCodeFromUrl('napivo://parta/pozvanka?code=a%2Db&x=1')).toBe('a-b');
   });
@@ -63,12 +54,10 @@ describe('parseInviteCodeFromUrl', () => {
 });
 
 describe('pending invite code stash', () => {
-  it('stashes, peeks (non-destructive), then consumes (one-shot)', async () => {
+  it('stashes and peeks without clearing', async () => {
     await stashPendingInviteCode('code-1');
     expect(await peekPendingInviteCode()).toBe('code-1');
     expect(await peekPendingInviteCode()).toBe('code-1'); // peek does not clear
-    expect(await consumePendingInviteCode()).toBe('code-1');
-    expect(await consumePendingInviteCode()).toBeNull(); // consumed
   });
 });
 

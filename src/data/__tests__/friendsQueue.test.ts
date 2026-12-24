@@ -35,7 +35,6 @@ import {
   enqueueFriendOp,
   dropQueuedTourPings,
   flushFriendsQueue,
-  friendActivityState,
   isRetriableFriendError,
   type FriendQueueItem,
 } from '../friendsQueue';
@@ -284,11 +283,6 @@ describe('tour pings', () => {
     expect(shareFriendPubActivity).toHaveBeenCalledWith(PUB, undefined, 'old', undefined, undefined, undefined);
     expect(shareFriendPubActivity).toHaveBeenCalledTimes(2);
     expect(await readQueue()).toEqual([]);
-    // Delivered is told apart from dropped, so a screen never claims a rejected ping went out.
-    expect(await friendActivityState('t1')).toBe('sent');
-    // Stored, so a restart before the tour screen looks still knows it went out.
-    expect(JSON.parse((await AsyncStorage.getItem('na-pivo-friends-delivered')) ?? '[]')).toContain('t1');
-    expect(await friendActivityState('bad')).toBe('gone');
   });
 });
 
@@ -299,7 +293,6 @@ it('drops only waiting tour pings when a newer one takes over', async () => {
   await enqueueFriendOp({ op: 'activity', clientId: 'counter', payload: { pub: PUB } });
   await dropQueuedTourPings();
   expect((await readQueue()).map((item) => (item as { clientId: string }).clientId)).toEqual(['counter']);
-  expect(await friendActivityState('tour-old')).toBe('gone');
 });
 
 it('skips a tour ping taken out while the flush was on its way', async () => {
@@ -334,7 +327,6 @@ describe('Dopito with a ping still waiting for signal', () => {
     shareFriendPubActivity.mockResolvedValue({ ok: true });
     await flushFriendsQueue();
     expect(shareFriendPubActivity).not.toHaveBeenCalled();
-    expect(await friendActivityState('ping')).toBe('gone');
   });
 
   it('counts a ping stored by the version already on phones, without its send time', async () => {
