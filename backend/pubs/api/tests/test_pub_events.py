@@ -247,7 +247,7 @@ def test_suggestion_rejects_invalid_or_unbounded_time_window():
 
 
 # ---------------------------------------------------------------------------
-# UGC consent gating (RED — writes are not gated yet)
+# UGC consent gating
 # ---------------------------------------------------------------------------
 
 

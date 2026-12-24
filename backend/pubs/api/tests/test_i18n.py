@@ -1,9 +1,8 @@
 """English support: locale negotiation, stored locale, and per-reader rendering.
 
 These tests assert the MECHANISM, not the wording. Each expected English string
-is computed with ``gettext`` inside ``translation.override("en")``, so the suite
-passes both before the translator fills backend/locale/en/LC_MESSAGES/django.po
-(gettext returns the Czech msgid) and after (it returns the English msgstr).
+is computed with ``gettext`` inside ``translation.override("en")``, so wording
+changes do not break them.
 """
 
 from __future__ import annotations

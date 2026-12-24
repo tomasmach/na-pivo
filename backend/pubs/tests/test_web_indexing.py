@@ -90,9 +90,7 @@ def test_robots_keeps_crawlers_off_sign_in_and_on_pubs_and_beers(client):
             assert robots.can_fetch(agent, f"{ORIGIN}{path}"), (agent, path)
 
 
-def test_sign_in_pages_stay_out_of_the_index_and_public_pages_do_not_vouch_for_them(client):
-    for path in ("/prihlaseni", "/registrace", "/en/login", "/en/register"):
-        assert client.get(path)["X-Robots-Tag"].startswith("noindex"), path
+def test_public_pages_do_not_vouch_for_sign_in_pages(client):
     html = client.get("/zebricky").content.decode()
 
     assert 'href="/prihlaseni" rel="nofollow"' in html

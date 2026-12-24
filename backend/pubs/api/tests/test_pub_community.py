@@ -1068,7 +1068,7 @@ def test_xp_shares_distinct_pub_marker_with_amenities(client):
 
 
 # ---------------------------------------------------------------------------
-# UGC consent gating (RED — writes are not gated yet)
+# UGC consent gating
 # ---------------------------------------------------------------------------
 
 

@@ -813,7 +813,7 @@ def test_account_export_includes_social_and_beer_checkins(client):
 
 
 # ---------------------------------------------------------------------------
-# UGC consent gating (RED — beer checkins are not gated yet)
+# UGC consent gating
 # ---------------------------------------------------------------------------
 
 

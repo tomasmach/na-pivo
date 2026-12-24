@@ -228,7 +228,7 @@ class TestPendingTaskIsProcessed:
 class TestFreshRowSkipsPendingTask:
     """A pending task whose PubHours row is already fresh is closed, not fetched.
 
-    Reproduces MEDIUM 7: a request sync-enriched the same cache_key after the
+    A request sync-enriched the same cache_key after the
     task was queued; refresh_hours must not spend a fetch re-fetching it.
     """
 

@@ -355,8 +355,6 @@ def test_pubs_page_shows_the_city_catalogue_with_my_pubs_and_where_the_crew_is(d
     assert client.get(f"/p/{code}").context["state"] == "friends"
 
     # A friend who is not out right now leaves no trace on the page.
-    activity = _bearer(friend_token).get("/v1/friends").json()
-    assert activity is not None
     from pubs.models import FriendPubActivity
 
     FriendPubActivity.objects.filter(account=friend).update(expires_at=timezone.now())

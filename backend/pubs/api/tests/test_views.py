@@ -128,7 +128,7 @@ def test_pub_hours_too_many_pubs_returns_400(client):
 
 
 def test_pub_hours_sync_budget_too_large_returns_400(client):
-    """sync_budget above the request-level ceiling (5) is rejected (MEDIUM 6)."""
+    """sync_budget above the request-level ceiling (5) is rejected."""
     resp = client.post(
         "/v1/pub-hours",
         data={"pubs": [{"name": "Test", "lat": 50.0, "lng": 14.0}], "sync_budget": 50},

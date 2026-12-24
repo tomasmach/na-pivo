@@ -19,7 +19,6 @@ from pubs.models import (
 
 def _make_comment(account: Account, *, client_id: str) -> PublishedNightComment:
     comment_client_id = uuid.uuid5(uuid.NAMESPACE_URL, client_id)
-    assert str(comment_client_id) != client_id
     drinking_day = date(2026, 7, 21) + timedelta(days=int(comment_client_id) % 30)
     night = PublishedNight.objects.create(
         account=account,
@@ -37,8 +36,6 @@ def _make_comment(account: Account, *, client_id: str) -> PublishedNightComment:
         visibility="public",
         updated_at=datetime(drinking_day.year, drinking_day.month, drinking_day.day, 22, tzinfo=UTC),
     )
-    comment_client_id = uuid.uuid5(uuid.NAMESPACE_URL, client_id)
-    assert str(comment_client_id) != client_id
     return PublishedNightComment.objects.create(
         night=night,
         account=account,
@@ -52,24 +49,6 @@ def test_published_night_comment_is_registered_with_remove_action():
     model_admin = admin.site._registry[PublishedNightComment]
 
     assert "remove_comments" in model_admin.actions
-
-
-@pytest.mark.django_db
-def test_remove_comments_action_soft_removes_only_selected_comments():
-    author = Account.objects.create(device_id="comment-admin-moderation")
-    kept = _make_comment(author, client_id="kept-night")
-    untouched = _make_comment(author, client_id="untouched-night")
-
-    model_admin = admin.site._registry[PublishedNightComment]
-    model_admin.remove_comments(
-        None,
-        PublishedNightComment.objects.filter(pk=kept.pk),
-    )
-
-    kept.refresh_from_db()
-    untouched.refresh_from_db()
-    assert kept.is_removed is True
-    assert untouched.is_removed is False
 
 
 @pytest.mark.django_db

@@ -730,7 +730,7 @@ def test_add_pub_validation(client):
 
 
 # ---------------------------------------------------------------------------
-# UGC consent gating (RED — writes are not gated yet)
+# UGC consent gating
 # ---------------------------------------------------------------------------
 
 

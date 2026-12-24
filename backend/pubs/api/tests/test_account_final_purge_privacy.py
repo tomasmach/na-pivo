@@ -1,7 +1,4 @@
-"""RED tests for account hard-delete privacy gaps.
-
-These tests pin down the *intended* final behaviour of ``accounts.hard_delete``
-and intentionally fail against the current implementation:
+"""Account hard-delete privacy:
 
 A. Rows authored by the deleted account (UGC, telemetry, feedback) are removed
    outright instead of lingering behind SET_NULL.

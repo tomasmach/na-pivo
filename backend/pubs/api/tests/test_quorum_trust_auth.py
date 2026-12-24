@@ -1,5 +1,5 @@
 """
-RED tests for quorum trust on the auth surface (Phase A).
+Tests for quorum trust on the auth surface (Phase A).
 
 Contract under test, end-to-end through /v1 endpoints:
 

@@ -1130,7 +1130,7 @@ def test_amenity_status_boundaries_pin_min_votes_before_dispute(settings):
 
 
 # ---------------------------------------------------------------------------
-# UGC consent gating (RED — writes are not gated yet)
+# UGC consent gating
 # ---------------------------------------------------------------------------
 
 

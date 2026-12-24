@@ -1185,7 +1185,7 @@ def test_hard_deleted_team_creator_preserves_team_with_anonymized_creator(client
 
 
 # ---------------------------------------------------------------------------
-# UGC consent gating (RED — writes are not gated yet)
+# UGC consent gating
 # ---------------------------------------------------------------------------
 
 
