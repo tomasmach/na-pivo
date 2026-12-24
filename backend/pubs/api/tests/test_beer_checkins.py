@@ -1027,3 +1027,7 @@ def test_rated_list_keeps_latest_rating_per_name_beyond_recent_history(client):
         ("Plzeň 12", "5.0"),
         ("kozel  11", "4.0"),
     ]
+
+    stars = client.get("/v1/beer-checkins?rated=1&view=stars", **_auth(token)).json()["checkins"]
+    kept = ("beer_name", "brewery_name", "beer_product_key", "rating", "updated_at")
+    assert stars == [{key: row[key] for key in kept} for row in rows]

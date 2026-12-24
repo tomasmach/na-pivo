@@ -17,6 +17,7 @@ import {
   beerCheckInWire,
   fetchBeerDetail,
   fetchBeerMemory,
+  fetchMyRatedCheckIns,
   isBeerTag,
   parseBeerCheckIn,
   parseBeerTagCounts,
@@ -255,6 +256,37 @@ describe('fetchBeerMemory', () => {
       myAverageRating: null,
       topTags: [],
     });
+  });
+});
+
+describe('fetchMyRatedCheckIns', () => {
+  const stars = {
+    beer_name: 'Plzeň 12',
+    brewery_name: 'Plzeňský Prazdroj',
+    beer_product_key: 'pilsner-urquell-12',
+    rating: '5.0',
+    updated_at: '2026-12-24T18:00:00Z',
+  };
+  const kept = {
+    beerName: 'Plzeň 12',
+    breweryName: 'Plzeňský Prazdroj',
+    productKey: 'pilsner-urquell-12',
+    rating: 5,
+    updatedAt: '2026-12-24T18:00:00Z',
+  };
+
+  it('reads the short rows and the whole check-ins of an older server alike', async () => {
+    const spy = fetchResolving(200, { checkins: [stars] });
+    expect(await fetchMyRatedCheckIns()).toEqual([kept]);
+    expect(spy.mock.calls[0][0]).toBe('https://api.test/v1/beer-checkins?rated=1&view=stars');
+
+    fetchResolving(200, { checkins: [{ ...stars, id: 'c1', note: 'Dobré', visibility: 'friends' }] });
+    expect(await fetchMyRatedCheckIns()).toEqual([kept]);
+  });
+
+  it('returns null when the server cannot answer', async () => {
+    fetchResolving(500, {});
+    expect(await fetchMyRatedCheckIns()).toBeNull();
   });
 });
 

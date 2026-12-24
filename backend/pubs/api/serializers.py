@@ -1328,6 +1328,16 @@ class BeerCheckInSerializer(serializers.ModelSerializer):
         return None
 
 
+class RatedBeerSerializer(serializers.Serializer):
+    """The stars I gave a beer, without the rest of the check-in."""
+
+    beer_name = serializers.CharField()
+    brewery_name = serializers.CharField()
+    beer_product_key = serializers.CharField(allow_null=True)
+    rating = serializers.DecimalField(max_digits=3, decimal_places=1)
+    updated_at = serializers.DateTimeField()
+
+
 class PublishedNightRequestSerializer(serializers.Serializer):
     """Request body for POST /v1/nights."""
 

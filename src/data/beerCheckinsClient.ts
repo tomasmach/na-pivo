@@ -347,13 +347,16 @@ export async function createBeerCheckIn(input: BeerCheckInInput): Promise<BeerCh
   return res.ok ? parseBeerCheckIn(res.data as RawCheckIn) : null;
 }
 
-/** `rated` asks for my newest rated check-in of every beer; an older server ignores it and sends recent history. */
-export async function fetchMyBeerCheckIns(signal?: AbortSignal, options: { rated?: boolean } = {}): Promise<BeerCheckIn[] | null> {
-  const res = await requestJson(options.rated ? '/v1/beer-checkins?rated=1' : '/v1/beer-checkins', { signal });
+export type RatedBeerCheckIn = Pick<BeerCheckIn, 'beerName' | 'breweryName' | 'productKey' | 'rating' | 'updatedAt'>;
+
+/** My newest rated check-in of every beer. An older server ignores the parameters and sends whole check-ins of recent history. */
+export async function fetchMyRatedCheckIns(signal?: AbortSignal): Promise<RatedBeerCheckIn[] | null> {
+  const res = await requestJson('/v1/beer-checkins?rated=1&view=stars', { signal });
   if (!res.ok) return null;
-  return Array.isArray(res.data.checkins)
-    ? (res.data.checkins as RawCheckIn[]).map(parseBeerCheckIn)
-    : [];
+  if (!Array.isArray(res.data.checkins)) return [];
+  return (res.data.checkins as RawCheckIn[]).map(parseBeerCheckIn).map(
+    ({ beerName, breweryName, productKey, rating, updatedAt }) => ({ beerName, breweryName, productKey, rating, updatedAt }),
+  );
 }
 
 export async function fetchBeerCheckInFeed(signal?: AbortSignal): Promise<BeerCheckIn[] | null> {

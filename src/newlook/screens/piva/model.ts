@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 
 import { generateUuidV4 } from '@/data/account';
-import { fetchMyBeerCheckIns, type BeerCheckIn, type BeerCheckInInput, type BeerCheckInVisibility, type BeerTag } from '@/data/beerCheckinsClient';
+import { fetchMyRatedCheckIns, type BeerCheckIn, type BeerCheckInInput, type BeerCheckInVisibility, type BeerTag } from '@/data/beerCheckinsClient';
 import { enqueueBeerCheckInOp, getPendingBeerCheckIns } from '@/data/beerCheckinsQueue';
 import type { BeerDegree, BeerStyle, Position } from '@/data/beersClient';
 import { intlLocale, t } from '@/i18n';
@@ -196,7 +196,7 @@ export async function loadMyRatings(signal?: AbortSignal): Promise<MyRatings> {
   const account = useAccountStore.getState().session?.accountId ?? '';
   const cached = serverRatings.get(account);
   if (!cached || Date.now() - cached.at > SERVER_RATINGS_TTL_MS) {
-    const history = await fetchMyBeerCheckIns(signal, { rated: true });
+    const history = await fetchMyRatedCheckIns(signal);
     if (history) {
       const fromServer = new Map<string, number>();
       for (const c of history) {
@@ -231,7 +231,7 @@ export interface MyRatedBeer {
  * the same stars. Null when the server history cannot be loaded.
  */
 export async function loadMyRatedBeers(signal?: AbortSignal): Promise<MyRatedBeer[] | null> {
-  const history = await fetchMyBeerCheckIns(signal, { rated: true });
+  const history = await fetchMyRatedCheckIns(signal);
   if (!history) return null;
   const account = useAccountStore.getState().session?.accountId ?? '';
   const beers = new Map<string, MyRatedBeer>();
