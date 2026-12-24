@@ -11,14 +11,12 @@ const COPY_PROPS = new Set(['placeholder', 'title', 'label', 'accessibilityLabel
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const SCAN_DIRS = ['app', 'src'];
-const SKIP = [/__tests__/, /__mocks__/, /__diag__/, /\/src\/i18n\//, /\.d\.ts$/];
+const SKIP = [/__tests__/, /__mocks__/, /\/src\/i18n\//, /\.d\.ts$/];
 
 /** Files that must keep a fixed Czech collation on purpose (identity keys). */
 const FIXED_LOCALE_ALLOWLIST = new Set([
   'src/data/pubIdentity.ts',
-  'src/stores/partyGroupsStore.ts',
   'src/map/mapModel.ts',
-  'src/friends/AddFriendTools.tsx',
 ]);
 
 function walk(dir: string, out: string[] = []): string[] {

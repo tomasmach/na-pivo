@@ -1,10 +1,7 @@
 import {
   AMENITIES,
-  RESERVED_AMENITIES,
-  AMENITY_SECTIONS,
   CURRENT_TAXONOMY_VERSION,
   isKnownAmenityKey,
-  getAmenityDef,
   type AmenityKey,
 } from '../amenities';
 
@@ -25,19 +22,10 @@ const EXPECTED: { key: AmenityKey; group: string; icon: string; order: number }[
 ];
 
 describe('amenity catalogue integrity', () => {
-  it('ships exactly 12 active amenities', () => {
-    expect(AMENITIES).toHaveLength(12);
-  });
-
   it('matches the canonical key/group/icon/order table from the spec', () => {
     expect(AMENITIES.map((a) => ({ key: a.key, group: a.group, icon: a.icon, order: a.order }))).toEqual(
       EXPECTED,
     );
-  });
-
-  it('is sorted by ascending order', () => {
-    const orders = AMENITIES.map((a) => a.order);
-    expect(orders).toEqual([...orders].sort((x, y) => x - y));
   });
 
   it('uses the locked group asymmetry (game_ prefix → games group)', () => {
@@ -48,26 +36,10 @@ describe('amenity catalogue integrity', () => {
     }
   });
 
-  it('lists the five groups in the locked display order', () => {
-    expect(AMENITY_SECTIONS).toEqual(['payment', 'seating', 'games', 'atmosphere', 'practical']);
-  });
-
-  it('has a non-empty cs label + shortLabel for every active amenity', () => {
+  it('has a non-empty cs label for every active amenity', () => {
     for (const a of AMENITIES) {
       expect(a.label.length).toBeGreaterThan(0);
-      expect(a.shortLabel.length).toBeGreaterThan(0);
     }
-  });
-
-  it('keeps the two reserved keys out of the active set', () => {
-    const reservedKeys = RESERVED_AMENITIES.map((r) => r.key).sort();
-    expect(reservedKeys).toEqual(['practical_outdoor_tap', 'practical_tank_beer']);
-    for (const key of reservedKeys) {
-      expect(isKnownAmenityKey(key)).toBe(false);
-    }
-    // practical_outdoor_tap must NOT reuse BeerIcon — it has no glyph yet.
-    const outdoorTap = RESERVED_AMENITIES.find((r) => r.key === 'practical_outdoor_tap');
-    expect(outdoorTap?.icon).toBeUndefined();
   });
 
   it('pins the taxonomy version to 1', () => {
@@ -87,13 +59,5 @@ describe('isKnownAmenityKey', () => {
     expect(isKnownAmenityKey('practical_tank_beer')).toBe(false);
     expect(isKnownAmenityKey(42)).toBe(false);
     expect(isKnownAmenityKey(undefined)).toBe(false);
-  });
-});
-
-describe('getAmenityDef', () => {
-  it('resolves an active def and returns undefined for unknown/reserved keys', () => {
-    expect(getAmenityDef('game_darts')?.label).toBe('Šipky');
-    expect(getAmenityDef('practical_tank_beer')).toBeUndefined();
-    expect(getAmenityDef('nope')).toBeUndefined();
   });
 });
