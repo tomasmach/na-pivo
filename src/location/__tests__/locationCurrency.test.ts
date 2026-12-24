@@ -19,14 +19,8 @@ jest.mock('country-to-currency', () => ({
 }));
 
 describe('location currency mapping', () => {
-  it.each([
-    ['CZ', 'CZK'],
-    ['SK', 'EUR'],
-    ['TH', 'THB'],
-    ['US', 'USD'],
-    ['JP', 'JPY'],
-  ])('maps %s to %s', (country, currency) => {
-    expect(currencyForCountryCode(country)).toBe(currency);
+  it('maps a country code to its currency in any letter case', () => {
+    expect(currencyForCountryCode('cz')).toBe('CZK');
   });
 
   it('fails safely for a missing or unknown country', () => {

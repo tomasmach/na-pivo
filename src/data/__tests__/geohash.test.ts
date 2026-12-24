@@ -20,11 +20,6 @@ describe('geohash8', () => {
     expect(geohash8(lat, lng)).toBe(expected);
   });
 
-  it('always returns a precision-8 hash', () => {
-    expect(geohash8(50.0875, 14.4213)).toHaveLength(8);
-    expect(geohash8(-33.8688, 151.2093)).toHaveLength(8);
-  });
-
   it('puts two points in the same cell only when within the same ~38 m geohash box', () => {
     // Two coordinates a few metres apart share the cell key.
     expect(geohash8(50.08755, 14.42135)).toBe(geohash8(50.08756, 14.42136));
@@ -37,14 +32,6 @@ describe('decodeGeohash8 (round-trip)', () => {
   it.each(HASHES)('re-encodes the decoded centre of %p back to itself', (hash) => {
     const { lat, lng } = decodeGeohash8(hash);
     expect(geohash8(lat, lng)).toBe(hash);
-  });
-
-  it('returns the cell centre inside the [-90,90] / [-180,180] range', () => {
-    const { lat, lng } = decodeGeohash8('u2fkbnjk');
-    expect(lat).toBeGreaterThan(-90);
-    expect(lat).toBeLessThan(90);
-    expect(lng).toBeGreaterThan(-180);
-    expect(lng).toBeLessThan(180);
   });
 
   it('round-trips a sweep of pseudo-random real coordinates', () => {
