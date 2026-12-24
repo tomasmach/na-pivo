@@ -351,6 +351,7 @@ from .serializers import (
     PushDeviceDeleteSerializer,
     PushDeviceRequestSerializer,
     PushDeviceResponseSerializer,
+    RatedBeerSerializer,
     ReleaseNoteSerializer,
     RestorePurchasesRequestSerializer,
     UGCConsentRequestSerializer,
@@ -8451,6 +8452,9 @@ class FriendActivityReactView(APIView):
 class BeerCheckInView(APIView):
     """GET/POST/DELETE beer diary check-ins.
 
+    ``GET ?rated=1`` lists my newest rated check-in of every beer; ``&view=stars``
+    sends only its name, brewery, product, stars and time.
+
     POST is idempotent on (account, client_id) so mobile offline retries can
     safely replay. The payload never accepts raw GPS, only a chosen pub identity.
     """
@@ -8462,6 +8466,13 @@ class BeerCheckInView(APIView):
 
     def get(self, request: Request) -> Response:
         if request.query_params.get("rated") == "1":
+            if request.query_params.get("view") == "stars":
+                stars = self._latest_per_name(
+                    self._rated(request.user).values(
+                        "beer_name", "brewery_name", "rating", "updated_at", beer_product_key=F("beer_product__key")
+                    )
+                )
+                return Response({"checkins": RatedBeerSerializer(stars, many=True).data}, status=status.HTTP_200_OK)
             rows = self._latest_rating_per_name(request.user)
         else:
             rows = (
@@ -8479,14 +8490,21 @@ class BeerCheckInView(APIView):
         )
 
     @staticmethod
-    def _latest_rating_per_name(account: Account) -> list[BeerCheckIn]:
-        rated = account.beer_checkins.filter(rating__isnull=False).order_by(
+    def _rated(account: Account):
+        return account.beer_checkins.filter(rating__isnull=False).order_by(
             "-checked_in_at", "created_at", "id"
         )
-        latest: dict[str, int] = {}
-        for checkin_id, beer_name in rated.values_list("id", "beer_name"):
-            latest.setdefault(" ".join(beer_name.lower().split()), checkin_id)
-        ids = list(latest.values())[:1000]
+
+    @staticmethod
+    def _latest_per_name(rows) -> list[dict]:
+        latest: dict[str, dict] = {}
+        for row in rows:
+            latest.setdefault(" ".join(row["beer_name"].lower().split()), row)
+        return list(latest.values())[:1000]
+
+    @classmethod
+    def _latest_rating_per_name(cls, account: Account) -> list[BeerCheckIn]:
+        ids = [row["id"] for row in cls._latest_per_name(cls._rated(account).values("id", "beer_name"))]
         rows = _beer_checkin_queryset().in_bulk(ids)
         return [rows[checkin_id] for checkin_id in ids]
 

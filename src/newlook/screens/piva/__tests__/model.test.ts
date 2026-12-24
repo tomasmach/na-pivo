@@ -19,7 +19,7 @@ jest.mock('@/data/beerCheckinsQueue', () => ({
   getPendingBeerCheckIns: jest.fn(async () => pending),
 }));
 let serverHistory: BeerCheckIn[] | null = [];
-jest.mock('@/data/beerCheckinsClient', () => ({ fetchMyBeerCheckIns: jest.fn(async () => serverHistory) }));
+jest.mock('@/data/beerCheckinsClient', () => ({ fetchMyRatedCheckIns: jest.fn(async () => serverHistory) }));
 
 // eslint-disable-next-line import/first -- the mocks above must exist before the module loads
 import { loadMyRatedBeers, loadMyRatings, myRating, reviewDay, saveBeerRating, savedRating } from '../model';
