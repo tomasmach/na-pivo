@@ -66,16 +66,7 @@ def _matching_catalog_rows(
     ]
 
 
-def _representative(
-    *,
-    cache_key: str,
-    name: str,
-    lat: float | None,
-    lng: float | None,
-    city: str,
-    country: str,
-    external_id: str,
-) -> PubMergeIdentity:
+def _representative(*, cache_key: str, name: str) -> PubMergeIdentity:
     directory_rows = _matching_catalog_rows(
         PubDirectory,
         cache_key=cache_key,
@@ -92,23 +83,14 @@ def _representative(
             f"No catalog pub matches {name!r} in cache key {cache_key!r}."
         )
     row = candidates[0]
-    resolved_lat = lat if lat is not None else row.lat
-    resolved_lng = lng if lng is not None else row.lng
-    resolved_city = city or (row.city or "")
-    resolved_country = country or (
-        directory_rows[0].country if directory_rows else ""
-    )
-    resolved_external_id = external_id
-    if not resolved_external_id and user_rows:
-        resolved_external_id = user_rows[0].google_place_id or ""
     return PubMergeIdentity(
         cache_key=cache_key,
         name=name,
-        lat=resolved_lat,
-        lng=resolved_lng,
-        city=resolved_city,
-        country=resolved_country,
-        external_id=resolved_external_id,
+        lat=row.lat,
+        lng=row.lng,
+        city=row.city or "",
+        country=directory_rows[0].country if directory_rows else "",
+        external_id=(user_rows[0].google_place_id or "") if user_rows else "",
     )
 
 
@@ -170,24 +152,8 @@ def build_pub_merge_plan(
     ):
         raise ValidationError("Source and target identities are identical.")
 
-    source = _representative(
-        cache_key=source_cache_key,
-        name=source_name,
-        lat=None,
-        lng=None,
-        city="",
-        country="",
-        external_id="",
-    )
-    target = _representative(
-        cache_key=target_cache_key,
-        name=target_name,
-        lat=None,
-        lng=None,
-        city="",
-        country="",
-        external_id="",
-    )
+    source = _representative(cache_key=source_cache_key, name=source_name)
+    target = _representative(cache_key=target_cache_key, name=target_name)
     canonical = PubMergeIdentity(
         cache_key=target.cache_key,
         name=canonical_name or target.name,

@@ -29,7 +29,6 @@ Usage:
 
 from __future__ import annotations
 
-import logging
 from datetime import timedelta
 
 from django.conf import settings
@@ -44,8 +43,6 @@ from pubs.models import (
     Friendship,
     TourInvite,
 )
-
-logger = logging.getLogger("pubs.friends")
 
 TOUR_INVITE_RETENTION = timedelta(days=14)
 

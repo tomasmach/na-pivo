@@ -43,7 +43,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.utils import translation
-from django.utils.translation import gettext, gettext_lazy
+from django.utils.translation import gettext
 
 from pubs.i18n import current_locale
 
@@ -73,7 +73,6 @@ def _render(
     message_html: str,
     *,
     code: str | None = None,
-    code_label: str = gettext_lazy("Tvůj kód:"),
     link: str | None = None,
     link_label: str | None = None,
 ) -> str:
@@ -85,10 +84,11 @@ def _render(
     """
     code_block = ""
     if code:
+        code_label = gettext("Tvůj kód:")
         code_block = (
             '<tr><td align="center" style="padding:0 0 20px 0;">'
             f'<div style="color:{_MUTED};font-size:13px;margin-bottom:10px;">'
-            f"{str(code_label)}</div>"
+            f"{code_label}</div>"
             f'<div style="display:inline-block;background:{_BG};'
             f"border:1px solid {_BORDER};border-radius:12px;padding:16px 26px;"
             f"font-family:Menlo,Consolas,monospace;font-size:28px;font-weight:700;"
@@ -150,7 +150,7 @@ def send_email(
     subject: str,
     html: str,
     *,
-    text: str | None = None,
+    text: str,
     attachments: Sequence[EmailAttachment] | None = None,
     idempotency_key: str | None = None,
 ) -> bool:
@@ -164,7 +164,7 @@ def send_email(
         settings, "RESEND_API_KEY", ""
     ):
         logger.info("email (dev no-op); attachments=%d", attachment_count)
-        _write_dev_outbox(to, subject, text or html)
+        _write_dev_outbox(to, subject, text)
         return True
 
     try:
@@ -176,7 +176,7 @@ def send_email(
             "to": [to],
             "subject": subject,
             "html": html,
-            "text": text or _html_to_text_fallback(subject),
+            "text": text,
         }
         if attachments:
             payload["attachments"] = list(attachments)
@@ -203,11 +203,6 @@ def _write_dev_outbox(to: str, subject: str, body: str) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{time.time_ns()}.txt"
     path.write_text(f"To: {to}\nSubject: {subject}\n\n{body}\n", encoding="utf-8")
-
-
-def _html_to_text_fallback(subject: str) -> str:
-    """Minimal plain-text body used when no explicit ``text`` is supplied."""
-    return f"{subject}\n\n" + gettext("Otevři aplikaci Na Pivo pro více informací.")
 
 
 def send_verification_email(to: str, *, link: str, code: str, locale: str = "cs") -> bool:
