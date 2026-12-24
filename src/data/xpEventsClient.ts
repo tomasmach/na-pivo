@@ -16,7 +16,6 @@ export type XpEventReason = 'drink' | 'photo' | 'checkin' | 'mapping' | 'communi
 export interface XpEvent {
   reason: XpEventReason;
   amount: number;
-  cacheKey: string;
   pubName: string;
   createdAt: string;
 }
@@ -31,7 +30,6 @@ function parseEvent(raw: unknown): XpEvent | null {
   return {
     reason: row.reason as XpEventReason,
     amount: row.amount,
-    cacheKey: typeof row.cache_key === 'string' ? row.cache_key : '',
     pubName: typeof row.pub_name === 'string' ? row.pub_name : '',
     createdAt: typeof row.created_at === 'string' ? row.created_at : '',
   };

@@ -38,18 +38,18 @@ export interface ScannedDrink extends CommunityBeer {
 }
 
 export type MenuScanResult =
-  | { status: 'ok'; beers: CommunityBeer[]; drinks: ScannedDrink[]; model?: string }
+  | { status: 'ok'; drinks: ScannedDrink[] }
   | { status: 'empty' }
   | { status: 'unavailable' }
   | { status: 'daily-cap' }
   | { status: 'rate-limited' }
-  | { status: 'bad-image'; code?: string }
+  | { status: 'bad-image' }
   | { status: 'error' };
 
 /**
  * Upload `localUri` to the OCR helper and map the response. Mirrors the contract:
- *   200 {beers,model}   → {status:'ok'} (or {status:'empty'} when beers is [])
- *   400 {detail,code}   → {status:'bad-image', code}
+ *   200 {beers,drinks}  → {status:'ok'} (or {status:'empty'} when beers is [])
+ *   400 {detail,code}   → {status:'bad-image'}
  *   429                 → {status:'rate-limited'}
  *   503 code=daily_cap  → {status:'daily-cap'}
  *   503 anything else   → {status:'unavailable'}
@@ -87,7 +87,7 @@ export async function scanMenuPhoto(localUri: string): Promise<MenuScanResult> {
     }
 
     if (resp.status === 400) {
-      return { status: 'bad-image', code: typeof data.code === 'string' ? data.code : undefined };
+      return { status: 'bad-image' };
     }
     if (resp.status < 200 || resp.status >= 300) {
       return { status: 'error' };
@@ -121,9 +121,7 @@ export async function scanMenuPhoto(localUri: string): Promise<MenuScanResult> {
 
     return {
       status: 'ok',
-      beers,
       drinks: categorized,
-      model: typeof data.model === 'string' ? data.model : undefined,
     };
   } catch {
     return { status: 'error' };

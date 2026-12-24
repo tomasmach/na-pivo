@@ -99,12 +99,8 @@ export interface PhotoContestResults {
 export interface PhotoContestSnapshot {
   contest: PhotoContest | null;
   entries: PhotoContestEntry[];
-  myEntryId: string | null;
-  myVoteEntryId: string | null;
-  /** Every entry of mine in the round (additive; falls back to myEntryId). */
+  /** Every entry of mine in the round (additive; falls back to my_entry_id). */
   myEntryIds?: string[];
-  /** Every entry I gave a runda (additive; falls back to myVoteEntryId). */
-  myVoteEntryIds?: string[];
   lastResults: PhotoContestResults | null;
 }
 
@@ -364,10 +360,7 @@ export async function fetchPhotoContest(
     entries: Array.isArray(d.entries)
       ? (d.entries as RawEntry[]).map(parsePhotoContestEntry)
       : [],
-    myEntryId: typeof d.my_entry_id === 'string' ? d.my_entry_id : null,
-    myVoteEntryId: typeof d.my_vote_entry_id === 'string' ? d.my_vote_entry_id : null,
     myEntryIds: stringList(d.my_entry_ids, d.my_entry_id),
-    myVoteEntryIds: stringList(d.my_vote_entry_ids, d.my_vote_entry_id),
     lastResults:
       rawLast && typeof rawLast === 'object'
         ? {
@@ -399,41 +392,6 @@ export async function enterPhotoContest(
   });
   if (!res.ok) return res.result;
   return { ok: true, entry: parsePhotoContestEntry((res.data.entry ?? {}) as RawEntry) };
-}
-
-/** DELETE /v1/photo-contest/entries — withdraw my entry from the round. */
-export async function withdrawPhotoContestEntry(): Promise<FriendActionResult> {
-  const res = await requestJson('/v1/photo-contest/entries', { method: 'DELETE' });
-  return res.ok ? { ok: true } : res.result;
-}
-
-/**
- * POST /v1/photo-contest/vote — cast (or move) my single vote onto an entry.
- * Hard-rejects with code 'cannot_vote_own'. Returns the fresh vote count so the
- * UI can reconcile its optimistic bump.
- */
-export async function votePhotoContest(
-  entryId: string,
-): Promise<{ ok: true; entryId: string; votes: number } | FriendActionError> {
-  const res = await requestJson('/v1/photo-contest/vote', {
-    method: 'POST',
-    body: { entry_id: entryId },
-  });
-  if (!res.ok) return res.result;
-  return {
-    ok: true,
-    entryId: typeof res.data.entry_id === 'string' ? res.data.entry_id : entryId,
-    votes:
-      typeof res.data.votes === 'number' && Number.isFinite(res.data.votes)
-        ? res.data.votes
-        : 0,
-  };
-}
-
-/** DELETE /v1/photo-contest/vote — retract my vote. */
-export async function clearPhotoContestVote(): Promise<FriendActionResult> {
-  const res = await requestJson('/v1/photo-contest/vote', { method: 'DELETE' });
-  return res.ok ? { ok: true } : res.result;
 }
 
 /**

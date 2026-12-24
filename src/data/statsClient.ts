@@ -29,18 +29,15 @@ export interface RemotePubTally {
   name: string;
   beers: number;
   spentCzk: number;
-  lastDrankAt: string;
   /** Drinking days with a drink here; null from servers that predate it. */
   evenings: number | null;
 }
 
 /** Personal records from the backend (durations in seconds, null until data). */
 export interface RemoteRecords {
-  mostBeersInEvening: number;
   mostBeersPubName: string | null;
   mostBeersDate: string | null;
   fastestBeerSeconds: number | null;
-  longestEveningSeconds: number | null;
 }
 
 export interface RemotePeriodStat {
@@ -48,7 +45,6 @@ export interface RemotePeriodStat {
   beers: number;
   evenings: number;
   spentCzk: number;
-  averageBeersPerEvening: number;
 }
 
 export interface RemotePeriodStats {
@@ -114,7 +110,6 @@ function parsePub(raw: unknown): RemotePubTally | null {
     name: str(p.name),
     beers: num(p.beers),
     spentCzk: num(p.spent_czk),
-    lastDrankAt: str(p.last_drank_at),
     evenings: nullableNum(p.evenings),
   };
 }
@@ -127,7 +122,6 @@ function parsePeriod(raw: unknown): RemotePeriodStat | null {
     beers: num(period.beers),
     evenings: num(period.evenings),
     spentCzk: num(period.spent_czk),
-    averageBeersPerEvening: num(period.average_beers_per_evening),
   };
 }
 
@@ -183,11 +177,9 @@ function parseStats(body: unknown): RemoteStats | null {
     firstDrinkAt: nullableStr(b.first_drink_at),
     topPubs,
     records: {
-      mostBeersInEvening: num(records.most_beers_in_evening),
       mostBeersPubName: nullableStr(records.most_beers_pub_name),
       mostBeersDate: nullableStr(records.most_beers_date),
       fastestBeerSeconds: nullableNum(records.fastest_beer_seconds),
-      longestEveningSeconds: nullableNum(records.longest_evening_seconds),
     },
     nightRecords: parseNightRecords(b.night_records),
     nightMonths,

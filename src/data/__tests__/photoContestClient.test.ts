@@ -4,19 +4,16 @@
  * telemetry) and global fetch is stubbed per test.
  *
  * Focus: the GET snapshot mapping (contest, entries with my_vote/is_mine,
- * my_* ids, last_results incl. null), the hard-reject contract of the
- * online-only mutations (nickname_required, cannot_vote_own), and the vote
- * reconciliation payload ({entry_id, votes}).
+ * my_entry_ids, last_results incl. null) and the hard-reject contract of the
+ * online-only mutations (nickname_required, contest_closed).
  */
 
 import {
   clearPhotoContestTeaserCache,
-  clearPhotoContestVote,
   enterPhotoContest,
   fetchPhotoContest,
   fetchPhotoContestTeaser,
-  votePhotoContest,
-  withdrawPhotoContestEntry,
+  setPhotoContestRound,
 } from '@/data/photoContestClient';
 import { getBackendEndpoint } from '@/data/backendConfig';
 
@@ -152,10 +149,7 @@ describe('fetchPhotoContest', () => {
         status: 'open',
       },
       entries: [APP_ENTRY],
-      myEntryId: 'e9',
-      myVoteEntryId: 'e1',
       myEntryIds: ['e9'],
-      myVoteEntryIds: ['e1'],
       lastResults: {
         contest: {
           id: 'contest-6',
@@ -200,10 +194,7 @@ describe('fetchPhotoContest', () => {
     expect(await fetchPhotoContest()).toEqual({
       contest: null,
       entries: [],
-      myEntryId: null,
-      myVoteEntryId: null,
       myEntryIds: [],
-      myVoteEntryIds: [],
       lastResults: null,
     });
   });
@@ -278,62 +269,19 @@ describe('enterPhotoContest', () => {
   });
 });
 
-describe('withdrawPhotoContestEntry', () => {
-  it('DELETEs the entry and returns ok on 204', async () => {
-    const spy = fetchResolving(204, undefined);
-
-    expect(await withdrawPhotoContestEntry()).toEqual({ ok: true });
-    const [url, init] = spy.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe('https://api.test/v1/photo-contest/entries');
-    expect(init.method).toBe('DELETE');
-  });
-});
-
-describe('votePhotoContest', () => {
-  it('POSTs {entry_id} and returns the fresh vote count for reconciliation', async () => {
-    const spy = fetchResolving(200, { entry_id: 'e1', votes: 13 });
-
-    const result = await votePhotoContest('e1');
-
-    expect(result).toEqual({ ok: true, entryId: 'e1', votes: 13 });
-    const [url, init] = spy.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe('https://api.test/v1/photo-contest/vote');
-    expect(JSON.parse(init.body as string)).toEqual({ entry_id: 'e1' });
-  });
-
-  it('hard-rejects with cannot_vote_own so the UI can revert', async () => {
-    fetchResolving(400, { detail: 'Vlastní fotce ne.', code: 'cannot_vote_own' });
-
-    expect(await votePhotoContest('e1')).toEqual({
-      ok: false,
-      code: 'cannot_vote_own',
-      detail: 'Vlastní fotce ne.',
-    });
-  });
-
+describe('setPhotoContestRound', () => {
   it('classifies offline/network failures with a stable code', async () => {
     mockGetBackendEndpoint.mockReturnValue(null);
 
-    const result = await votePhotoContest('e1');
+    const result = await setPhotoContestRound('e1', true);
 
     expect(result).toMatchObject({ ok: false, code: 'offline' });
-  });
-});
-
-describe('clearPhotoContestVote', () => {
-  it('DELETEs the vote and returns ok on 204', async () => {
-    const spy = fetchResolving(204, undefined);
-
-    expect(await clearPhotoContestVote()).toEqual({ ok: true });
-    const [url, init] = spy.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe('https://api.test/v1/photo-contest/vote');
-    expect(init.method).toBe('DELETE');
   });
 
   it('surfaces the error envelope on failure', async () => {
     fetchResolving(409, { detail: 'Kolo skončilo.', code: 'contest_closed' });
 
-    expect(await clearPhotoContestVote()).toEqual({
+    expect(await setPhotoContestRound('e1', false)).toEqual({
       ok: false,
       code: 'contest_closed',
       detail: 'Kolo skončilo.',
