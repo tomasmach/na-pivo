@@ -490,7 +490,6 @@ def night(request: HttpRequest, day: str) -> HttpResponse:
             if photo.image
         ],
         "log_url": log_url,
-        "diary_url": month_url,
         "publish": publish_context(account, the_night),
         **shell_context(),
     }

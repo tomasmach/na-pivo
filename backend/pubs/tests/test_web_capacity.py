@@ -50,7 +50,7 @@ def one_place(settings):
 )
 async def test_a_web_page_past_the_last_place_gets_a_503_without_the_database(one_place, path, text):
     # No django_db mark: reading the database from any thread would turn the answer into a 500.
-    places = capacity._places_of_this_loop()
+    places = capacity._this_worker().places
     await places.acquire()
     try:
         response = await _get(path)
@@ -76,7 +76,7 @@ async def test_a_web_page_past_the_last_place_gets_a_503_without_the_database(on
     ],
 )
 async def test_the_api_and_files_answer_while_every_web_place_is_taken(one_place, path):
-    places = capacity._places_of_this_loop()
+    places = capacity._this_worker().places
     await places.acquire()
     try:
         response = await _get(path)
@@ -88,7 +88,7 @@ async def test_the_api_and_files_answer_while_every_web_place_is_taken(one_place
 
 @pytest.mark.parametrize("path", ["/web/old.css", "/static/admin/css/old.css"])
 async def test_a_missing_file_answers_404_without_the_database_while_every_web_place_is_taken(one_place, path):
-    places = capacity._places_of_this_loop()
+    places = capacity._this_worker().places
     await places.acquire()
     try:
         response = await _get(path)

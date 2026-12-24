@@ -401,17 +401,6 @@ def build_price_map(now: datetime | None = None) -> dict:
     }
 
 
-def headline_prices(data: dict) -> list[tuple[str, dict | None]]:
-    """The three numbers on the page top and the share image: Czechia, Praha, Brno."""
-
-    cities = {area["name"]: area for area in data.get("cities", [])}
-    return [
-        (gettext("Celá ČR"), data.get("country")),
-        ("Praha", cities.get("Praha")),
-        ("Brno", cities.get("Brno")),
-    ]
-
-
 @cache
 def _font(name: str, size: int) -> ImageFont.FreeTypeFont:
     """"ExtraBold" is Sofia Sans Extra Condensed 800, "SemiBold" Sofia Sans at 600."""
@@ -430,8 +419,8 @@ def _fitted(draw: ImageDraw.ImageDraw, text: str, name: str, size: int, width: i
     return font
 
 
-def _wrapped(draw: ImageDraw.ImageDraw, text: str, size: int, width: int, lines: int = 2):
-    """A title in at most ``lines`` lines of ``width``, the font shrunk until it fits."""
+def _wrapped(draw: ImageDraw.ImageDraw, text: str, size: int, width: int):
+    """A title in at most two lines of ``width``, the font shrunk until it fits."""
 
     while True:
         font = _font("ExtraBold", size)
@@ -441,7 +430,7 @@ def _wrapped(draw: ImageDraw.ImageDraw, text: str, size: int, width: int, lines:
                 rows[-1] = f"{rows[-1]} {word}"
             else:
                 rows.append(word)
-        if size <= 40 or (len(rows) <= lines and all(draw.textlength(row, font=font) <= width for row in rows)):
+        if size <= 40 or (len(rows) <= 2 and all(draw.textlength(row, font=font) <= width for row in rows)):
             return font, rows
         size -= 4
 

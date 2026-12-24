@@ -73,7 +73,6 @@ h1, h2, h3, p { margin: 0; }
 .np-icon--l { width: 24px; height: 24px; }
 
 /* Type */
-.np-display { font-family: var(--np-display); font-weight: 800; letter-spacing: 0; line-height: 1; }
 .np-h1 { font: 800 72px/0.95 var(--np-display); }
 .np-h2 { font: 800 44px/1 var(--np-display); }
 .np-title { font-size: 18px; font-weight: 700; line-height: 1.3; }

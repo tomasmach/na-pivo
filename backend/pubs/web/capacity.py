@@ -118,10 +118,6 @@ def _this_worker() -> _Worker:
     return _workers[loop]
 
 
-def _places_of_this_loop() -> asyncio.Semaphore:
-    return _this_worker().places
-
-
 def _return_connections() -> None:
     """Hand the request's connection back to the pool now, not once the body has gone out to the client."""
 

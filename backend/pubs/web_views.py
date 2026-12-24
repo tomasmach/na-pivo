@@ -62,7 +62,7 @@ from pubs.models import (
     PubPriceSnapshot,
 )
 from pubs.price_map import PATHS as PRICE_PATHS
-from pubs.price_map import city_slug, half_litre_czk, headline_prices, render_city_og_image
+from pubs.price_map import city_slug, half_litre_czk, render_city_og_image
 from pubs.web.dates import time_tag, with_times
 from pubs.web.pages import login_url, render_page, web_page
 from pubs.web.places import in_place, place_name, pub_name
@@ -526,16 +526,12 @@ def _texts(snapshot: PubPriceSnapshot | None, country: dict | None, area: dict |
     }
 
 
-def _on_axis(lists: list[list[dict]], country: dict | None) -> tuple[list[list[dict]], dict]:
-    """Bars for every list on one price axis in round steps, so one spot is one price.
-
-    The step grows with the spread, so a city with tourist prices still leaves at most six
-    gaps between the labels.
-    """
+def _on_axis(lists: list[list[dict]], country: dict | None) -> list[list[dict]]:
+    """Bars for every list on one price axis in round steps, so one spot is one price."""
 
     areas = [area for rows in lists for area in rows] + ([country] if country else [])
     if not areas:
-        return lists, {}
+        return lists
     lowest = min(area["p25"] for area in areas)
     highest = max(area["p75"] for area in areas)
     steps = (10, 20, 50, 100, 200, 500, 1000)
@@ -543,25 +539,10 @@ def _on_axis(lists: list[list[dict]], country: dict | None) -> tuple[list[list[d
     low = lowest // step * step
     high = max(-(-highest // step) * step, low + 2 * step)
 
-    def at(price: int) -> str:
-        return f"{(price - low) * 100 / (high - low):.2f}%"
-
-    def bar(area: dict) -> dict:
-        spread = area["p75"] - area["p25"]
-        return {
-            "lo": at(area["p25"]),
-            "hi": at(area["p75"]),
-            "mid": at(area["median"]),
-            # The bar grows out of its median.
-            "origin": f"{(area['median'] - area['p25']) * 100 / spread:.2f}%" if spread else "50%",
-        }
-
-    axis = {
-        "ticks": [{"price": price, "at": at(price)} for price in range(low, high + 1, step)],
-        "step": at(low + step),
-        "country": at(country["median"]) if country else None,
-    }
-    return [[{**area, "bar": bar(area)} for area in rows] for rows in lists], axis
+    return [
+        [{**area, "bar": {"mid": f"{(area['median'] - low) * 100 / (high - low):.2f}%"}} for area in rows]
+        for rows in lists
+    ]
 
 
 def _short_date(day: date, today: date) -> str:
@@ -758,7 +739,9 @@ def _price_facts(data: dict, area: dict | None, country: dict | None, city_urls:
         facts.append({"title": gettext("Celá ČR"), "meta": gettext("medián"), "url": PRICE_PATHS[translation.get_language()],
                       "value": f"{country['median']} {unit}" if country else "–"})
     else:
-        for label, city_stats in headline_prices(data)[1:]:
+        cities = {city_area["name"]: city_area for city_area in data.get("cities", [])}
+        for label in ("Praha", "Brno"):
+            city_stats = cities.get(label)
             facts.append({
                 "title": place_name(label),
                 "meta": gettext("medián"),
@@ -826,7 +809,7 @@ def beer_prices(request: HttpRequest, city: str = "") -> HttpResponse:
     city_urls = {
         city_area["name"]: f"{PRICE_PATHS[lang]}/{city_slug(city_area['name'])}" for city_area in data.get("cities", [])
     }
-    (cities, districts), axis = _on_axis(
+    cities, districts = _on_axis(
         [
             [] if area else [{**city_area, "url": city_urls[city_area["name"]]} for city_area in data.get("cities", [])],
             data.get("prague_districts", []) if not area or area["name"] == "Praha" else [],
@@ -859,7 +842,6 @@ def beer_prices(request: HttpRequest, city: str = "") -> HttpResponse:
                 else f"{origin}{HOME_OG_PATH}"
             ),
             "throttled": wait is not None,
-            "day": snapshot.day if snapshot else None,
             "stats": stats,
             "city": city,
             "area": area,
@@ -870,7 +852,6 @@ def beer_prices(request: HttpRequest, city: str = "") -> HttpResponse:
             "districts": [
                 {**row, "name": place_name(row["name"]), "url": indexed_district_url(row["name"])} for row in districts
             ],
-            "axis": axis,
             "folded_rows": _FOLDED_ROWS,
             "area_name": place_name(area["name"]) if area else "",
             "beer_index_url": web_reverse("web-beer-index"),
@@ -957,7 +938,7 @@ def _ratings(keys: list[str]) -> dict[str, dict]:
     }
 
 
-def _public_reviews(product_key: str) -> tuple[int, list[dict]]:
+def _public_reviews(product_key: str) -> list[dict]:
     """Notes their authors made public, under a nickname, like the reviews on the app's beer page.
 
     The day only, never the time; nobody in ghost mode, nobody without a nickname.
@@ -975,7 +956,7 @@ def _public_reviews(product_key: str) -> tuple[int, list[dict]]:
         .exclude(note="")
     )
     latest = rows.select_related("account").order_by("-checked_in_at", "-id")[:3]
-    return rows.count(), [
+    return [
         {
             "nickname": row.account.nickname,
             "pub": pub_name(row.pub_name) if row.pub_name else "",
@@ -1001,9 +982,8 @@ def _beer_live(page: BeerPage) -> dict:
             brand = BeerPage.objects.filter(kind=BeerPage.Kind.BRAND, key=data["brand_key"]).only("data").first()
             siblings = [beer for beer in (brand.data["beers"] if brand else []) if beer["key"] != page.key][:3]
         ratings = _ratings([page.key, *(beer["key"] for beer in siblings)])
-        total, reviews = _public_reviews(page.key)
         live = {"ranking": ratings.get(page.key), "ratings": ratings, "siblings": siblings,
-                "review_total": total, "reviews": reviews}
+                "reviews": _public_reviews(page.key)}
     else:
         keys = [beer["key"] for beer in data["beers"]]
         live = {"ratings": _ratings(keys), "cities": []}
@@ -1271,7 +1251,6 @@ def beer_pages(request: HttpRequest, kind: str = BeerPage.Kind.LIST, key: str = 
             **texts,
             "kind": kind,
             "beer": data,
-            "name": data.get("name") or texts["h1"],
             "listed": shown if kind == BeerPage.Kind.BEER else [],
             "pubs_page": pubs_page,
             "beers": beers,
@@ -1283,7 +1262,6 @@ def beer_pages(request: HttpRequest, kind: str = BeerPage.Kind.LIST, key: str = 
             "by_city": _by_city(data.get("listed", []), lang) if kind == BeerPage.Kind.BEER else [],
             "siblings": siblings,
             "reviews": reviews,
-            "review_total": live.get("review_total", 0),
             "head_stats": head_stats,
             "brand_rating": brand_rating,
             "brand_pubs": shown if kind == BeerPage.Kind.BRAND else [],

@@ -607,7 +607,6 @@ def pubs_city(request: HttpRequest, city: str) -> HttpResponse:
         request,
         "web/pubs/city.html",
         {
-            "city": data,
             "h1": title,
             "lead": lead,
             "prices_url": web_reverse("beer-prices-city", city=city_page) if prices_area else "",
@@ -621,7 +620,6 @@ def pubs_city(request: HttpRequest, city: str) -> HttpResponse:
             "count": list_count(start, len(shown), len(visible)),
             "more_url": _query(params, page=str(page + 1)) + f"#h{start + len(shown) + 1}" if page < last_page else "",
             "more_nofollow": _facet(_query(params)),
-            "filtered": bool(params),
             "map": pub_map(map_points, [(row["lat"], row["lng"]) for row in rows]),
             "live_map": live_map(map_points),
             "district_tiles": district_tiles,
@@ -1190,7 +1188,6 @@ def search_page(request: HttpRequest) -> HttpResponse:
         {
             "query": query,
             "quoted": gettext("„%(query)s“") % {"query": query},
-            "kind": kind,
             "lead": lead,
             "type_chips": _type_chips(query, kind, counts) if counts["all"] else [],
             "pubs": shown_pubs if kind in ("all", "pubs") else [],

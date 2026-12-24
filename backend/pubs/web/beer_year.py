@@ -129,7 +129,6 @@ def tally(beers: int) -> dict:
             path.append(f"M{x0 + 2:.1f} {y0 + 42 + jitter.uniform(-2, 2):.1f}L{x0 + 42:.1f} {y0 + 16 + jitter.uniform(-2, 2):.1f}")
     return {
         "unit": thousands(unit),
-        "marks": marks,
         "path": "".join(path),
         "width": columns * _GROUP_WIDTH,
         "height": -(-groups // columns) * _ROW_HEIGHT,

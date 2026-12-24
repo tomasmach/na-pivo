@@ -339,7 +339,6 @@ def rankings(request: HttpRequest, kraj: str = "") -> HttpResponse:
             "new_pubs_label": plural(side["new_pubs"], gettext("%(n)s hospoda za poslední měsíc"),
                                      gettext("%(n)s hospody za poslední měsíc"),
                                      gettext("%(n)s hospod za poslední měsíc")) % {"n": side["new_pubs"]},
-            "new_pubs": side["new_pubs"],
             "structured_data": structured(*graph),
             "og_image": (
                 f"{settings.PUBLIC_WEB_ORIGIN}{_og_path(region)}?v={og_version(card)}"
