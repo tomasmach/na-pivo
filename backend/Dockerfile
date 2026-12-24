@@ -6,7 +6,6 @@ FROM ghcr.io/astral-sh/uv:python3.14-trixie-slim
 
 # --- Python / uv runtime behaviour ----------------------------------------
 ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PROJECT_ENVIRONMENT=/app/.venv \
