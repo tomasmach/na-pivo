@@ -61,11 +61,6 @@ export function useNvParams<T extends Record<string, string | undefined>>(): Par
   return (page ? page.params : params) as Partial<T>;
 }
 
-/** True inside a page shown in the right half of a tab. */
-export function useInDetailPage(): boolean {
-  return useContext(PageContext) !== null;
-}
-
 type Router = ReturnType<typeof useRouter>;
 
 const TAB_ROOT = /^\/nv\/(kompas|vycep|stamgast|piva|parta)$/;

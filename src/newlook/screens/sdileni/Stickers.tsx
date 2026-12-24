@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import Svg, { Line, Polygon } from 'react-native-svg';
+import Svg, { Line } from 'react-native-svg';
 
 import { t } from '@/i18n';
 
@@ -93,49 +93,6 @@ export function StickerCedule({ pub, count, since }: { pub: string; count: numbe
           {`${t.nv.sdileni.stickerCount(count)} · ${t.nv.sdileni.stickerSince(since)}`}
         </T>
       </View>
-    </View>
-  );
-}
-
-export type ReceiptLine = { pub: string; count: number };
-
-export function StickerUctenka({ date, lines, total, footer }: { date: string; lines: ReceiptLine[]; total: number; footer: string }) {
-  return (
-    <View style={{ width: 240 }}>
-      <View style={{ backgroundColor: PAPER, borderTopLeftRadius: 8, borderTopRightRadius: 8, padding: 16, gap: 8 }}>
-        <View style={[s.row, { justifyContent: 'space-between' }]}>
-          <D s={18} c={C.black}>
-            {t.nv.sdileni.stickerBrand}
-          </D>
-          <T s={11} w={700} c="#0A0A0A99">
-            {date}
-          </T>
-        </View>
-        {lines.map((line) => (
-          <View key={line.pub} style={[s.row, { justifyContent: 'space-between', gap: 8 }]}>
-            <T s={13} w={700} c={C.black} numberOfLines={1} style={s.fill}>
-              {line.pub}
-            </T>
-            <D s={20} c={C.black}>
-              {t.nv.sdileni.stickerTimes(line.count)}
-            </D>
-          </View>
-        ))}
-        <View style={[s.row, { justifyContent: 'space-between', alignItems: 'flex-end' }]}>
-          <T s={11} w={800} c={C.black} style={{ letterSpacing: 1.4 }}>
-            {t.nv.sdileni.stickerTotal}
-          </T>
-          <D s={46} c={C.black} lh={0.9}>
-            {t.nv.sdileni.stickerCount(total)}
-          </D>
-        </View>
-        <T s={11} w={700} c="#0A0A0A99">
-          {footer}
-        </T>
-      </View>
-      <Svg width={240} height={9}>
-        <Polygon points={Array.from({ length: 21 }, (_, i) => `${i * 12},0 ${i * 12 + 6},9`).join(' ') + ' 240,0'} fill={PAPER} />
-      </Svg>
     </View>
   );
 }

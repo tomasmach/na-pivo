@@ -7,7 +7,6 @@ const people = (n: number) => englishPlural(n, { one: 'person', other: 'people' 
 export const partaEn: Strings['nv']['parta'] = {
   title: 'Crew',
   tabBadgeA11y: (n: number) => `Crew, ${n} new`,
-  add: 'Add',
   addA11y: 'Add to crew',
   sendInvite: 'Send an invite',
   loading: 'Loading…',
@@ -123,7 +122,6 @@ export const partaEn: Strings['nv']['parta'] = {
   addressLater: (name: string) => `${name} will send you the address`,
   imAt: 'I am here',
   checkedIn: (name: string) => `You are at ${name}’s.`,
-  checkedInOffline: 'I will let them know once you have signal.',
 
   newTitle: 'New invitation',
   editTitle: 'Edit invitation',

@@ -18,7 +18,7 @@ export function openPubVerdict(router: Router, pubKey: string, name: string, sub
   router.push({ pathname: '/nv/palec', params: { pubKey, name, sub } });
 }
 
-export function verdictLabel(verdict: PubVerdict): string {
+function verdictLabel(verdict: PubVerdict): string {
   return verdict === 'like' ? t.myBeers.verdictLike : t.myBeers.verdictDislike;
 }
 

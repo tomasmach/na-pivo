@@ -18,14 +18,6 @@ export const sdileniCs = {
   linkCopied: 'Odkaz zkopírovaný.',
   shareError: 'Nálepku se nepovedlo připravit. Zkus to znovu.',
 
-  // Pozvat partu na tour
-  inviteTitle: 'Pozvat partu',
-  stickerToInstagram: 'Nálepka do Instagramu',
-  sendInvite: 'Poslat pozvánku',
-  sendInviteSub: 'Kámoši dostanou pozvánku v appce',
-  publicLink: 'Sdílet veřejný odkaz',
-  publicLinkSub: 'Pro kohokoli, i bez appky',
-
   // Nálepka na story
   stickersTitle: 'Nálepka na story',
   kindTacek: 'Tácek',
@@ -55,13 +47,10 @@ export const sdileniCs = {
   stickerPivo: 'PIVO',
   stickerKdoJde: 'KDO JDE',
   stickerNaPivo: 'NA PIVO?',
-  stickerBrand: 'NA PIVO',
   stickerSite: 'na-pivo.cz',
   stickerCount: (n: number) => `${n} ${czechPlural(n, PIVA)}`,
   stickerCountNoun: (n: number) => czechPlural(n, PIVA),
   stickerSince: (time: string) => `OD ${time}`,
   stickerToday: 'DNES',
   stickerSitting: 'DNES SEDÍM',
-  stickerTotal: 'CELKEM',
-  stickerTimes: (n: number) => `${n}×`,
 };

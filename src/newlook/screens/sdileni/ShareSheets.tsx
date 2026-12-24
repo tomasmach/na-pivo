@@ -8,17 +8,16 @@ import { getPubById } from '@/data/pubs';
 import { intlLocale, t } from '@/i18n';
 import { useBeerPhotosStore } from '@/stores/beerPhotosStore';
 import { useTallyStore } from '@/stores/tallyStore';
-import { useToursStore } from '@/stores/toursStore';
 import { useVycepStore } from '@/stores/vycepStore';
 
 import { Icon } from '../../components/Icon';
 import { Sheet } from '../../components/overlays';
-import { Button, Card, Chip, ChipWrap, D, IconButton, Press, Row, T, Tile, Toggle } from '../../components/ui';
+import { Button, Card, Chip, ChipWrap, D, IconButton, Press, Row, T, Toggle } from '../../components/ui';
 import { clampToFuture, QUARTER_HOUR_MS } from '../../format';
 import { C, s } from '../../theme';
-import { clockTime, durationLabel, shortDay, useTonightOrLast } from '../vycep/nightData';
+import { clockTime, shortDay, useTonightOrLast } from '../vycep/nightData';
 import { buildPubShareUrl } from '@/data/pubShareLink';
-import { StickerCedule, StickerJduNaPivo, StickerKdoJde, StickerTacek, StickerUctenka, StickerVelkeCislo } from './Stickers';
+import { StickerCedule, StickerJduNaPivo, StickerTacek, StickerVelkeCislo } from './Stickers';
 import { useStickerShare } from './useStickerShare';
 
 function Stage({ children, bg }: { children: React.ReactNode; bg?: string | null }) {
@@ -152,66 +151,19 @@ export function SdiletHospoduSheet() {
   );
 }
 
-export function TourPozvatSheet() {
-  const router = useRouter();
-  const { id } = useLocalSearchParams<{ id?: string }>();
-  const plan = useToursStore((st) => st.plans.find((p) => p.id === id) ?? st.draft ?? st.plans[0] ?? null);
-  const { ref: stickerRef, onLayout, busy, toInstagram, copyLink } = useStickerShare();
-  const when = plan?.scheduledDate
-    ? [shortDay(`${plan.scheduledDate}T12:00:00`), plan.scheduledTime].filter(Boolean).join(' ')
-    : '';
-  const where = [plan?.title, when].filter(Boolean).join(' · ');
-
-  return (
-    <Sheet title={t.nv.sdileni.inviteTitle} scroll={false}>
-      <Stage>
-        <View ref={stickerRef} collapsable={false} onLayout={onLayout} style={{ padding: 8 }}>
-          <StickerKdoJde where={where} />
-        </View>
-      </Stage>
-      <Button label={t.nv.sdileni.stickerToInstagram} icon="send" disabled={busy} onPress={toInstagram} />
-      <Card>
-        <Row
-          leading={<Tile icon="user-plus" />}
-          title={t.nv.sdileni.sendInvite}
-          titleWeight={700}
-          sub={t.nv.sdileni.sendInviteSub}
-          chevron
-          onPress={() => router.replace(plan ? { pathname: '/nv/tour-cinknout', params: { id: plan.id } } : '/nv/tour-cinknout')}
-        />
-        <Row
-          last
-          leading={<Tile icon="link" />}
-          title={t.nv.sdileni.publicLink}
-          titleWeight={700}
-          sub={t.nv.sdileni.publicLinkSub}
-          chevron
-          onPress={() => {
-            if (plan?.share?.url) copyLink(plan.share.url);
-            else router.replace(plan ? { pathname: '/nv/tour-zverejnit', params: { id: plan.id } } : '/nv/tour-zverejnit');
-          }}
-        />
-      </Card>
-    </Sheet>
-  );
-}
-
-type Kind = 'tacek' | 'cedule' | 'cislo' | 'uctenka';
-const KINDS: Kind[] = ['tacek', 'cedule', 'cislo', 'uctenka'];
+type Kind = 'tacek' | 'cedule' | 'cislo';
 
 export function NalepkySheet() {
-  const { kind: initial } = useLocalSearchParams<{ kind?: string }>();
   const night = useTonightOrLast();
   const sittingAt = useTallyStore((st) => st.current?.pubName ?? null);
   const bg = useStageBackground();
   const { ref: stickerRef, onLayout, busy, toInstagram, shareImage, saveToPhotos } = useStickerShare();
-  const [kind, setKind] = useState<Kind>(KINDS.includes(initial as Kind) ? (initial as Kind) : 'tacek');
+  const [kind, setKind] = useState<Kind>('tacek');
 
   const summary = night?.summary;
   const count = summary?.beerCount ?? 0;
   const pub = sittingAt ?? summary?.pubNames[summary.pubNames.length - 1] ?? '';
   const since = summary ? clockTime(summary.startedAt) : '';
-  const receiptFooter = [durationLabel(summary?.durationMinutes), summary?.city].filter(Boolean).join(' · ');
   const kinds: [Kind, string][] = [
     ['tacek', t.nv.sdileni.kindTacek],
     ['cedule', t.nv.sdileni.kindCedule],
@@ -226,8 +178,6 @@ export function NalepkySheet() {
             <StickerTacek pub={pub} count={count} since={since} />
           ) : kind === 'cedule' ? (
             <StickerCedule pub={pub} count={count} since={since} />
-          ) : kind === 'uctenka' ? (
-            <StickerUctenka date={summary ? shortDay(summary.startedAt) : ''} lines={night?.perPub ?? []} total={count} footer={receiptFooter} />
           ) : (
             <StickerVelkeCislo count={count} label={t.nv.sdileni.stickerToday} route={summary?.pubNames.join(' → ') ?? pub} />
           )}

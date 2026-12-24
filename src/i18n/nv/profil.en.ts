@@ -265,7 +265,6 @@ export const profilEn: Strings['nv']['profil'] = {
     emailPlaceholder: 'your@email.com',
     send: 'Send',
     version: (version: string) => `I also send the app version: ${version}`,
-    cancel: 'Cancel',
   },
   about: {
     name: 'Na pivo',

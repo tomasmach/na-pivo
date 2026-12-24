@@ -6,7 +6,6 @@ const beers = (n: number) => czechPlural(n, { one: 'pivo', few: 'piva', many: 'p
 export const partaCs = {
   title: 'Parta',
   tabBadgeA11y: (n: number) => `Parta, ${n} ${czechPlural(n, { one: 'novinka', few: 'novinky', many: 'novinek' })}`,
-  add: 'Přidat',
   addA11y: 'Přidat do party',
   sendInvite: 'Poslat pozvánku',
   loading: 'Načítám…',
@@ -122,7 +121,6 @@ export const partaCs = {
   addressLater: (name: string) => `Adresu ti pošle ${name}`,
   imAt: 'Už jsem tady',
   checkedIn: (name: string) => `Hostí tě ${name}.`,
-  checkedInOffline: 'Dám vědět, až chytíš signál.',
 
   newTitle: 'Nová pozvánka',
   editTitle: 'Upravit pozvánku',

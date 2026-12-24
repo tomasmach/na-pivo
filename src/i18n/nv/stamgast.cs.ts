@@ -187,7 +187,6 @@ export const stamgastCs = {
   pubVerdictTitle: 'Stálo to za návrat?',
   pubVerdictRowSub: (beers: number, from: string) => `${beers} ${czechPlural(beers, PIVO)} · od ${from}`,
   pubVerdictSheetSub: (day: string, beers: number) => `${day} · ${beers} ${czechPlural(beers, PIVO)}`,
-  pubVerdictSave: 'Uložit',
   pubVerdictOpen: (pub: string) => `Ohodnoť hospodu ${pub}`,
 
   // Backfill
@@ -305,31 +304,6 @@ export const stamgastCs = {
   remindOnSub: 'Cinknu, až sedneš do hospody.',
   openSettings: 'Otevřít nastavení',
 
-  // Notification preview
-  appName: 'Na pivo',
-  now: 'teď',
-  liveBeers: (n: number) => czechPlural(n, PIVO),
-  liveLogged: (beer: string, time: string) => `${beer} · zapsáno v ${time}`,
-  liveHome: (time: string, stop: string) => `Domů ${time} · ${stop}`,
-  liveIn: 'za',
-  notifNothing: 'Teď ti nemám co ukázat. Zapiš pivo a vrať se.',
-
-  // Photo to the diary
-  photoTitle: 'Do deníčku',
-  photoSave: 'Uložit do deníčku',
-  photoSaved: 'Fotka je v deníčku.',
-  photoContestSub: 'Soutěží ve FotoPivaři.',
-  photoRetake: 'Vyfotit znovu',
-  photoBeer: 'Pivo',
-  photoPub: 'Hospoda',
-  photoCaption: 'Popisek',
-  photoLastBeer: (beer: string) => `${beer} · poslední zapsané`,
-  photoCaptionHint: 'Co to bylo za pivo a za večer?',
-  photoPrivate: 'Uvidíš jen ty',
-  photoFriends: 'Uvidí tvoje parta',
-  photoPublic: 'Uvidí všichni, fotka bude soutěžit ve FotoPivaři',
-  photoNeedNickname: 'Do FotoPivaře potřebuješ přezdívku.',
-  photoNone: '-',
   editDrink: 'Upravit',
   editDrinkTitle: 'Upravit pivo',
   editDrinkSave: 'Uložit',

@@ -212,7 +212,6 @@ export const kompasCs = {
   rating: (value: string, count: string) => `${value} z ${count} hodnocení`,
   visits: (count: number, date: string) => `Navštíveno ${count}× · naposledy ${date}`,
   showOnCompass: 'Ukázat v kompasu',
-  pubLoading: 'Načítám hospodu…',
   pubMissingTitle: 'Tuhle hospodu neznám.',
   pubMissingBody: 'Možná se odkaz nenačetl celý. Zkus ji najít v hledání.',
 
@@ -399,7 +398,6 @@ export const kompasCs = {
   reject: 'Odmítnout',
   approve: 'Schválit',
   approved: 'Schváleno, adresu jsem poslal.',
-  rejected: 'Odmítnuto.',
   meetCancel: 'Zrušit setkání',
   meetCancelTitle: 'Zrušit setkání?',
   meetCancelBody: 'Všem pozvaným dám vědět, že se nekoná.',
