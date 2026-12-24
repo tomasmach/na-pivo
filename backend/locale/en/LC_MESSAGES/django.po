@@ -134,24 +134,8 @@ msgstr "It has to be a random UUIDv4."
 msgid "Otevřít Na Pivo"
 msgstr "Open Na Pivo"
 
-msgid "Tenhle odkaz nefunguje"
-msgstr "This link does not work"
-
-msgid ""
-"Odkazu chybí kód. Otevři e-mail znovu a klepni na tlačítko, nebo si v appce "
-"řekni o nový."
-msgstr "The link is missing its code. Open the email again and tap the button, or ask for a new one in the app."
-
 msgid "Nové heslo"
 msgstr "New password"
-
-msgid ""
-"Klepni na tlačítko a nastav si nové heslo přímo v appce. Otevři tenhle odkaz "
-"na telefonu, kde máš Na Pivo nainstalované."
-msgstr "Tap the button and set a new password right in the app. Open this link on the phone where you have Na Pivo installed."
-
-msgid "Nastavit nové heslo v appce"
-msgstr "Set a new password in the app"
 
 msgid "Chybí ověřovací kód"
 msgstr "The verification code is missing"
@@ -659,9 +643,6 @@ msgstr "Your code:"
 msgid "Na Pivo. Najdi nejbližší pivo."
 msgstr "Na Pivo. Find the nearest beer."
 
-msgid "Otevři aplikaci Na Pivo pro více informací."
-msgstr "Open the Na Pivo app for more."
-
 msgid "Na Pivo: ověř si e-mail"
 msgstr "Na Pivo: verify your email"
 
@@ -860,20 +841,11 @@ msgstr "Beer master"
 msgid "Pivní legenda"
 msgstr "Beer legend"
 
-msgid "Tři půllitry si připíjejí. Přidej se k partě."
-msgstr "Three large beers clinking. Join the crew."
-
-msgid "Tři půllitry si připíjejí"
-msgstr "Three large beers clinking"
-
 msgid "Otevřít v appce"
 msgstr "Open in the app"
 
 msgid "Po instalaci nebo aktualizaci se sem vrať a klepni na Otevřít v appce."
 msgstr "After you install or update Na pivo, come back here and tap Open in the app."
-
-msgid "Přidej se k partě | Na pivo"
-msgstr "Join the crew | Na pivo"
 
 msgid "Hospoda je lepší s kámoši. Otevři pozvánku v aplikaci Na pivo."
 msgstr "The pub is better with mates. Open the invite in the Na pivo app."
@@ -883,9 +855,6 @@ msgstr "A mate is inviting you into their crew."
 
 msgid "Otevři pozvánku v Na pivo a hned budeš vědět, kdy se jde na jedno."
 msgstr "Open the invite in Na pivo and you will know when the next one is on."
-
-msgid "Přisedni ke stolu | Na pivo"
-msgstr "Pull up a chair | Na pivo"
 
 msgid "Kámoši tě zvou ke stolu. Otevři pozvánku v aplikaci Na pivo."
 msgstr "Your mates are saving you a seat. Open the invite in the Na pivo app."
@@ -1012,63 +981,17 @@ msgstr "Only a signed-in walker with a nickname can join."
 msgid "K tomuhle průchodu se připojit nejde."
 msgstr "You can't join this walk."
 
-# Home page (pubs/templates/pubs/home.html, pubs/home_views.py)
-msgid "Na pivo: aplikace s kompasem na hospodu a pivním deníčkem"
-msgstr "Na pivo: a pub compass and beer diary app"
-
 msgid "Ceny piva"
 msgstr "Beer prices"
 
 msgid "Kompas ukáže nejbližší hospodu, na počítadle čárkuješ piva a parta hned ví, kde sedíš. Zdarma a bez reklam."
 msgstr "The compass points to the nearest pub, the counter keeps a tally of your beers and your crew knows where you are sitting. Free, no ads."
 
-msgid "Pivní tácek s čárkami na dubovém stole."
-msgstr "A beer coaster with tally marks on an oak table."
-
 msgid "Přeskočit na obsah"
 msgstr "Skip to content"
 
-msgid "Hlavní navigace"
-msgstr "Main navigation"
-
-msgid "Co umí"
-msgstr "What it does"
-
 msgid "Soukromí"
 msgstr "Privacy"
-
-msgid "Čárkuj piva jak na tácku."
-msgstr "Keep a tally, pub style."
-
-msgid "Každé pivo je jedno ťuknutí. Počítadlo hlídá počet i útratu, zapíše se i bez signálu a ráno z něj máš deník celého večera."
-msgstr "Every beer is one tap. The counter keeps the count and the tab, saves without signal, and in the morning you have a diary of the whole night."
-
-msgid "Stáhnout pro iPhone"
-msgstr "Download for iPhone"
-
-msgid "Stáhnout pro Android"
-msgstr "Download for Android"
-
-msgid "Přičárkovat pivo na tácek"
-msgstr "Add a beer to the coaster"
-
-msgid "Čistej tácek."
-msgstr "Clean coaster."
-
-msgid "Ubrat"
-msgstr "Take one off"
-
-msgid "Ťukni na tácek."
-msgstr "Tap the coaster."
-
-msgid "Ještě jedno?"
-msgstr "One more?"
-
-msgid "Pátá čárka se škrtá."
-msgstr "The fifth mark crosses out the other four."
-
-msgid "Víc se jich sem nevejde. Do appky jo."
-msgstr "No room for more here. The app has plenty."
 
 msgid "pivo"
 msgstr "beer"
@@ -1079,71 +1002,11 @@ msgstr "beers"
 msgid "piv"
 msgstr "beers"
 
-msgid "Kompas tě dovede."
-msgstr "The compass gets you there."
-
-msgid "Šipka ukáže nejbližší hospodu, jak je daleko a co tam čepujou. Nesedí ti? Ťukni na „Dej mi jinou“."
-msgstr "The arrow points to the nearest pub and shows how far it is and what they pour. Not your place? Tap “Give me another”."
-
-msgid "Cinkni partě, že sedíš."
-msgstr "Ping the crew when you sit down."
-
-msgid "Jdeš na pivo? Cinkni a parta to hned ví. Kámoši kývnou, jestli dorazí."
-msgstr "Going for a beer? Ping and the crew knows right away. Your mates say whether they are coming."
-
-msgid "Ráno víš, kolik to stálo"
-msgstr "In the morning you know what it cost"
-
-msgid "Účet"
-msgstr "The bill"
-
-msgid "Co tě Na pivo stojí"
-msgstr "What Na pivo costs you"
-
 msgid "Appka"
 msgstr "The app"
 
-msgid "0 Kč"
-msgstr "0 CZK"
-
-msgid "Reklamy"
-msgstr "Ads"
-
-msgid "žádné"
-msgstr "none"
-
-msgid "GPS trasa"
-msgstr "GPS track"
-
-msgid "neukládám"
-msgstr "not stored"
-
-msgid "Bez signálu"
-msgstr "No signal"
-
-msgid "zapíše se"
-msgstr "still saved"
-
 msgid "Jazyk"
 msgstr "Language"
-
-msgid "česky, anglicky"
-msgstr "Czech, English"
-
-msgid "Celkem"
-msgstr "Total"
-
-msgid "Díky a přijď zas. Tomáš"
-msgstr "Thanks, come again. Tomáš"
-
-msgid "Na zdraví."
-msgstr "Cheers."
-
-msgid "Na pivo dělá Tomáš Mach"
-msgstr "Na pivo is made by Tomáš Mach"
-
-msgid "Dokumenty a kontakt"
-msgstr "Documents and contact"
 
 msgid "Podmínky"
 msgstr "Terms"
@@ -1153,39 +1016,6 @@ msgstr "Delete account"
 
 msgid "Napiš mi"
 msgstr "Email me"
-
-msgid "Ťukni a čárkuj!"
-msgstr "Tap to tally!"
-
-msgid "Co dalšího Na pivo umí"
-msgstr "What else Na pivo does"
-
-msgid "Piva, ceny i hospody zůstanou v deníku."
-msgstr "Beers, prices and pubs stay in your diary."
-
-msgid "Zmapuj hospodu"
-msgstr "Map a pub"
-
-msgid "Šipky, kulečník nebo zahrádka. Co zapíšeš ty, uvidí další."
-msgstr "Darts, pool or a beer garden. What you add, the next person sees."
-
-msgid "Staň se FotoPivařem"
-msgstr "Win Beer Snap"
-
-msgid "Soutěž o nejlepší pivní fotku. Každých 14 dní nové kolo."
-msgstr "A contest for the best beer photo. A new round every 14 days."
-
-msgid "Stoupej po levelech"
-msgstr "Level up"
-
-msgid "Za piva sbíráš XP jako Pivař, za zmapované hospody jako Mapér."
-msgstr "Beers earn you XP as a Drinker, mapped pubs as a Mapper."
-
-msgid "Naplánuj tah po hospodách a pošli partě odkaz."
-msgstr "Plan a pub crawl and send the crew a link."
-
-msgid "Brzy"
-msgstr "Soon"
 
 msgid "Název piva musí mít aspoň 2 znaky."
 msgstr "Beer name must have at least 2 characters."
@@ -1250,10 +1080,6 @@ msgid "Kolik stojí pivo v hospodě"
 msgstr "What a beer costs in Czech pubs"
 
 #, python-format
-msgid "Cena piva %(year)s: kolik stojí pivo v hospodě"
-msgstr "Beer prices %(year)s: what a beer costs in Czech pubs"
-
-#, python-format
 msgid "Medián ceny piva v českých hospodách je %(price)s Kč. Najdeš tu ceny po městech i nejlevnější hospody podle toho, co lidi zapsali v Na pivo."
 msgstr "The median beer price in Czech pubs is %(price)s CZK. See prices by city and the cheapest pubs, based on what people logged in Na pivo."
 
@@ -1278,9 +1104,6 @@ msgstr "Pubs, cheapest first"
 msgid "Medián ceny piva v hospodách po městech a pražských městských částech, z cen, které lidi zapsali v Na pivo."
 msgstr "Median beer prices in Czech pubs by city and Prague district, from prices people logged in Na pivo."
 
-msgid "Medián ceny piva v Praze, v Brně a v celé ČR."
-msgstr "Median beer price in Prague, in Brno and across Czechia."
-
 msgid "Načíst znovu"
 msgstr "Reload"
 
@@ -1289,10 +1112,6 @@ msgstr "Czechia"
 
 msgid "Kč"
 msgstr "CZK"
-
-#, python-format
-msgid "polovina hospod mezi %(low)s a %(high)s Kč"
-msgstr "half of pubs between %(low)s and %(high)s CZK"
 
 msgid "zatím málo cen"
 msgstr "not enough prices yet"
@@ -1311,9 +1130,6 @@ msgstr "City"
 
 msgid "Medián"
 msgstr "Median"
-
-msgid "Tady je polovina hospod"
-msgstr "Half the pubs are here"
 
 msgid "Praha podle městských částí"
 msgstr "Praha by district"
@@ -1381,17 +1197,6 @@ msgstr "From each pub I take the cheapest beer of 0.4 l or more that someone lo
 msgid "Znáš cenu ve své hospodě?"
 msgstr "Know the price at your local?"
 
-msgid "Zapiš ji v Na pivo."
-msgstr "Log it in Na pivo."
-
-#, python-format
-msgid "Medián nejlevnějšího piva od 0,4 l, stav k %(date)s"
-msgstr "Median of the cheapest beer of 0.4 l or more, as of %(date)s"
-
-#, python-format
-msgid "Medián nejlevnějšího piva od 0,4 l z %(pubs)s hospod, stav k %(date)s"
-msgstr "Median of the cheapest beer of 0.4 l or more from %(pubs)s pubs, as of %(date)s"
-
 msgid "Kde se čepuje které pivo"
 msgstr "Where each beer is on tap"
 
@@ -1411,22 +1216,12 @@ msgid "Nejlevněji za 0,5 l"
 msgstr "Cheapest per 0.5 l"
 
 #, python-format
-msgid "Potvrzeno za poslední 3 měsíce, stav k %(date)s"
-msgstr "Confirmed in the last 3 months, as of %(date)s"
-
-msgid "Kde jsi"
-msgstr "You are here"
-
-#, python-format
 msgid "Piva, která za poslední 3 měsíce potvrdily aspoň 3 hospody. Stav k %(date)s."
 msgstr "Beers that at least 3 pubs confirmed in the last 3 months. As of %(date)s."
 
 #, python-format
 msgid "Podle lístků, které lidi zapsali v Na pivo. Stav k %(date)s."
 msgstr "From the menus people logged in Na pivo. As of %(date)s."
-
-msgid "potvrzené za poslední 3 měsíce"
-msgstr "confirmed in the last 3 months"
 
 msgid "Piva se teď nedotáhla. Zkus to za minutu."
 msgstr "Beers didn't load just now. Try again in a minute."
@@ -1437,9 +1232,6 @@ msgstr "I don't have this beer right now. It shows up once at least 3 pubs confi
 
 msgid "Tohle pivo tu zatím nemám. Ukážu ho, až ho za poslední 3 měsíce potvrdí aspoň 3 hospody."
 msgstr "I don't have this beer yet. It shows up once at least 3 pubs confirm it within 3 months."
-
-msgid "Zatím nemám dost lístků. Pivo tu ukážu, až ho za poslední 3 měsíce potvrdí aspoň 3 hospody."
-msgstr "Not enough menus yet. A beer shows up here once at least 3 pubs confirm it within 3 months."
 
 msgid "Ostatní piva"
 msgstr "Other beers"
@@ -1456,9 +1248,6 @@ msgstr "Pub"
 
 msgid "Pivo"
 msgstr "Beer"
-
-msgid "Naposledy potvrzeno"
-msgstr "Last confirmed"
 
 
 msgid "pípy se tu střídají"
@@ -1521,18 +1310,8 @@ msgstr "%(beer)s on tap: pubs and prices"
 msgid "Piva značky %(brand)s a kde se čepují"
 msgstr "%(brand)s beers and where they're on tap"
 
-#, python-format
-msgid "Piva značky %(brand)s a hospody, kde se čepují. U každé hospody cena a datum posledního potvrzení."
-msgstr "%(brand)s beers and the pubs that pour them, each with its price and the date it was last confirmed."
-
 msgid "Najdi hospody, kde čepují tvoje pivo, za kolik a kdy to tam naposledy někdo potvrdil. Podle lístků, které lidi zapisují v Na pivo."
 msgstr "Find the pubs that pour your beer, what it costs there and when someone last confirmed it. From the menus people log in Na pivo."
-
-msgid "Obvykle"
-msgstr "Typical"
-
-msgid "Nejlevněji"
-msgstr "Cheapest"
 
 msgid "za 0,5 l"
 msgstr "per 0.5 l"
@@ -1540,9 +1319,6 @@ msgstr "per 0.5 l"
 #, python-format
 msgid "za %(litres)s l"
 msgstr "per %(litres)s l"
-
-msgid "Cena za 0,5 l"
-msgstr "Price per 0.5 l"
 
 msgid "Naposledy potvrzené"
 msgstr "Recently confirmed"
@@ -1622,31 +1398,11 @@ msgstr "Sunday"
 msgid "Zavřeno"
 msgstr "Closed"
 
-#, python-format
-msgid "%(name)s | Na pivo"
-msgstr "%(name)s | Na pivo"
-
-#, python-format
-msgid "Mrkni, co čepují v hospodě %(name)s, a otevři ji v Na pivo."
-msgstr "See what %(name)s has on tap, and open it in Na pivo."
-
-msgid "Hospodu nenašel | Na pivo"
-msgstr "Pub not found | Na pivo"
-
 msgid "Tuhle hospodu neznám."
 msgstr "I don't know this pub."
 
-msgid "Možná už nefunguje, nebo je odkaz neúplný."
-msgstr "Maybe it closed, or the link is incomplete."
-
 msgid "Na čepu"
 msgstr "On tap"
-
-msgid "Co tu čepují, zatím nevím."
-msgstr "I don't know what they pour here yet."
-
-msgid "Otevíračka"
-msgstr "Opening hours"
 
 msgid "Navigovat"
 msgstr "Directions"
@@ -1707,13 +1463,6 @@ msgstr "%(name)s is pinging you"
 msgid "Chybíš u stolu. Dáš si jedno?"
 msgstr "We miss you at the table. Up for one?"
 
-msgid "Profil nenalezen | Na pivo"
-msgstr "Profile not found | Na pivo"
-
-#, python-format
-msgid "@%(nick)s na Na pivo"
-msgstr "@%(nick)s on Na pivo"
-
 msgid "Tenhle profil tu není."
 msgstr "This profile is not here."
 
@@ -1728,15 +1477,6 @@ msgstr "Mapper level"
 
 msgid "Jen čísla z večerů zveřejněných pro všechny."
 msgstr "Only numbers from evenings shared publicly."
-
-msgid "Brzy tu bude. Zatím mrkni, kolik stojí pivo, nebo si stáhni appku."
-msgstr "It'll be here soon. Meanwhile, check what a beer costs or get the app."
-
-msgid "Ceny piva v Česku"
-msgstr "Beer prices in Czechia"
-
-msgid "Co je nového"
-msgstr "What's new"
 
 msgid "Deník"
 msgstr "Diary"
@@ -1753,24 +1493,6 @@ msgstr "Search"
 msgid "Hospoda, pivo nebo město"
 msgstr "Pub, beer or city"
 
-msgid "Hospody v Brně"
-msgstr "Pubs in Brno"
-
-msgid "Hospody v Ostravě"
-msgstr "Pubs in Ostrava"
-
-msgid "Hospody v Plzni"
-msgstr "Pubs in Pilsen"
-
-msgid "Hospody v Praze"
-msgstr "Pubs in Prague"
-
-msgid "Kolik stojí pivo v Brně"
-msgstr "What a beer costs in Brno"
-
-msgid "Kolik stojí pivo v Praze"
-msgstr "What a beer costs in Prague"
-
 msgid "Kompas máš v telefonu"
 msgstr "The compass lives on your phone"
 
@@ -1785,9 +1507,6 @@ msgstr "Na pivo, home"
 
 msgid "Nastavení"
 msgstr "Settings"
-
-msgid "Na webu tu brzy bude. V appce už to máš."
-msgstr "Coming to the web soon. The app already has it."
 
 msgid "Nejlepší piva"
 msgstr "Best beers"
@@ -1807,9 +1526,6 @@ msgstr "Drink responsibly. Na pivo is for adults only."
 msgid "Pivní deníček do kapsy."
 msgstr "A beer diary for your pocket."
 
-msgid "Pivovary"
-msgstr "Breweries"
-
 msgid "Přihlásit se"
 msgstr "Log in"
 
@@ -1827,9 +1543,6 @@ msgstr "Get the app"
 
 msgid "Trasy"
 msgstr "Tours"
-
-msgid "Tuhle stránku ještě čepujeme"
-msgstr "This page is still being poured"
 
 msgid "Tvoje Na pivo"
 msgstr "Your Na pivo"
@@ -1858,9 +1571,6 @@ msgstr "At least 8 characters"
 msgid "Ať o piva nepřijdeš"
 msgstr "Never lose a beer"
 
-msgid "Deník na webu brzy načepujeme"
-msgstr "The diary is coming to the web soon"
-
 msgid "E-mail"
 msgstr "Email"
 
@@ -1869,9 +1579,6 @@ msgstr "Password"
 
 msgid "Jak ti má parta říkat"
 msgstr "What your crew calls you"
-
-msgid "Jestli k tomu e-mailu máš účet, odkaz už ti letí. Otevři ho na telefonu s Na pivo."
-msgstr "If that email has an account, the link is on its way. Open it on the phone with Na pivo."
 
 msgid "Ještě moment, přihlašuju tě."
 msgstr "One moment, logging you in."
@@ -1942,9 +1649,6 @@ msgstr "Forgotten password"
 
 msgid "Zapomenuté heslo?"
 msgstr "Forgot your password?"
-
-msgid "Zatím ho najdeš v appce. Tady se brzy objeví kalendář večerů a všechno, co padlo."
-msgstr "For now it lives in the app. Soon you'll find your calendar of nights and everything you drank here."
 
 msgid "Zpátky na přihlášení"
 msgstr "Back to log in"
@@ -2305,9 +2009,6 @@ msgstr "Source: Na pivo Beer Index"
 msgid "Ke stažení"
 msgstr "Downloads"
 
-msgid "Ceny po krajích a městech"
-msgstr "Prices by region and city"
-
 msgid "Obrázek indexu"
 msgstr "Index image"
 
@@ -2541,29 +2242,14 @@ msgstr "Home"
 msgid "Přihlásit se a obnovit účet"
 msgstr "Sign in and restore the account"
 
-msgid "Moje hospody"
-msgstr "My pubs"
-
-msgid "Tvoje hospody"
-msgstr "Your pubs"
-
 msgid "Oblíbená"
 msgstr "Favourite"
-
-msgid "Vybraná hospoda"
-msgstr "Selected pub"
 
 msgid "Máš ji v oblíbených"
 msgstr "It's in your favourites"
 
 msgid "Detail hospody"
 msgstr "Pub details"
-
-msgid "Zatím žádná hospoda"
-msgstr "No pubs yet"
-
-msgid "Hospody, kde zapíšeš pivo nebo které si v appce dáš do oblíbených, se objeví tady. Chybí ti nějaká na mapě? Přidej ji."
-msgstr "Pubs where you log a beer or that you favourite in the app show up here. Missing one on the map? Add it."
 
 msgid "Části nastavení"
 msgstr "Settings sections"
@@ -2635,9 +2321,6 @@ msgstr "Beers from your night show up for your crew."
 
 msgid "Vyvěšovat noci"
 msgstr "Post nights"
-
-msgid "Komu se večer sám vyvěsí na Výčep. Ručně znamená jen to, co pustíš sám."
-msgstr "Who your night gets posted to on the Taproom automatically. Manual means only what you post yourself."
 
 msgid "Poslat moje data e-mailem"
 msgstr "Email me my data"
@@ -2968,9 +2651,6 @@ msgstr "People build tours in the app: they pick pubs, walk them and then publis
 msgid "%(q)s. čtvrtletí %(year)s"
 msgstr "Q%(q)s %(year)s"
 
-msgid "Pivní index"
-msgstr "Beer Index"
-
 msgid "Kolik stojí pivo v českých hospodách: střední cena v Česku, po krajích a městech a jak se měnila."
 msgstr "What beer costs in Czech pubs: the median price in Czechia, by region and city and how it moved."
 
@@ -3011,36 +2691,6 @@ msgstr "The cheapest beer in a Czech pub costs a median %(price)s CZK. Prices by
 
 msgid "Pivní index Na pivo"
 msgstr "Na pivo Beer Index"
-
-msgid "Stav k"
-msgstr "As of"
-
-msgid "Nejlevnější pivo od 0,4 l v každé hospodě za poslední rok, podle cen z appky Na pivo. Při použití uveď zdroj."
-msgstr "The cheapest beer of 0.4 l or more in each pub over the last year, from prices in the Na pivo app. Please name the source when you use it."
-
-msgid "typ"
-msgstr "type"
-
-msgid "oblast"
-msgstr "area"
-
-msgid "medián Kč"
-msgstr "median CZK"
-
-msgid "25. percentil Kč"
-msgstr "25th percentile CZK"
-
-msgid "75. percentil Kč"
-msgstr "75th percentile CZK"
-
-msgid "kraj"
-msgstr "region"
-
-msgid "město"
-msgstr "city"
-
-msgid "pivni-index"
-msgstr "beer-index"
 
 # web: reskin
 
@@ -3415,9 +3065,6 @@ msgstr "Median cheapest beer, as of %(date)s"
 msgid "celá ČR"
 msgstr "all of Czechia"
 
-msgid "nejlevněji"
-msgstr "cheapest"
-
 msgid "polovina hospod"
 msgstr "half of the pubs"
 
@@ -3480,9 +3127,6 @@ msgstr "The Na pivo beer diary: lifetime beers, a calendar of nights and a map o
 
 msgid "Pivní deníček pro tebe a partu"
 msgstr "A beer diary for you and your crew"
-
-msgid "Kolik piv, kde a s kým."
-msgstr "How many beers, where and with whom."
 
 msgid "Pivo zapíšeš jedním klepnutím u stolu, zbytek dopočítám já. Deník, partu a statistiky teď otevřeš i na webu."
 msgstr "One tap at the table logs a beer and I work out the rest. Your diary, crew and stats now open on the web too."
@@ -4016,9 +3660,6 @@ msgstr "No longer on tap"
 msgid "Nová hospoda: %(pub)s"
 msgstr "New pub: %(pub)s"
 
-msgid "Nová hospoda"
-msgstr "New pub"
-
 #, python-format
 msgid "%(pub)s: %(title)s"
 msgstr "%(pub)s: %(title)s"
@@ -4105,36 +3746,6 @@ msgstr "closed, opens tomorrow at %(time)s"
 #, python-format
 msgid "zavřeno, otevírá %(day)s v %(time)s"
 msgstr "closed, opens %(day)s at %(time)s"
-
-msgid "v Praze"
-msgstr "in Prague"
-
-msgid "v Brně"
-msgstr "in Brno"
-
-msgid "v Ostravě"
-msgstr "in Ostrava"
-
-msgid "v Plzni"
-msgstr "in Pilsen"
-
-msgid "v Olomouci"
-msgstr "in Olomouc"
-
-msgid "v Liberci"
-msgstr "in Liberec"
-
-msgid "v Českých Budějovicích"
-msgstr "in České Budějovice"
-
-msgid "v Hradci Králové"
-msgstr "in Hradec Králové"
-
-msgid "v Pardubicích"
-msgstr "in Pardubice"
-
-msgid "ve Zlíně"
-msgstr "in Zlín"
 
 #, python-format
 msgid "ve městě %(city)s"
@@ -4262,17 +3873,6 @@ msgstr "Tank"
 msgid "%(name)s, %(place)s"
 msgstr "%(name)s, %(place)s"
 
-#, python-format
-msgid "Co čepují v hospodě %(name)s"
-msgstr "What's on tap at %(name)s"
-
-#, python-format
-msgid "pivo od %(price)s Kč"
-msgstr "beer from %(price)s CZK"
-
-msgid "Lístek s cenami, otevírací doba a hodnocení piv od lidí z Na pivo."
-msgstr "Tap list with prices, opening hours and beer ratings from Na pivo users."
-
 msgid "Vše"
 msgstr "All"
 
@@ -4332,9 +3932,6 @@ msgstr "Searching for “%(query)s”"
 #, python-format
 msgid "„%(query)s“"
 msgstr "“%(query)s”"
-
-msgid "Podívej se, kde mají otevřeno a co čepují."
-msgstr "See where's open and what's on tap."
 
 #, python-format
 msgid "%(title)s, strana %(page)s"
@@ -4539,12 +4136,6 @@ msgstr "Email and password"
 
 msgid "Ručně"
 msgstr "Manually"
-
-msgid "Partě"
-msgstr "To my crew"
-
-msgid "Všem"
-msgstr "To everyone"
 
 #, python-format
 msgid "Deník: %(n)s zapsané pivo"
@@ -5145,9 +4736,6 @@ msgstr "Zoom in"
 
 msgid "Oddálit"
 msgstr "Zoom out"
-
-msgid "Mapa tvých hospod"
-msgstr "Map of your pubs"
 
 msgid "Mapa hospod v Praze"
 msgstr "Map of pubs in Prague"
