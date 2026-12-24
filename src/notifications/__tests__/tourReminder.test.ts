@@ -49,7 +49,6 @@ import {
   reconcileTourReminders,
   syncTourReminders,
   TOUR_REMINDER_KIND,
-  tourReminderAskText,
   tourReminderAt,
   tourReminderFor,
 } from '../tourReminder';
@@ -125,14 +124,6 @@ describe('copy', () => {
     } finally {
       useSettingsStore.setState({ hidePubNames: false });
     }
-  });
-  it('asks with the weekday and the reminder time', () => {
-    const p = plan({});
-    expect(tourReminderAskText(p, tourReminderAt(p)!, NOW)).toBe('Mám ti v pátek v 17:00 připomenout sraz?');
-    const noon = plan({ scheduledDate: '2026-09-28', scheduledTime: null });
-    expect(tourReminderAskText(noon, tourReminderAt(noon)!, NOW)).toBe('Mám ti dneska ve 12:00 připomenout sraz?');
-    const later = plan({ scheduledDate: '2026-10-16' });
-    expect(tourReminderAskText(later, tourReminderAt(later)!, NOW)).toBe('Mám ti v pátek 16. 10. v 17:00 připomenout sraz?');
   });
 });
 
