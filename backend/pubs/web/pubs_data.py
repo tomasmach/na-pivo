@@ -818,23 +818,33 @@ def indexed_pubs() -> dict[str, datetime | None]:
     return _indexed()["pubs"]
 
 
+def _build_indexed() -> dict:
+    with_data = set(PubCommunityData.objects.exclude(beers=[]).values_list("cache_key", flat=True)) | set(
+        PubPriceIndex.objects.filter(active=True, source__in=_PRICE_SOURCES).values_list("cache_key", flat=True)
+    )
+    rows = _enrich([pub for pub in catalogue()["pubs"] if pub["k"] in with_data])
+    # Two spellings of one name in a cell share an address. Like find_pub, the first one is the page.
+    pubs, cities, districts, seen = {}, set(), set(), set()
+    for row in rows:
+        if row["key"] in seen:
+            continue
+        seen.add(row["key"])
+        if has_content(row):
+            pubs[row["key"]] = row["changed_at"]
+            cities.add(row["city_slug"])
+            districts.add((row["city_slug"], row["district"]))
+    return {"pubs": pubs, "cities": cities, "districts": districts}
+
+
+_built_indexed: dict = {"stamp": None, "data": None}
+
+
 def _indexed() -> dict:
-    data = cache.get("web:pubs:indexed:2")
-    if data is None:
-        with_data = set(PubCommunityData.objects.exclude(beers=[]).values_list("cache_key", flat=True)) | set(
-            PubPriceIndex.objects.filter(active=True, source__in=_PRICE_SOURCES).values_list("cache_key", flat=True)
-        )
-        rows = _enrich([pub for pub in catalogue()["pubs"] if pub["k"] in with_data])
-        # Two spellings of one name in a cell share an address. Like find_pub, the first one is the page.
-        pubs, cities, districts, seen = {}, set(), set(), set()
-        for row in rows:
-            if row["key"] in seen:
-                continue
-            seen.add(row["key"])
-            if has_content(row):
-                pubs[row["key"]] = row["changed_at"]
-                cities.add(row["city_slug"])
-                districts.add((row["city_slug"], row["district"]))
-        data = {"pubs": pubs, "cities": cities, "districts": districts}
-        cache.set("web:pubs:indexed:2", data, CATALOGUE_TTL)
-    return data
+    """One build an hour, kept in this process like ``catalogue``: a town page asks for it once per district."""
+
+    stamp = cache.get("web:pubs:indexed-stamp")
+    if stamp is None or stamp != _built_indexed["stamp"]:
+        stamp = uuid.uuid4().hex
+        _built_indexed.update(stamp=stamp, data=_build_indexed())
+        cache.set("web:pubs:indexed-stamp", stamp, CATALOGUE_TTL)
+    return _built_indexed["data"]
