@@ -8,7 +8,6 @@ from unittest.mock import patch
 
 import pytest
 from django.conf import settings
-from django.core.cache import cache
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -31,17 +30,7 @@ def client():
 
 
 @pytest.fixture(autouse=True)
-def _generous_throttle(settings):
-    cache.clear()
-    settings.REST_FRAMEWORK = {
-        **settings.REST_FRAMEWORK,
-        "DEFAULT_THROTTLE_RATES": {
-            **settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"],
-            "account": "10000/min",
-            "added_pubs": "10000/min",
-        },
-    }
-
+def _resolved_location():
     def resolved_location(**data):
         return ResolvedPubLocation(
             name=data["name"],
@@ -55,7 +44,6 @@ def _generous_throttle(settings):
 
     with patch("pubs.api.views.resolve_user_added_pub_location", side_effect=resolved_location):
         yield
-    cache.clear()
 
 
 def _register(client: APIClient, device_id: str = _DEVICE_ID) -> str:

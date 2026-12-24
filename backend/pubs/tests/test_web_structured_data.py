@@ -8,7 +8,6 @@ import uuid
 from io import StringIO
 
 import pytest
-from django.core.cache import cache
 from django.core.management import call_command
 from django.utils import timezone
 
@@ -34,17 +33,8 @@ from pubs.tests.test_beer_pages import (
 from pubs.tests.test_beer_pages import _pub as _menu_pub
 from pubs.tests.test_price_map import _price as _indexed_price
 from pubs.tests.test_web_pubs import ALWAYS, _menu, _pub
-from pubs.web import pubs_data
 
 pytestmark = pytest.mark.django_db
-
-
-@pytest.fixture(autouse=True)
-def _fresh_cache():
-    cache.clear()
-    pubs_data._built.update(stamp=None, data=None)
-    yield
-    cache.clear()
 
 
 def _graph(html: str) -> list[dict]:

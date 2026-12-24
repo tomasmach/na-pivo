@@ -35,13 +35,6 @@ def client():
     return APIClient()
 
 
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    cache.clear()
-    yield
-    cache.clear()
-
-
 @pytest.fixture
 def _restore_latest_schema():
     """Migration regression cases must not leave later tests on an old schema."""

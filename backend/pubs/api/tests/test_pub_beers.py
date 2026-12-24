@@ -35,13 +35,6 @@ def client():
     return APIClient()
 
 
-@pytest.fixture(autouse=True)
-def _clear_cache():
-    cache.clear()
-    yield
-    cache.clear()
-
-
 def _catalog(*cache_keys: str, city: str = "Praha") -> None:
     for key in cache_keys:
         row = PubDirectory.objects.create(

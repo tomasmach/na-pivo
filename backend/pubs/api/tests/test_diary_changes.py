@@ -9,7 +9,6 @@ import uuid
 from datetime import timedelta
 
 import pytest
-from django.core.cache import cache
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -29,13 +28,6 @@ _LAT = 50.0876
 _LNG = 14.4214
 _KEY = geohash8(_LAT, _LNG)
 _RELEASED_HEADERS = {"HTTP_X_NA_PIVO_APP_VERSION": "2.4.0", "HTTP_X_NA_PIVO_PLATFORM": "ios"}
-
-
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    cache.clear()
-    yield
-    cache.clear()
 
 
 @pytest.fixture

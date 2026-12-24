@@ -6,7 +6,6 @@ import re
 from io import StringIO
 
 import pytest
-from django.core.cache import cache
 from django.core.management import call_command
 
 from pubs.tests.prague_points import DISTRICT_POINTS
@@ -14,15 +13,8 @@ from pubs.tests.test_beer_pages import _second_beer, _three_fresh_pubs, catalog 
 from pubs.tests.test_price_map import _catalog
 from pubs.tests.test_price_map import _price as _indexed_price
 from pubs.tests.test_web_pubs import _pub
-from pubs.web import pubs_data
 
 pytestmark = pytest.mark.django_db
-
-
-@pytest.fixture(autouse=True)
-def _fresh():
-    cache.clear()
-    pubs_data._built.update(stamp=None, data=None)
 
 
 def _canonical(html: str) -> str:

@@ -34,13 +34,6 @@ def _lookup_settings(settings):
     settings.GOOGLE_MAPS_SERVER_API_KEY = "test-key"
     settings.GOOGLE_MAPS_TIMEOUT = 7
     settings.GOOGLE_MAPS_DAILY_CAP = 25
-    settings.REST_FRAMEWORK = {
-        **settings.REST_FRAMEWORK,
-        "DEFAULT_THROTTLE_RATES": {
-            **settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"],
-            "pub_location_lookup": "10000/min",
-        },
-    }
 
 
 def _directory_pub() -> PubDirectory:

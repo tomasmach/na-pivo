@@ -5,7 +5,6 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
-from django.core.cache import cache
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -17,13 +16,6 @@ from pubs.models import Account, AccountUsageStats, DrinkLog, FriendBlock, Frien
 @pytest.fixture
 def client():
     return APIClient()
-
-
-@pytest.fixture(autouse=True)
-def _clear_cache():
-    cache.clear()
-    yield
-    cache.clear()
 
 
 def _register(client: APIClient, nickname: str, *, is_public: bool = True) -> tuple[str, Account]:

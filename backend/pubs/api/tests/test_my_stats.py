@@ -33,15 +33,6 @@ def client():
     return APIClient()
 
 
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    # Mirror the other API tests: clear DRF's cache around each test so any
-    # shared 127.0.0.1 throttle history never bleeds across cases.
-    cache.clear()
-    yield
-    cache.clear()
-
-
 def _register(client: APIClient) -> str:
     resp = client.post("/v1/account", data={"device_id": str(uuid.uuid4())}, format="json")
     assert resp.status_code == status.HTTP_201_CREATED, resp.content

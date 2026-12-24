@@ -21,21 +21,12 @@ from pubs.tests.test_beer_pages import catalog  # noqa: F401
 from pubs.tests.test_price_map import _catalog
 from pubs.tests.test_price_map import _price as _indexed_price
 from pubs.tests.test_web_pubs import _menu, _pub
-from pubs.web import pubs_data
 from pubs.web.places import is_private_pub
 
 pytestmark = pytest.mark.django_db
 BACKEND = Path(__file__).resolve().parents[2]
 # Away from the pubs the tour fixture puts in central Prague, so each menu is its own pub's.
 AWAY = (50.02, 14.30)
-
-
-@pytest.fixture(autouse=True)
-def _fresh():
-    cache.clear()
-    pubs_data._built.update(stamp=None, data=None)
-    yield
-    cache.clear()
 
 
 def _graph(html: str) -> list[dict]:

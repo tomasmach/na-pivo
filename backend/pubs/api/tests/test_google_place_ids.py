@@ -25,17 +25,6 @@ def client():
     return APIClient()
 
 
-@pytest.fixture(autouse=True)
-def _nearby_test_settings(settings):
-    settings.REST_FRAMEWORK = {
-        **settings.REST_FRAMEWORK,
-        "DEFAULT_THROTTLE_RATES": {
-            **settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"],
-            "pubs_near": "10000/min",
-        },
-    }
-
-
 def _directory_pub(name: str = "Hospoda U Testu") -> PubDirectory:
     return PubDirectory.objects.create(
         name=name,

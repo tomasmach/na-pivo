@@ -11,7 +11,6 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from django.core.cache import cache
 from django.utils import timezone as dj_timezone
 from django.utils import translation
 from django.utils.translation import gettext, gettext_lazy
@@ -40,13 +39,6 @@ _PUSH_TOKEN_EN = "ExponentPushToken[i18n-en]"
 @pytest.fixture
 def client():
     return APIClient()
-
-
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    cache.clear()
-    yield
-    cache.clear()
 
 
 class _FakeExpoResponse:

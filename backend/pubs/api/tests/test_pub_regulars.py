@@ -4,7 +4,6 @@ from datetime import datetime
 from unittest import mock
 
 import pytest
-from django.core.cache import cache
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -21,13 +20,6 @@ TUESDAY = datetime(2026, 9, 22, 20, 0, tzinfo=PRAGUE)
 @pytest.fixture
 def client():
     return APIClient()
-
-
-@pytest.fixture(autouse=True)
-def _clear_cache():
-    cache.clear()
-    yield
-    cache.clear()
 
 
 def _regular(client, nickname: str, *, listed: bool = True) -> tuple[str, Account]:

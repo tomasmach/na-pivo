@@ -52,18 +52,6 @@ def client():
     return APIClient()
 
 
-@pytest.fixture(autouse=True)
-def _generous_throttle(settings):
-    settings.REST_FRAMEWORK = {
-        **settings.REST_FRAMEWORK,
-        "DEFAULT_THROTTLE_RATES": {
-            **settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"],
-            "account": "10000/min",
-            "friends": "10000/min",
-        },
-    }
-
-
 @pytest.fixture
 async def _close_stream_database_connection():
     """Close the persistent thread-sensitive connection before DB teardown."""

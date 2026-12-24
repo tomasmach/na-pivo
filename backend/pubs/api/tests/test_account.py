@@ -12,7 +12,6 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
-from django.core.cache import cache
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -42,16 +41,6 @@ _PRAGUE = ZoneInfo("Europe/Prague")
 @pytest.fixture
 def client():
     return APIClient()
-
-
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    # AccountView is per-IP throttled (scope "account") and DRF stores the
-    # request history in the default cache. Clear it around every test so the
-    # shared 127.0.0.1 counter never bleeds across tests as this file grows.
-    cache.clear()
-    yield
-    cache.clear()
 
 
 # ---------------------------------------------------------------------------

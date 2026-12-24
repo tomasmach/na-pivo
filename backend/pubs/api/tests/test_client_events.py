@@ -6,7 +6,6 @@ from threading import Event
 from unittest.mock import patch
 
 import pytest
-from django.core.cache import cache
 from django.db import OperationalError, close_old_connections, connection
 from django.test.utils import CaptureQueriesContext
 from psycopg.errors import DeadlockDetected
@@ -22,13 +21,6 @@ _DEVICE_ID = "3f8b1c2e-4d5a-6789-0abc-def012345678"
 @pytest.fixture
 def client():
     return APIClient()
-
-
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    cache.clear()
-    yield
-    cache.clear()
 
 
 def _register(client: APIClient, device_id: str = _DEVICE_ID) -> str:

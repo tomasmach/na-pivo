@@ -11,7 +11,6 @@ import uuid
 
 import pytest
 import requests
-from django.core.cache import cache
 from rest_framework.test import APIClient
 
 from pubs import label_scan
@@ -24,11 +23,8 @@ from pubs.models import ExternalApiDailyUsage
 def _isolate(settings):
     settings.OPENROUTER_API_KEY = "test-key"
     settings.OPENROUTER_MODEL = "google/gemini-2.5-flash"
-    cache.clear()
     openrouter_mod._global_counter._day = None
     openrouter_mod._global_counter._count = 0
-    yield
-    cache.clear()
 
 
 def _auth(client: APIClient) -> dict[str, str]:

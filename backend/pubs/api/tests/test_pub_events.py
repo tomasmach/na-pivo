@@ -6,7 +6,6 @@ from datetime import timedelta
 import pytest
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
-from django.core.cache import cache
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -15,13 +14,6 @@ from pubs.accounts import issue_token
 from pubs.api.ugc_consent import UGC_POLICY_HEADER
 from pubs.models import Account, EmailCredential
 from pubs.pub_events import PubEvent
-
-
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    cache.clear()
-    yield
-    cache.clear()
 
 
 def _claimed_account() -> tuple[Account, str]:

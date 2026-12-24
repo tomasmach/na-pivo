@@ -79,18 +79,10 @@ async def _close_stream_database_connection():
 
 @pytest.mark.django_db(transaction=True)
 async def test_live_game_stream_is_never_gzipped(
-    settings, monkeypatch, _close_stream_database_connection
+    monkeypatch, _close_stream_database_connection
 ):
     from pubs.api import party_views
 
-    settings.REST_FRAMEWORK = {
-        **settings.REST_FRAMEWORK,
-        "DEFAULT_THROTTLE_RATES": {
-            **settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"],
-            "account": "10000/min",
-            "friends": "10000/min",
-        },
-    }
     monkeypatch.setattr(party_views, "_TICK_SECONDS", 0.05)
     monkeypatch.setattr(party_views, "_STREAM_SECONDS", 1)
     _host_token, _host, guest_token, _guest, code = await sync_to_async(

@@ -12,10 +12,8 @@ test can drive any (sub, email) it wants. Transactional emails are mocked at the
 ``pubs.emailer`` boundary to capture the raw one-time-token codes and to assert
 sends happen.
 
-The auth endpoints are scope-throttled (``auth`` 20/min, ``auth_email`` 5/min) on a
-shared per-IP counter stored in the Django cache, so an autouse fixture clears the
-cache around every test (same pattern as test_account.py). Individual tests keep
-``auth_email`` calls under 5.
+The auth endpoints are scope-throttled per IP (``auth`` 20/min, ``auth_email``
+5/min). Individual tests keep ``auth_email`` calls under 5.
 """
 
 from __future__ import annotations
@@ -30,7 +28,6 @@ import psycopg_pool
 import pytest
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
-from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.db import DatabaseError, transaction
@@ -87,16 +84,6 @@ from pubs.models import (
 @pytest.fixture
 def client():
     return APIClient()
-
-
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    # The auth endpoints are ScopedRateThrottle'd ("auth" 20/min, "auth_email"
-    # 5/min) on a shared per-IP (127.0.0.1) counter stored in the default cache.
-    # Clear it around every test so the counter never bleeds across tests.
-    cache.clear()
-    yield
-    cache.clear()
 
 
 @pytest.fixture

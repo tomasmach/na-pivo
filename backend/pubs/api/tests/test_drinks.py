@@ -12,7 +12,6 @@ from unittest.mock import patch
 
 import pytest
 from django.conf import settings
-from django.core.cache import cache
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone as dj_timezone
@@ -51,16 +50,6 @@ _DRANK_AT = dj_timezone.now().replace(microsecond=0)
 @pytest.fixture
 def client():
     return APIClient()
-
-
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    # DrinksView is per-IP throttled (scope "drinks") and DRF stores the request
-    # history in the default cache. Clear it around every test so the shared
-    # 127.0.0.1 counter never bleeds across tests as this file grows.
-    cache.clear()
-    yield
-    cache.clear()
 
 
 def _register(client: APIClient, device_id: str = _DEVICE_ID) -> str:

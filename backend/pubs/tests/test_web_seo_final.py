@@ -23,16 +23,11 @@ from pubs.tests.test_beer_pages import _second_beer, _three_fresh_pubs, catalog 
 from pubs.tests.test_price_map import _catalog
 from pubs.tests.test_price_map import _price as _indexed_price
 from pubs.tests.test_web_pubs import _menu, _pub
-from pubs.web import pubs_data
 from pubs.web.pages import _csp
 
 pytestmark = pytest.mark.django_db
 
 
-@pytest.fixture(autouse=True)
-def _fresh_catalogue():
-    # The pub catalogue is kept per process, so each test reads the pubs it made.
-    pubs_data._built.update(stamp=None, data=None)
 BRNO = (49.19, 16.61)
 
 
@@ -227,7 +222,6 @@ def test_datasets_say_what_they_measure_and_a_pub_its_postal_code(client):
     assert _node(client.get("/en/prices").content.decode(), "Dataset")["variableMeasured"][0]["unitText"] == "CZK"
 
     cache.clear()
-    pubs_data._built.update(stamp=None, data=None)
     added = UserAddedPub.objects.create(
         client_id=uuid.uuid4(), cache_key="u2fkbjfr", name="Pivnice U Rotundy", lat=50.0866, lng=14.4174,
         city="Praha 1", address="Na Zderaze 266/11, 12000",
