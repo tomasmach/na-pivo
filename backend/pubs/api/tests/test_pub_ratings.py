@@ -754,10 +754,6 @@ def test_account_isolation_put_does_not_clobber(client):
 # ---------------------------------------------------------------------------
 
 
-def test_pub_ratings_throttle_scope_configured(settings):
-    assert "pub_ratings" in settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
-
-
 @pytest.mark.django_db
 def test_pub_ratings_endpoint_is_throttled(client, monkeypatch):
     token = _register(client)

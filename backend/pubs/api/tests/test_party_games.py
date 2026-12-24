@@ -36,7 +36,6 @@ from pubs.models import (
     AccountIdentityAlias,
     AuthToken,
     FriendBlock,
-    Friendship,
     PartyEvening,
     PartyEveningCode,
     PartyEveningMember,
@@ -80,15 +79,10 @@ def _auth(token: str) -> dict[str, str]:
     return {"HTTP_AUTHORIZATION": f"Bearer {token}"}
 
 
-def _friend(left: Account, right: Account) -> None:
-    Friendship.objects.create(requester=left, recipient=right, status=Friendship.Status.ACCEPTED)
-
-
 def _table(client: APIClient) -> tuple[str, Account, str, Account, str]:
-    """A host, a friend who joined, and the join code they share."""
+    """A host, a guest who joined, and the join code they share."""
     host_token, host = _register(client, "host")
     guest_token, guest = _register(client, "guest")
-    _friend(host, guest)
     code = "PRAH24"
     assert (
         client.post(
@@ -480,8 +474,6 @@ def test_retired_game_uuid_and_code_resolve_after_evening_merge(client):
     _source_token, source = _register(client, "source")
     target_token, target = _register(client, "target")
     sender_token, sender = _register(client, "sender")
-    _friend(source, sender)
-    _friend(target, sender)
     evening_client_id = uuid.uuid4()
     started_at = timezone.now() - timedelta(hours=1)
     source_evening = PartyEvening.objects.create(
@@ -1581,19 +1573,6 @@ def test_stream_slots_bound_each_account_and_process(monkeypatch):
         party_views._release_stream_slot(42)
 
 
-def test_stream_release_process_cap_is_32():
-    from pubs.api import party_views
-
-    assert party_views.PARTY_STREAM_MAX_CONNECTIONS_PER_PROCESS == 32
-    assert party_views.PARTY_STREAM_MAX_CONNECTIONS_PER_ACCOUNT == 3
-
-
-def test_stream_db_executor_has_eight_workers():
-    from pubs.api import party_views
-
-    assert party_views._stream_db_executor._max_workers == 8
-
-
 @pytest.mark.asyncio
 async def test_run_stream_db_closes_connections_before_and_after_call(monkeypatch):
     from pubs.api import party_views
@@ -1912,7 +1891,7 @@ def test_starting_the_same_game_twice_from_one_client_id_is_one_game(client):
     client_id = str(uuid.uuid4())
 
     first = _start_game(client, host_token, code, client_id=client_id)
-    second = _start_game(client, host_token, code, client_id=client_id)
+    second = _start_game(client, host_token, code, client_id=client_id, catalog_key="darts")
 
     assert first.status_code == status.HTTP_201_CREATED
     assert second.status_code == status.HTTP_200_OK

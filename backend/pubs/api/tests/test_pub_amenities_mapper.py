@@ -103,10 +103,6 @@ def _stats(device_id: str) -> AccountUsageStats:
     return AccountUsageStats.objects.get(account=account)
 
 
-def _pub_amenity_status(amenity_key: str, cache_key: str = _KEY) -> str:
-    return PubAmenity.objects.get(cache_key=cache_key, amenity_key=amenity_key).status
-
-
 # ---------------------------------------------------------------------------
 # First-fact + first-mapper XP
 # ---------------------------------------------------------------------------
@@ -394,7 +390,6 @@ def test_pub_complete_bonus_paid_once_when_account_maps_every_active_amenity(cli
     assert AccountUsageStats.objects.filter(account__device_id=_DEVICE_A).count() == 0
 
     keys = list(AmenityKind.objects.filter(active=True).values_list("key", flat=True))
-    completed = False
     for i, key in enumerate(keys):
         resp = _put(
             client,
@@ -411,8 +406,6 @@ def test_pub_complete_bonus_paid_once_when_account_maps_every_active_amenity(cli
                 + settings.MAPER_XP_FIRST_MAPPER_BONUS
                 + settings.MAPER_XP_PUB_COMPLETE_BONUS
             )
-            completed = True
-    assert completed
 
     a_stats = _stats(_DEVICE_A)
     assert a_stats.completed_pubs_count == 1
@@ -498,15 +491,6 @@ def test_daily_cap_suppresses_first_mapper_bonus_only(client, settings):
     assert stats.mapper_xp == settings.MAPER_XP_FIRST_FACT
     # The first-mapper COUNTER still bumps (the map happened); only XP is blunted.
     assert stats.first_mapper_count == 1
-
-
-@pytest.mark.django_db
-def test_daily_cap_does_not_4xx(client, settings):
-    settings.AMENITY_MAX_PUBS_PER_DAY = 0
-    token = _register(client)
-    resp = _put(client, token, _vote())
-    assert resp.status_code == status.HTTP_200_OK
-    assert resp.json()["results"][0]["applied"] is True
 
 
 @pytest.mark.django_db

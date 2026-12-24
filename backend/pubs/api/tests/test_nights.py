@@ -1035,7 +1035,7 @@ def test_round_reaction_bypasses_ugc_gate_without_stored_acceptance(client):
 
 @pytest.mark.django_db
 def test_night_detail_and_comments_inherit_visibility_and_are_idempotent(client):
-    owner_token, owner = _register(client, "autor")
+    owner_token, _owner = _register(client, "autor")
     viewer_token, viewer = _register(client, "divak")
     hidden_token, _hidden = _register(client, "schovany")
     public = _publish(client, owner_token, visibility="public").json()["night"]
@@ -1079,7 +1079,6 @@ def test_night_detail_and_comments_inherit_visibility_and_are_idempotent(client)
     assert comments.json()["comments"][0]["can_delete"] is True
     assert invisible_detail.status_code == status.HTTP_404_NOT_FOUND
     assert invisible_detail.json()["code"] == "night_not_found"
-    assert owner.public_id
 
 
 @pytest.mark.django_db

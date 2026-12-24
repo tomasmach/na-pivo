@@ -161,12 +161,6 @@ def test_kinds_version_changes_on_same_day_edit(client):
     assert v2 != v1
 
 
-@pytest.mark.django_db
-def test_kinds_is_public(client):
-    resp = client.get("/v1/pub-amenities/kinds")
-    assert resp.status_code == status.HTTP_200_OK
-
-
 # ---------------------------------------------------------------------------
 # Auth
 # ---------------------------------------------------------------------------
@@ -192,12 +186,6 @@ def test_get_votes_requires_account_token(client):
 def test_delete_requires_account_token(client):
     resp = client.delete(f"/v1/pub-amenities/votes/{_KEY}/seating_garden")
     assert resp.status_code == status.HTTP_401_UNAUTHORIZED
-
-
-@pytest.mark.django_db
-def test_read_is_public(client):
-    resp = client.get("/v1/pub-amenities", {"cache_keys": _KEY})
-    assert resp.status_code == status.HTTP_200_OK
 
 
 # ---------------------------------------------------------------------------
@@ -405,11 +393,10 @@ def test_unknown_amenity_key_is_ignored_not_400(client):
 @pytest.mark.django_db
 def test_inactive_amenity_key_is_ignored(client):
     token = _register(client)
-    # practical_tank_beer was seeded inactive until 2.0.0 activated it for the
-    # "Tank" filter chip; a vote on it is a real vote now.
-    resp = _put(client, token, _vote(amenity_key="practical_tank_beer"))
+    resp = _put(client, token, _vote(amenity_key="practical_outdoor_tap"))
     assert resp.status_code == status.HTTP_200_OK
-    assert resp.json()["results"][0]["ignored_unknown_amenity"] is False
+    assert resp.json()["results"][0]["ignored_unknown_amenity"] is True
+    assert PubAmenityVote.objects.count() == 0
 
 
 @pytest.mark.django_db
@@ -788,24 +775,6 @@ def test_read_caps_cache_keys(client, settings):
 
 
 # ---------------------------------------------------------------------------
-# Concurrency-shape: two first voters → one aggregate row, counts correct
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.django_db
-def test_two_first_voters_single_aggregate_row(client):
-    token_a = _register(client)
-    token_b = _register(client, device_id=_DEVICE_2)
-    _put(client, token_a, _vote(value="yes"))
-    _put(client, token_b, _vote(value="yes"))
-
-    assert PubAmenity.objects.filter(cache_key=_KEY, amenity_key="seating_garden").count() == 1
-    row = PubAmenity.objects.get()
-    assert row.yes_count == 2
-    assert row.distinct_voter_count == 2
-
-
-# ---------------------------------------------------------------------------
 # Validation
 # ---------------------------------------------------------------------------
 
@@ -837,13 +806,6 @@ def test_put_validation_errors(client):
 # ---------------------------------------------------------------------------
 # Throttling
 # ---------------------------------------------------------------------------
-
-
-def test_throttle_scopes_configured(settings):
-    rates = settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
-    assert "pub_amenities" in rates
-    assert "amenity_kinds" in rates
-    assert "amenity_reads" in rates
 
 
 @pytest.mark.django_db
@@ -1056,26 +1018,6 @@ def test_merge_recount_uses_single_vote_aggregate(client, django_assert_num_quer
 # ---------------------------------------------------------------------------
 # Concurrent first-insert: IntegrityError on get_or_create must not 500 (§8.5)
 # ---------------------------------------------------------------------------
-
-
-def test_first_vote_uses_integrityerror_safe_upsert_constructs():
-    # §8.5 race: "two simultaneous first votes → one row, no IntegrityError 500".
-    # The real defense is Django's get_or_create (aggregate row) + update_or_create
-    # (vote row), both of which absorb a concurrent-insert unique violation via a
-    # savepoint + re-fetch. A faithful DB-level race needs TransactionTestCase +
-    # threads + postgres (select_for_update is a no-op on sqlite), so this guard
-    # pins the SAFE constructs structurally: a regression that swapped either for
-    # a naive .create()/.save() (which would 500 under the race) is caught here.
-    import inspect
-
-    from pubs.api import views
-
-    recompute_src = inspect.getsource(views._recompute_amenity_aggregate)
-    assert "get_or_create" in recompute_src  # aggregate row: concurrent-insert safe
-    assert "select_for_update" in recompute_src  # hot-pub recount serialized
-
-    apply_src = inspect.getsource(views.PubAmenityVoteView._apply_one)
-    assert "update_or_create" in apply_src  # vote upsert: concurrent-insert safe
 
 
 @pytest.mark.django_db

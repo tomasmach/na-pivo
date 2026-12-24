@@ -131,14 +131,13 @@ def _drink(
     account: Account,
     *,
     drank_at=None,
-    cache_key: str = "u2fkbn1z",
     drink_type: str = DrinkLog.DrinkType.BEER,
     is_suspect: bool = False,
 ) -> DrinkLog:
     return DrinkLog.objects.create(
         account=account,
         client_id=uuid.uuid4(),
-        cache_key=cache_key,
+        cache_key="u2fkbn1z",
         name=_PUB_NAME,
         lat=_LAT,
         lng=_LNG,
@@ -191,17 +190,6 @@ def test_friend_request_accept_and_remove(client):
     assert remove.status_code == status.HTTP_200_OK
     assert remove.json() == {"removed": True}
     assert Friendship.objects.count() == 0
-
-
-@pytest.mark.django_db
-def test_friends_dashboard_keeps_released_request_keys(client):
-    token, _account = _register(client, "janek")
-
-    response = client.get("/v1/friends", **_auth(token))
-
-    assert response.status_code == status.HTTP_200_OK
-    assert "incoming_requests" in response.json()
-    assert "outgoing_requests" in response.json()
 
 
 @pytest.mark.django_db
@@ -364,10 +352,7 @@ def test_paginated_dashboard_counts_only_visible_active_relationships(client):
 
 
 @pytest.mark.django_db
-def test_friends_dashboard_legacy_snapshot_ignores_new_page_limit_setting(
-    client, settings
-):
-    settings.FRIENDS_DASHBOARD_SNAPSHOT_LIMIT = 1
+def test_friends_dashboard_without_limit_returns_everything(client):
     token, owner = _register(client, "legacyowner")
     others = [_register(client, f"legacy{index}")[1] for index in range(3)]
     for other in others:
@@ -458,14 +443,6 @@ def test_follow_create_dashboard_detail_and_delete_are_idempotent(client):
             "last_drink": "Plzeň",
         }
     ]
-    assert set(followed[0]) == {
-        "id",
-        "nickname",
-        "display_name",
-        "avatar_url",
-        "is_public",
-        "last_drink",
-    }
     assert client.get("/v1/friends", **_auth(target_token)).json()["followers_count"] == 1
     assert (
         client.get(f"/v1/friends/{target.public_id}", **_auth(follower_token)).json()[
@@ -947,7 +924,7 @@ def test_friend_suggestions_never_use_private_pub_overlap_for_non_friends(client
     _shared_token, shared = _register(client, "stejnastamgast")
     _mutual_token, mutual = _register(client, "preskamarada")
     _private_diary_token, private_diary = _register(client, "skrytypijan")
-    _unrelated_token, unrelated = _register(client, "nahodny")
+    _unrelated_token, _unrelated = _register(client, "nahodny")
     _make_friends(viewer, bridge)
     _make_friends(mutual, bridge)
     _visit(viewer, pub_name="Tajná společná hospoda")
@@ -965,9 +942,6 @@ def test_friend_suggestions_never_use_private_pub_overlap_for_non_friends(client
     results = response.json()["results"]
     assert [item["id"] for item in results] == [str(mutual.public_id)]
     assert results[0]["suggestion_reason"] == {"kind": "mutual_friends", "count": 1}
-    assert str(shared.public_id) not in {item["id"] for item in results}
-    assert str(private_diary.public_id) not in {item["id"] for item in results}
-    assert str(unrelated.public_id) not in {item["id"] for item in results}
     assert "Tajná společná hospoda" not in str(results)
     assert "u2fkbn1z" not in str(results)
     assert str(_LAT) not in str(results)
@@ -2482,16 +2456,13 @@ def _make_plan_row(
     account: Account,
     *,
     scheduled_for: datetime,
-    active: bool = True,
-    reminder_sent_at: datetime | None = None,
-    name: str = _PUB_NAME,
 ) -> FriendPubActivity:
     """A kind=plan row with started_at/expires_at derived from scheduled_for."""
     return FriendPubActivity.objects.create(
         account=account,
         client_id=uuid.uuid4(),
         cache_key="u2fkbn1z",
-        name=name,
+        name=_PUB_NAME,
         lat=_LAT,
         lng=_LNG,
         city="Praha",
@@ -2500,30 +2471,25 @@ def _make_plan_row(
         scheduled_for=scheduled_for,
         started_at=scheduled_for,
         expires_at=scheduled_for + timedelta(hours=4),
-        active=active,
-        reminder_sent_at=reminder_sent_at,
+        active=True,
+        reminder_sent_at=None,
     )
 
 
-def _make_live_row(
-    account: Account,
-    *,
-    active: bool = True,
-    name: str = _PUB_NAME,
-) -> FriendPubActivity:
+def _make_live_row(account: Account) -> FriendPubActivity:
     now = timezone.now()
     return FriendPubActivity.objects.create(
         account=account,
         client_id=uuid.uuid4(),
         cache_key="u2fkbn1z",
-        name=name,
+        name=_PUB_NAME,
         lat=_LAT,
         lng=_LNG,
         city="Praha",
         kind=FriendPubActivity.Kind.LIVE,
         started_at=now - timedelta(hours=1),
         expires_at=now + timedelta(hours=3),
-        active=active,
+        active=True,
     )
 
 

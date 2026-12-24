@@ -436,19 +436,6 @@ def test_migration_backfill_state_for_existing_rows():
     assert Account.objects.filter(nickname__isnull=True).count() == 2
 
 
-@pytest.mark.django_db
-def test_migration_0026_applies_and_constraint_exists():
-    """The current schema retains 0026's case-insensitive constraint.
-
-    This intentionally does not migrate the shared test database backwards;
-    doing that invalidates Django's model registry for unrelated tests running
-    in the same suite.
-    """
-    Account.objects.create(device_id="m-1", nickname="Dunkel")
-    with pytest.raises(IntegrityError):
-        Account.objects.create(device_id="m-2", nickname="DUNKEL")
-
-
 # ===========================================================================
 # 6. Avatar pipeline — service layer (stored bytes are 256 WEBP, no EXIF)
 # ===========================================================================

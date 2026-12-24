@@ -163,11 +163,6 @@ def test_legacy_user_menu_without_timestamp_still_wins():
     assert result["beers_source"] is None
 
 
-# ---------------------------------------------------------------------------
-# Test: cache HIT — no scraping
-# ---------------------------------------------------------------------------
-
-
 @pytest.mark.django_db
 def test_cache_hit_returns_without_scraping():
     """A fresh cached row is returned without calling FirmyHoursSource."""
@@ -190,11 +185,6 @@ def test_cache_hit_returns_without_scraping():
     assert r["ratingCount"] == 364
     assert r["ratingLabel"] == "Velmi dobré"
     assert r["hasGarden"] is None
-
-
-# ---------------------------------------------------------------------------
-# Test: cache MISS within budget — triggers fetch + persists
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
@@ -250,11 +240,6 @@ def test_production_firmy_source_uses_shared_database_daily_budget(settings):
     assert usage.request_count == 1
 
 
-# ---------------------------------------------------------------------------
-# Test: stale row within budget — returns stale data and queues refresh
-# ---------------------------------------------------------------------------
-
-
 @pytest.mark.django_db
 def test_stale_row_returns_immediately_and_queues_refresh():
     """A stale usable row is served immediately instead of blocking on Firmy.cz."""
@@ -273,11 +258,6 @@ def test_stale_row_returns_immediately_and_queues_refresh():
     task = EnrichTask.objects.get(cache_key=_FLEKY_KEY)
     assert task.name == _FLEKY_NAME
     assert task.done is False
-
-
-# ---------------------------------------------------------------------------
-# Test: over budget → pending EnrichTask
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
@@ -326,11 +306,6 @@ def test_budget_exhausted_after_first_pub_queues_rest():
     assert EnrichTask.objects.filter(cache_key=key2).exists()
 
 
-# ---------------------------------------------------------------------------
-# Test: no-match from Firmy → unknown status
-# ---------------------------------------------------------------------------
-
-
 @pytest.mark.django_db
 def test_no_match_from_firmy_gives_unknown_status():
     """If FirmyHoursSource.fetch returns None → status unknown, no hours."""
@@ -351,11 +326,6 @@ def test_no_match_from_firmy_gives_unknown_status():
     assert row.rating_value is None
     assert row.rating_count is None
     assert row.rating_label is None
-
-
-# ---------------------------------------------------------------------------
-# Test: matched pub with no published hours → unknown
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
@@ -380,27 +350,16 @@ def test_matched_pub_no_hours_gives_unknown():
     assert results[0]["opening_hours"] is None
 
 
-# ---------------------------------------------------------------------------
-# Test: isOpenNow computed from known hours at a fixed Prague datetime
-# ---------------------------------------------------------------------------
-
-
 @pytest.mark.django_db
 def test_is_open_now_computed_from_known_hours():
     """
     isOpenNow and nextChange are computed live from opening_hours_raw, not cached.
-
-    U Fleků hours: Mo-Su 10:00-23:00
-    We test at 12:00 Prague time on a Monday → should be open.
-    We test at 08:00 Prague time on a Monday → should be closed.
     """
     _make_fresh_row()  # hours = "Mo,Tu,We,Th,Fr,Sa,Su 10:00-23:00"
 
     # Patch is_open_now and next_change to control the output
     from pubs.api import cache as cache_module
 
-    # Monday 12:00 Prague → open (is_open_now is patched, so the exact value
-    # is irrelevant; we only assert the hours string flows through correctly).
     with patch.object(cache_module, "is_open_now", return_value=True) as mock_ion, \
          patch.object(cache_module, "next_change", return_value=None):
         results = get_or_enrich([_PUB_ENTRY], sync_budget=3)
@@ -408,17 +367,11 @@ def test_is_open_now_computed_from_known_hours():
     assert results[0]["isOpenNow"] is True
     mock_ion.assert_called_once_with(_FLEKY_HOURS)
 
-    # Monday 08:00 Prague → closed
     with patch.object(cache_module, "is_open_now", return_value=False), \
          patch.object(cache_module, "next_change", return_value=None):
         results = get_or_enrich([_PUB_ENTRY], sync_budget=3)
 
     assert results[0]["isOpenNow"] is False
-
-
-# ---------------------------------------------------------------------------
-# Test: nextChange is returned as ISO-8601 string
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
@@ -440,11 +393,6 @@ def test_next_change_returned_as_iso8601_with_prague_offset():
     assert results[0]["nextChange"].endswith("+02:00")
 
 
-# ---------------------------------------------------------------------------
-# Test: duplicate upsert of EnrichTask is idempotent
-# ---------------------------------------------------------------------------
-
-
 @pytest.mark.django_db
 def test_enrich_task_upsert_is_idempotent():
     """Calling get_or_enrich twice for the same missing pub doesn't create duplicates."""
@@ -453,11 +401,6 @@ def test_enrich_task_upsert_is_idempotent():
         get_or_enrich([_PUB_ENTRY], sync_budget=0)
 
     assert EnrichTask.objects.filter(cache_key=_FLEKY_KEY).count() == 1
-
-
-# ---------------------------------------------------------------------------
-# Test: sync_budget is clamped to settings.SYNC_ENRICH_BUDGET (MEDIUM 6)
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
@@ -485,11 +428,6 @@ def test_sync_budget_clamped_to_settings(settings):
     assert mock_source.fetch.call_count == 2
     statuses = [r["status"] for r in results]
     assert statuses.count("pending") == 2
-
-
-# ---------------------------------------------------------------------------
-# Test: sync-enriching a queued key closes its open EnrichTask (MEDIUM 7)
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db
@@ -604,11 +542,6 @@ def test_sync_retry_failure_preserves_error_on_exhausted_task():
     assert hours.error == "new timeout"
 
 
-# ---------------------------------------------------------------------------
-# Test: geohash-8 collision — a different business must not get cached hours
-# ---------------------------------------------------------------------------
-
-
 @pytest.mark.django_db
 def test_geohash_collision_serves_unknown_not_wrong_hours():
     """Two DISTINCT businesses in one ~38 m geohash cell share a cache_key. The
@@ -632,11 +565,6 @@ def test_geohash_collision_serves_unknown_not_wrong_hours():
     row = PubHours.objects.get(cache_key=_FLEKY_KEY)
     assert row.name == _FLEKY_NAME
     assert row.opening_hours_raw == _FLEKY_HOURS
-
-
-# ---------------------------------------------------------------------------
-# Test: a transient fetch error is persisted as 'error' and self-heals
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.django_db

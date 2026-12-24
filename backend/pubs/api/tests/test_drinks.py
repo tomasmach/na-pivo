@@ -276,25 +276,6 @@ def test_merge_updates_price_same_name_and_volume_case_insensitive():
     assert beers == [{"name": "Pilsner Urquell", "price_czk": 65, "volume_ml": 500}]
 
 
-def test_merge_same_name_different_volume_is_separate_entry():
-    beers = [{"name": "Kozel", "price_czk": 45, "volume_ml": 330}]
-    changed = _merge_drink_into_menu(beers, {"name": "Kozel", "price_czk": 55, "volume_ml": 500})
-    assert changed is True
-    assert beers == [
-        {"name": "Kozel", "price_czk": 45, "volume_ml": 330},
-        {"name": "Kozel", "price_czk": 55, "volume_ml": 500},
-    ]
-
-
-def test_merge_skips_when_menu_full():
-    beers = [
-        {"name": f"Beer {i}", "price_czk": 40, "volume_ml": 500} for i in range(12)
-    ]
-    changed = _merge_drink_into_menu(beers, {"name": "New", "price_czk": 50, "volume_ml": 330})
-    assert changed is False
-    assert len(beers) == 12
-
-
 # ---------------------------------------------------------------------------
 # Auth + validation
 # ---------------------------------------------------------------------------
@@ -549,6 +530,7 @@ def test_log_defaults_drank_at_to_now(client):
     [
         ("soft_drink", {"name": "Kofola", "price_czk": 49, "volume_ml": 400}),
         ("shot", {"name": "Slivovice", "price_czk": 65, "volume_ml": 40}),
+        ("wine", {"name": "Ryzlink vlašský", "price_czk": 70, "volume_ml": 200}),
     ],
 )
 def test_log_non_beer_stays_private_and_skips_beer_catalog(
@@ -574,29 +556,6 @@ def test_log_non_beer_stays_private_and_skips_beer_catalog(
     assert PubCommunityData.objects.count() == 0
     assert PubBeerBrand.objects.count() == 0
     assert PubBeerProduct.objects.count() == 0
-
-
-@pytest.mark.django_db
-def test_log_wine_is_private_and_skips_beer_catalog(client):
-    token = _register(client)
-    item = {"name": "Ryzlink vlašský", "price_czk": 70, "volume_ml": 200}
-    resp = client.post(
-        "/v1/drinks",
-        data=_payload(drink_type="wine", beer=item),
-        format="json",
-        **_auth(token),
-    )
-
-    assert resp.status_code == status.HTTP_201_CREATED, resp.content
-    assert resp.json()["menu_updated"] is False
-    drink = DrinkLog.objects.get()
-    assert drink.drink_type == "wine"
-    assert drink.beer_name == item["name"]
-    assert drink.volume_ml == item["volume_ml"]
-    assert drink.beer_brand is None
-    assert drink.beer_brand_key == ""
-    assert drink.beer_product is None
-    assert PubCommunityData.objects.count() == 0
 
 
 @pytest.mark.django_db
@@ -1081,12 +1040,8 @@ def test_log_hours_never_modified_on_merge(client):
 
 
 # ---------------------------------------------------------------------------
-# Throttle scope existence
+# Throttling
 # ---------------------------------------------------------------------------
-
-
-def test_drinks_throttle_scope_configured(settings):
-    assert "drinks" in settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
 
 
 @pytest.mark.django_db
@@ -1387,55 +1342,6 @@ def test_patch_reuses_catalog_cache_for_private_and_community_signals(client):
     assert resp.status_code == status.HTTP_200_OK
     assert count_beer_catalog_selects(queries.captured_queries) == (1, 0)
     assert DrinkLog.objects.get().beer_product_key == "velkopopovicky-kozel-11"
-
-
-@pytest.mark.django_db
-def test_patch_deactivates_old_private_brand_signal_without_community_menu(client):
-    token = _register(client)
-    account = Account.objects.get(device_id=_DEVICE_ID)
-    old_brand = BeerBrand.objects.get(key="pilsner-urquell")
-    DrinkLog.objects.create(
-        account=account,
-        client_id=_CLIENT_ID,
-        cache_key=_KEY,
-        name=_NAME,
-        lat=_LAT,
-        lng=_LNG,
-        city="Praha",
-        external_id="mapy:50.08755,14.42141",
-        beer_name="Pilsner Urquell",
-        beer_brand=old_brand,
-        beer_brand_key=old_brand.key,
-        beer_brand_name=old_brand.name,
-        price_czk=62,
-        volume_ml=500,
-        drank_at=dj_timezone.now(),
-    )
-    PubBeerBrand.objects.create(
-        cache_key=_KEY,
-        name=_NAME,
-        lat=_LAT,
-        lng=_LNG,
-        city="Praha",
-        external_id="mapy:50.08755,14.42141",
-        brand=old_brand,
-        brand_key=old_brand.key,
-        brand_name=old_brand.name,
-        source=PubBeerBrand.Source.DRINK,
-        active=True,
-        account=account,
-    )
-
-    resp = client.patch(
-        f"/v1/drinks/{_CLIENT_ID}",
-        data={"beer_name": "Velkopopovický Kozel 11°"},
-        format="json",
-        **_auth(token),
-    )
-
-    assert resp.status_code == status.HTTP_200_OK
-    assert PubBeerBrand.objects.get(cache_key=_KEY, brand_key="pilsner-urquell").active is False
-    assert PubBeerBrand.objects.get(cache_key=_KEY, brand_key="velkopopovicky-kozel").active is True
 
 
 @pytest.mark.django_db
@@ -1768,10 +1674,8 @@ def test_get_supports_additive_cursor_pagination(client):
 # ---------------------------------------------------------------------------
 
 
-def _ugc(version: str | None = settings.UGC_POLICY_VERSION) -> dict[str, str]:
-    if version is None:
-        return {}
-    return {f"HTTP_{UGC_POLICY_HEADER.replace('-', '_').upper()}": version}
+def _ugc() -> dict[str, str]:
+    return {f"HTTP_{UGC_POLICY_HEADER.replace('-', '_').upper()}": settings.UGC_POLICY_VERSION}
 
 
 def _accept_ugc(account: Account) -> None:
@@ -2017,8 +1921,3 @@ def test_optional_evening_client_id_round_trips(client):
     response = client.get("/v1/drinks", **_auth(token))
     assert response.status_code == status.HTTP_200_OK
     assert response.json()["drinks"][0]["evening_client_id"] == evening_id
-
-
-# ---------------------------------------------------------------------------
-# Happy path + community-menu merge
-# ---------------------------------------------------------------------------

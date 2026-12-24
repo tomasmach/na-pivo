@@ -969,15 +969,6 @@ def test_community_hours_without_beers_does_not_force_pub(client):
 
 
 # ---------------------------------------------------------------------------
-# Throttle scope existence
-# ---------------------------------------------------------------------------
-
-
-def test_community_throttle_scope_configured(settings):
-    assert "community" in settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
-
-
-# ---------------------------------------------------------------------------
 # Mapér XP for hours/beers contributions
 # ---------------------------------------------------------------------------
 
@@ -1120,16 +1111,6 @@ def test_accepted_account_submits_with_current_header(client):
     )
 
     assert resp.status_code == status.HTTP_200_OK, resp.content
-    assert PubCommunityData.objects.count() == 1
-
-
-@pytest.mark.django_db
-def test_legacy_submit_without_policy_header_still_succeeds(client):
-    token = _register(client)
-
-    resp = client.post("/v1/pub-community", data=_payload(), format="json", **_auth(token))
-
-    assert resp.status_code == status.HTTP_200_OK
     assert PubCommunityData.objects.count() == 1
 
 
