@@ -4,7 +4,7 @@ import { ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { placeKey, type CountPlace } from '@/counter/countDrink';
 import { formatClock } from '@/counter/useAlcoholEstimate';
 import { decodeGeohash8 } from '@/data/geohash';
-import { resolvePubSearchResult, searchPubNames, type PubSearchResult } from '@/data/pubSearchClient';
+import { localPubSearch, resolvePubSearchResult, searchPubNames, type PubSearchResult } from '@/data/pubSearchClient';
 import type { Pub } from '@/data/pubs';
 import { isContextPubKey } from '@/drinks/drinkTypes';
 import { t } from '@/i18n';
@@ -209,7 +209,7 @@ export function PubSearch({
   const pickRun = useRef(0);
   const searching = query.trim().length >= 2;
   const settled = searching && search?.query === query;
-  const results = searching ? (search?.pubs ?? []) : [];
+  const results = !searching ? [] : settled ? (search?.pubs ?? []) : localPubSearch(query).slice(0, 6);
 
   useEffect(() => {
     if (!searching) return;
@@ -271,7 +271,7 @@ export function PubSearch({
               title={r.name}
               sub={r.city || r.address || undefined}
               trailing={resolving === r.id ? <Spinner /> : null}
-              onPress={settled ? () => pickResult(r) : undefined}
+              onPress={() => pickResult(r)}
             />
           ))}
           {settled && search?.failed ? (

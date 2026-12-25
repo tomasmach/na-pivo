@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { generateUuidV4 } from '@/data/account';
 import { shareFriendPubActivity, updateFriendSettings } from '@/data/friendsClient';
 import { enqueueFriendOp, isRetriableFriendError } from '@/data/friendsQueue';
-import { resolvePubSearchResult, searchPubNames, type PubSearchResult } from '@/data/pubSearchClient';
+import { localPubSearch, resolvePubSearchResult, searchPubNames, type PubSearchResult } from '@/data/pubSearchClient';
 import type { Pub } from '@/data/pubs';
 import { trackUiInteraction } from '@/data/uxTelemetry';
 import { t } from '@/i18n';
@@ -52,7 +52,7 @@ export function PingSheet() {
   const nearby = useNvPlaceStore((st) => st.candidates);
 
   const searching = query.trim().length >= 2;
-  const results = searching && search?.query === query ? search.pubs : [];
+  const results = !searching ? [] : search?.query === query ? search.pubs : localPubSearch(query).slice(0, 5);
   const searchFailed = searching && search?.query === query && search.failed;
   useEffect(() => {
     if (!searching) return;

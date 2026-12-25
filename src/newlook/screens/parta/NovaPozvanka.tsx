@@ -7,7 +7,7 @@ import { generateUuidV4 } from '@/data/account';
 import type { FriendProfile } from '@/data/friendsClient';
 import { enqueueFriendOp, isRetriableFriendError } from '@/data/friendsQueue';
 import { createPartaPlan, fetchPlanDetail, updatePartaPlan, type PartaPlan, type PlanInput } from '@/data/partaPlansClient';
-import { resolvePubSearchResult, searchPubNames, type PubSearchResult } from '@/data/pubSearchClient';
+import { localPubSearch, resolvePubSearchResult, searchPubNames, type PubSearchResult } from '@/data/pubSearchClient';
 import type { Pub } from '@/data/pubs';
 import { intlLocale, t } from '@/i18n';
 import { useAccountStore } from '@/stores/accountStore';
@@ -110,7 +110,7 @@ function PlanForm({ editing }: { editing: PartaPlan | null }) {
   const [note, setNote] = useState(editing?.message ?? '');
   const [busy, setBusy] = useState(false);
   const searching = kind === 'pub' && query.trim().length >= 2;
-  const results = searching && search?.query === query ? search.pubs : [];
+  const results = !searching ? [] : search?.query === query ? search.pubs : localPubSearch(query).slice(0, 5);
   const searchFailed = searching && search?.query === query && search.failed;
 
   useEffect(() => {

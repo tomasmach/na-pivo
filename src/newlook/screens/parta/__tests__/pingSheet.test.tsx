@@ -37,7 +37,7 @@ jest.mock('@/newlook/components/overlays', () => ({
 jest.mock('@/newlook/ui/store', () => ({ toast: jest.fn() }));
 jest.mock('@/data/uxTelemetry', () => ({ trackUiInteraction: jest.fn() }));
 jest.mock('@/data/account', () => ({ generateUuidV4: () => 'client-1' }));
-jest.mock('@/data/pubSearchClient', () => ({ searchPubNames: jest.fn(), resolvePubSearchResult: jest.fn() }));
+jest.mock('@/data/pubSearchClient', () => ({ localPubSearch: jest.fn(() => []), searchPubNames: jest.fn(), resolvePubSearchResult: jest.fn() }));
 jest.mock('@/data/friendsClient', () => ({ shareFriendPubActivity: jest.fn(), updateFriendSettings: jest.fn() }));
 jest.mock('@/data/friendsQueue', () => ({
   enqueueFriendOp: jest.fn(async () => undefined),
