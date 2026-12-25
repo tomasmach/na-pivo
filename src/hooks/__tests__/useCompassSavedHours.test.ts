@@ -81,6 +81,22 @@ describe('useCompass with opening hours saved next to the pubs', () => {
     return shown;
   }
 
+  async function shownHours(): Promise<() => [string | undefined, boolean | null | undefined]> {
+    let shown: [string | undefined, boolean | null | undefined] = [undefined, undefined];
+    function Harness() {
+      const { pub } = useCompass();
+      shown = [pub?.hoursStatus, pub?.isOpenNow];
+      return null;
+    }
+    let renderer: { unmount: () => void };
+    await act(async () => {
+      renderer = TestRenderer.create(React.createElement(Harness));
+    });
+    unmount = () => act(() => renderer.unmount());
+    for (let i = 0; i < 10; i += 1) await act(async () => Promise.resolve());
+    return () => shown;
+  }
+
   beforeEach(() => {
     jest.useFakeTimers({ now: NOON, doNotFake: ['queueMicrotask', 'nextTick'] });
     jest.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-60);
@@ -155,6 +171,30 @@ describe('useCompass with opening hours saved next to the pubs', () => {
   it('keeps a closed pub when closed pubs are not hidden', async () => {
     useSettingsStore.setState({ hideClosedPubs: false });
     expect(await shownPubs()).toEqual(['pub-1']);
+  });
+
+  it('shows the saved hours at the current time until the server answers', async () => {
+    const savedInTheMorning = { ...pubAt(3, 'Mo-Su 11:30-23:00'), isOpenNow: false };
+    _init([savedInTheMorning]);
+    let answer: (result: Map<string, unknown>) => void = () => undefined;
+    (fetchPubHours as jest.Mock).mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+    const card = await shownHours();
+    expect(card()).toEqual(['ok', true]);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(6_000);
+    });
+    expect(card()).toEqual(['ok', true]);
+    await act(async () => answer(new Map()));
+    expect(card()).toEqual(['ok', true]);
+  });
+
+  it('lets the answer of the server replace the saved hours', async () => {
+    _init([pubAt(3, OPEN)]);
+    (fetchPubHours as jest.Mock).mockResolvedValue(
+      new Map([['pub-3', { status: 'unknown', isOpenNow: null }]]),
+    );
+    const card = await shownHours();
+    expect(card()).toEqual(['unknown', null]);
   });
 
   it('reads hours past midnight and leaves unreadable ones alone', () => {
