@@ -1,7 +1,7 @@
 import { intlLocale, t } from '@/i18n';
 import type { FriendProfile, FriendPubActivity, FriendsDashboard } from '@/data/friendsClient';
 import { PRESENCE_WINDOW_MS } from '@/data/friendsSnapshot';
-import { geohash8 } from '@/data/geohash';
+import { decodeGeohash8, geohash8 } from '@/data/geohash';
 import type { PartaPlan } from '@/data/partaPlansClient';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -28,8 +28,7 @@ export function livePingPlans(
       ...activity,
       placeKind: 'pub',
       address: '',
-      lat: null,
-      lng: null,
+      ...(activity.cacheKey ? decodeGeohash8(activity.cacheKey) : { lat: null, lng: null }),
       isMine,
       inviteeCount: null,
       inviteUrl: null,
