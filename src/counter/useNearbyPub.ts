@@ -27,7 +27,7 @@ import type { PermissionState } from '@/compass/permissions';
 import { fetchPubsNear, findNearbyPubs, type Pub } from '@/data/pubs';
 import { decodeGeohash8, geohash8 } from '@/data/geohash';
 import { recordWalkingSample } from '@/data/walkingTelemetry';
-import { useTallyStore } from '@/stores/tallyStore';
+import { IDLE_TIMEOUT_MS, sessionLastActivityMs, useTallyStore } from '@/stores/tallyStore';
 import { isContextPubKey } from '@/drinks/drinkTypes';
 
 /** Auto-detect the pub when the nearest is within this many metres. GPS indoors
@@ -37,6 +37,8 @@ const AUTO_PICK_METERS = 120;
 const CANDIDATE_LIMIT = 10;
 /** Search radius for the counter — local; a couple of km is plenty. */
 const SEARCH_RADIUS_KM = 3;
+
+const STAND_IN_ID_PREFIX = 'tally:';
 
 export interface NearbyCandidate {
   pubKey: string;
@@ -55,7 +57,7 @@ export interface NearbyCandidate {
  */
 function sessionStandInPub(pubKey: string, name: string): Pub {
   const { lat, lng } = decodeGeohash8(pubKey);
-  return { id: `tally:${pubKey}`, name, lat, lng };
+  return { id: `${STAND_IN_ID_PREFIX}${pubKey}`, name, lat, lng };
 }
 
 export interface UseNearbyPubResult {
@@ -81,11 +83,19 @@ export interface UseNearbyPubOptions {
   pauseWhenPinned?: boolean;
 }
 
+/** The pub of the evening under way at launch; null for one nobody touched since before the idle cutoff. */
+function openEveningPub(): Pub | null {
+  const { current } = useTallyStore.getState();
+  if (!current || current.drinks.length === 0 || isContextPubKey(current.pubKey)) return null;
+  if (Date.now() - sessionLastActivityMs(current) >= IDLE_TIMEOUT_MS) return null;
+  return sessionStandInPub(current.pubKey, current.pubName);
+}
+
 export function useNearbyPub({ pauseWhenPinned = false }: UseNearbyPubOptions = {}): UseNearbyPubResult {
   const [permissionState, setPermissionState] = useState<PermissionState>('undetermined');
   const [focused, setFocused] = useState(false);
   const [candidates, setCandidates] = useState<NearbyCandidate[]>([]);
-  const [selected, setSelected] = useState<Pub | null>(null);
+  const [selected, setSelected] = useState<Pub | null>(openEveningPub);
   const [hasFix, setHasFix] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
   // Outside ("ctx:*") sessions are not pubs: their key is no geohash, so the
@@ -266,6 +276,7 @@ export function useNearbyPub({ pauseWhenPinned = false }: UseNearbyPubOptions = 
   const release = useCallback(() => {
     pinnedRef.current = false;
     setGpsPaused(false);
+    setSelected((pub) => (pub?.id.startsWith(STAND_IN_ID_PREFIX) ? null : pub));
     setRetryNonce((n) => n + 1);
   }, []);
 
