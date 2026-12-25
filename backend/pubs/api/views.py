@@ -2909,6 +2909,10 @@ def _party_link_holds(account: Account, drink: DrinkLog) -> bool:
     return evening is not None
 
 
+def _added_after_its_day(drank_at: datetime, logged_at: datetime) -> bool:
+    return drinking_day(drank_at) < drinking_day(logged_at)
+
+
 def _drink_index_inputs(drink: DrinkLog) -> tuple:
     return (
         drink.cache_key,
@@ -2977,6 +2981,8 @@ class DrinksView(APIView):
     The menu merge NEVER touches PubCommunityData.hours and is guarded by
     names_match so a different business in the same ~38 m geohash cell does not
     inherit the menu — in that case the drink is logged but the merge is skipped.
+    A drink that reaches the server after its drinking day (04:00 Prague) ended
+    stays private too: its price is not today's price.
 
     DELETE removes the per-user DrinkLog row for (account, client_id) — used when
     the in-app minus button decrements a beer that was already delivered. It is
@@ -3249,6 +3255,7 @@ class DrinksView(APIView):
                 # Values beyond the released public-menu contract stay private.
                 if (
                     may_publish and is_pub and is_beer
+                    and not _added_after_its_day(flags.drank_at, drink.created_at)
                     and beer.get("price_czk") is not None
                     and len(beer["name"]) <= 80
                     and beer.get("volume_ml") in ALLOWED_BEER_VOLUMES_ML
@@ -3331,6 +3338,7 @@ class DrinksView(APIView):
                 old_cache_key = drink.cache_key
                 old_drink_type = drink.drink_type
                 was_suspect = drink.is_suspect
+                was_added_after_its_day = _added_after_its_day(drink.drank_at, drink.created_at)
                 old_index_inputs = _drink_index_inputs(drink)
                 beer_name = update.get("beer_name", drink.beer_name)
                 drink_type = update.get("drink_type", drink.drink_type)
@@ -3418,6 +3426,7 @@ class DrinksView(APIView):
                         match_cache=match_cache,
                         upsert_new=(
                             not drink.is_suspect
+                            and not was_added_after_its_day
                             and drink.drink_type == DrinkLog.DrinkType.BEER
                             and drink.price_czk is not None
                             and drink.volume_ml in ALLOWED_BEER_VOLUMES_ML

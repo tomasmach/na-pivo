@@ -23,7 +23,7 @@ import { t } from '@/i18n';
 import { refreshBeerCountReminderAfterBeer } from '@/notifications/beerCountReminder';
 import { useAccountStore } from '@/stores/accountStore';
 import { useCommunityStore } from '@/stores/communityStore';
-import { shouldStartNewSession, useTallyStore, type TallySession } from '@/stores/tallyStore';
+import { drinkingDayKey, shouldStartNewSession, useTallyStore, type TallySession } from '@/stores/tallyStore';
 import { useToursStore } from '@/stores/toursStore';
 import { tourStopAtPub } from '@/tours/counterLink';
 import type { TourStop } from '@/tours/model';
@@ -128,8 +128,9 @@ export function countDrink(
     },
   });
 
-  // Pub only: an outside beer must never enter community data.
-  if (pub && drinkType === 'beer' && typeof beer.priceCzk === 'number') {
+  // Pub only: an outside beer must never enter community data, and neither does an earlier day's price.
+  const isFromToday = drinkingDayKey(new Date(at)) === drinkingDayKey(new Date());
+  if (pub && isFromToday && drinkType === 'beer' && typeof beer.priceCzk === 'number') {
     const community = useCommunityStore.getState();
     const base = options.menu ?? community.overrides[cell]?.beers ?? pub.beers ?? [];
     const next = mergeBeerIntoMenu(base, { name: beer.name, priceCzk: beer.priceCzk, volumeMl: beer.volumeMl });

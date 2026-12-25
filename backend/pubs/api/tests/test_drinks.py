@@ -1486,6 +1486,56 @@ def test_log_keeps_a_past_drank_at(client):
     assert client.get("/v1/drinks", **_auth(token)).json()["drinks"][0]["drank_at"] == past.isoformat()
 
 
+def _public_beer_prices():
+    return {
+        model.__name__: list(model.objects.order_by("pk").values())
+        for model in (PubCommunityData, PubPriceIndex, PubBeerBrand, PubBeerProduct)
+    }
+
+
+@pytest.mark.django_db
+def test_beer_added_for_a_past_day_leaves_todays_public_price_alone(client):
+    token = _register(client)
+    assert client.post("/v1/drinks", data=_payload(), format="json", **_auth(token)).status_code == 201
+    before = _public_beer_prices()
+    assert all(before.values())
+    backfill_id = str(uuid.uuid4())
+
+    resp = client.post(
+        "/v1/drinks",
+        data=_payload(
+            client_id=backfill_id,
+            drank_at=(_DRANK_AT - timedelta(days=1)).isoformat(),
+            beer={"name": "Pilsner Urquell", "price_czk": 45, "volume_ml": 500},
+        ),
+        format="json",
+        **_auth(token),
+    )
+
+    assert resp.status_code == status.HTTP_201_CREATED
+    assert resp.json()["menu_updated"] is False
+    assert DrinkLog.objects.get(client_id=backfill_id).price_czk == 45
+    assert _public_beer_prices() == before
+
+    corrected = client.patch(
+        f"/v1/drinks/{backfill_id}", data={"price_czk": 40}, format="json", **_auth(token)
+    )
+    assert corrected.json() == {"updated": True}
+    assert DrinkLog.objects.get(client_id=backfill_id).price_czk == 40
+    assert _public_beer_prices() == before
+
+
+@pytest.mark.django_db
+def test_beer_added_for_a_past_day_does_not_start_a_public_menu(client):
+    token = _register(client)
+    past = (_DRANK_AT - timedelta(days=1)).isoformat()
+
+    resp = client.post("/v1/drinks", data=_payload(drank_at=past), format="json", **_auth(token))
+
+    assert resp.status_code == status.HTTP_201_CREATED
+    assert not any(_public_beer_prices().values())
+
+
 @pytest.mark.django_db
 def test_patch_moves_drink_to_the_canonical_pub_and_a_new_time(client):
     token = _register(client)
