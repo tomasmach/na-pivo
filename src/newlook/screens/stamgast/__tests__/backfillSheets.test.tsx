@@ -40,6 +40,7 @@ jest.mock('@/newlook/screens/stamgast/placeStore', () => ({
 }));
 const LOKAL = { id: 'mapy:7', name: 'Lokál Dlouhá', lat: 50.09, lng: 14.426, city: 'Praha' };
 jest.mock('@/data/pubSearchClient', () => ({
+  localPubSearch: jest.fn(() => []),
   searchPubNames: jest.fn(async () => ({ pubs: [{ id: 'mapy:7', name: 'Lokál Dlouhá', city: 'Praha' }], failed: false })),
   resolvePubSearchResult: jest.fn(async () => LOKAL),
 }));
@@ -49,7 +50,7 @@ const TestRenderer = require('react-test-renderer');
 const { act } = TestRenderer;
 const { countDrink } = require('@/counter/countDrink');
 const { geohash8 } = require('@/data/geohash');
-const { searchPubNames } = require('@/data/pubSearchClient');
+const { localPubSearch, searchPubNames } = require('@/data/pubSearchClient');
 const { moveSessionDrink, renameSessionDrinks } = require('@/myBeers/drinkEdits');
 const { useTallyStore } = require('@/stores/tallyStore');
 const { DopsatSheet, OpravitPivoSheet } = require('@/newlook/screens/stamgast/EveningSheets');
@@ -107,6 +108,17 @@ describe('Dopsat piva', () => {
 
     expect(countDrink).toHaveBeenCalledTimes(1);
     expect(countDrink).toHaveBeenCalledWith({ kind: 'pub', pub: LOKAL }, expect.objectContaining({ name: 'Kozel 11°', volumeMl: 500 }), { at: at(8, 19, 30) });
+  });
+
+  it('offers the pubs the phone knows while the server is still searching', async () => {
+    mockParams.current = {};
+    localPubSearch.mockReturnValue([{ id: 'known', name: 'Lokál U Zavadilů', city: 'Praha' }]);
+    const renderer = await render(DopsatSheet);
+    await act(async () => byTestId(renderer, 'backfill-pub-search').props.onChangeText('Lokál'));
+    await press(pressable(renderer, (p) => p.title === 'Lokál U Zavadilů'));
+    expect(searchPubNames).not.toHaveBeenCalled();
+    expect(pickerRow(renderer, 'backfill-where').props.value).toBe('Lokál Dlouhá');
+    localPubSearch.mockReturnValue([]);
   });
 
   it('never steps into the future and jumps between days without walking through them', async () => {
