@@ -57,6 +57,19 @@ it('round-trips a snapshot written under the current generation', async () => {
   expect(typeof snap?.savedAt).toBe('number');
 });
 
+it('does not bring back sittings from last night', async () => {
+  const at = (iso: string) => ({ lastSeenAt: iso }) as FriendsDashboard['presence'][number];
+  const evening = at('2026-12-24T21:30:00Z');
+  const morning = at('2026-12-25T08:30:00Z');
+  await saveFriendsDashboardSnapshot(
+    dashboard({ presence: [evening, morning], myPresence: { ...evening, visibleToParta: true } }),
+    snapshotGeneration(),
+  );
+  const snap = await loadFriendsDashboardSnapshot(Date.parse('2026-12-25T09:00:00Z'));
+  expect(snap?.dashboard.presence).toEqual([morning]);
+  expect(snap?.dashboard.myPresence).toBeNull();
+});
+
 it('drops a write whose generation predates an account-boundary clear', async () => {
   // Account A's dashboard fetch captured the generation before it began.
   const genA = snapshotGeneration();

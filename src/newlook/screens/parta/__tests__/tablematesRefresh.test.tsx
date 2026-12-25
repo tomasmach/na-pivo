@@ -12,7 +12,7 @@ import { usePartaStore } from '../partaStore';
 let mockGeneration = 1;
 jest.mock('expo-router', () => ({ useIsFocused: () => true }));
 jest.mock('@/data/friendsClient', () => ({ fetchFriendsDashboard: jest.fn() }));
-jest.mock('@/data/friendsSnapshot', () => ({ snapshotGeneration: () => mockGeneration }));
+jest.mock('@/data/friendsSnapshot', () => ({ PRESENCE_WINDOW_MS: 180 * 60_000, snapshotGeneration: () => mockGeneration }));
 jest.mock('@/stores/accountStore', () => ({ useAccountStore: (select: (st: { profile: object }) => unknown) => select({ profile: {} }) }));
 jest.mock('../partaStore', () => {
   const { create } = jest.requireActual('zustand');
