@@ -115,6 +115,8 @@ export function PartaPhotoScreen() {
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         initialScrollIndex={start}
+        initialNumToRender={1}
+        windowSize={3}
         getItemLayout={(_, n) => ({ length: width, offset: width * n, index: n })}
         keyExtractor={(p) => p.key}
         onMomentumScrollEnd={(e: NativeSyntheticEvent<NativeScrollEvent>) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
