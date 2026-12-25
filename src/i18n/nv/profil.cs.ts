@@ -116,6 +116,8 @@ export const profilCs = {
     regularsNote: 'Na stránce hospody, kde jsi mezi nejlepšími, uvidí ostatní tvou přezdívku a počet piv. Dnešní piva se započítají až zítra.',
     save: 'Uložit',
     saved: 'Profil uložený.',
+    loadFailed: 'Profil se mi nepovedlo načíst. Zkontroluj připojení a zkus to znovu.',
+    retry: 'Zkusit znovu',
   },
   finishAccount: {
     kicker: 'Dokonči si účet',

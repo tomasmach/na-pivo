@@ -205,6 +205,22 @@ describe('profile edit opened before the profile arrives', () => {
     expect(updateProfile).toHaveBeenCalledWith({ nickname: 'tomas2' });
     await act(async () => renderer.unmount());
   });
+
+  it('offers another try when the profile could not be loaded', async () => {
+    const refreshProfile = jest.fn(async (): Promise<void> => undefined);
+    act(() => useAccountStore.setState({ profile: null, refreshProfile } as any));
+    let renderer: any;
+    await act(async () => {
+      renderer = TestRenderer.create(<UpravitProfilScreen />);
+    });
+    const retry = () => renderer.root.findAll((n: any) => n.props.action === t.nv.profil.editProfile.retry)[0];
+
+    refreshProfile.mockImplementationOnce(async () => useAccountStore.setState({ profile: { nickname: 'tomas', isPublic: false } } as any));
+    await act(async () => retry().props.onAction());
+    expect(refreshProfile).toHaveBeenCalledTimes(2);
+    expect(renderer.root.findAll((n: any) => n.props.testID === 'profile-public')[0].props.value).toBe(false);
+    await act(async () => renderer.unmount());
+  });
 });
 
 describe('profile visibility after registration', () => {
