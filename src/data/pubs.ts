@@ -182,6 +182,7 @@ let _hydrationAttempted = false;
 let _indexIsStale = false;
 let _outdatedPubs = new WeakSet<Pub>();
 let _refreshingStaleIndex = false;
+let _staleIndexRequest: Promise<void> | null = null;
 
 interface FetchedArea {
   pubs: Pub[];
@@ -575,17 +576,20 @@ async function refreshStaleIndex(lat: number, lng: number, coverageKm?: number):
     if (!_indexIsStale) return;
     const stalePubs = _basePubs;
     const center = (coverageKm !== undefined && _lastFetchCenter) || { lat, lng };
-    await fetchPubsNear(center.lat, center.lng, undefined, {
+    const refresh = fetchPubsNear(center.lat, center.lng, undefined, {
       force: true,
       radiusKm: _lastFetchRadiusKm ?? undefined,
       coverageKm,
     });
+    _staleIndexRequest = _inflight;
+    await refresh;
     _outdatedPubs = new WeakSet(stalePubs);
     usePubStore.getState().bumpCatalogRevision();
   } catch {
     return;
   } finally {
     _refreshingStaleIndex = false;
+    _staleIndexRequest = null;
   }
 }
 
@@ -648,7 +652,9 @@ export async function fetchPubsNear(
   }
   if (_inflight) {
     if (!options.force && requestKey === _inflightRequestKey) return _inflight;
-    return _inflight.catch(() => undefined).then(() => {
+    const previous =
+      _inflight === _staleIndexRequest ? _inflight.catch(() => undefined) : _inflight;
+    return previous.then(() => {
       if (signal?.aborted) return;
       return fetchPubsNear(lat, lng, signal, options);
     });

@@ -450,6 +450,23 @@ describe("fetchPubsNear — persistent snapshot cache", () => {
     expect(getAllLoadedPubs().map((pub) => pub.id)).toEqual(["mapy:filtered"]);
   });
 
+  it("lets waiting requests fail with a hanging first fetch instead of repeating it", async () => {
+    let failFetch: (error: Error) => void = () => undefined;
+    (searchPubsNear as jest.Mock).mockImplementation(
+      () => new Promise((_, reject) => { failFetch = reject; }),
+    );
+
+    const requests = [0, 0.001, 0.002].map((step) =>
+      fetchPubsNear(PRAGUE.lat + step, PRAGUE.lng, undefined, { radiusKm: 25 }),
+    );
+    const results = Promise.allSettled(requests);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    failFetch(new Error("timeout"));
+
+    expect((await results).map((result) => result.status)).toEqual(["rejected", "rejected", "rejected"]);
+    expect(searchPubsNear).toHaveBeenCalledTimes(1);
+  });
+
   it("fetches when the request is outside the snapshot's move threshold", async () => {
     await writeSnapshot({
       pubs: SNAPSHOT_PUBS,
