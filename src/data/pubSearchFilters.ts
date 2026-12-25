@@ -3,10 +3,6 @@ import { isPriceFresh } from '@/utils/priceAge';
 
 export const MAX_AMENITY_FILTERS = 5;
 
-/** Slider positions for the price filter, in CZK; null = no limit. */
-export const PRICE_FILTER_STEPS: (number | null)[] = [
-  30, 35, 40, 45, 50, 55, 60, 65, 70, null,
-];
 export const PRICE_FILTER_MIN_CZK = 30;
 export const PRICE_FILTER_MAX_CZK = 75;
 
@@ -126,17 +122,6 @@ export function activePubSearchFilterCount(filters: PubSearchFilters): number {
     (normalized.includeRestaurants ? 1 : 0) +
     (normalized.priceMinCzk !== null || normalized.priceMaxCzk !== null ? 1 : 0)
   );
-}
-
-/** Fresh known prices of the given pubs, for the filter-sheet histogram. */
-export function freshPriceCzks(
-  pubs: readonly { price?: { czk: number; observedAt: string } | null }[],
-): number[] {
-  return pubs
-    .map((pub) =>
-      pub.price && isPriceFresh(pub.price.observedAt) ? pub.price.czk : undefined,
-    )
-    .filter((czk): czk is number => typeof czk === 'number');
 }
 
 /**

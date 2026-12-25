@@ -5,26 +5,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { AppState } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
 import {
-  useDerivedValue,
-  useSharedValue,
-  type SharedValue,
-} from 'react-native-reanimated';
-import {
-  clearPubsSnapshot,
   fetchPubsNear,
   findNearestPub,
   findRandomPubInRadius,
   isLoaded,
   isRestaurant,
-  renameLocalPub,
 } from '@/data/pubs';
 import type { HoursStatus, Pub, VenueKind } from '@/data/pubs';
 import { fetchPubHours, type PubHoursResult } from '@/data/hoursClient';
-import { enqueuePubReport } from '@/data/pubReportQueue';
-import type { PubReportReason } from '@/data/pubReportsClient';
-import { buildPubNameCorrectionEntry } from '@/data/pubNameCorrectionsClient';
-import { enqueuePubNameCorrection } from '@/data/pubNameCorrectionsQueue';
 import { geohash8 } from '@/data/geohash';
 import { pubMatchesPriceFilter } from '@/data/pubSearchFilters';
 import type { CommunityBeer, WeeklyHours } from '@/data/communityClient';
@@ -43,8 +33,7 @@ import { useDeviceHeading } from '@/compass/useDeviceHeading';
 import { useTargetBearing } from '@/compass/useTargetBearing';
 import { useArrivalDetector } from '@/compass/useArrivalDetector';
 import { checkLocationPermission, ensureLocationPermission } from '@/compass/permissions';
-import { formatDistanceCs, haversineMeters } from '@/compass/distance';
-import { compassArrowRotation } from '@/compass/rotation';
+import { haversineMeters } from '@/compass/distance';
 import type { PermissionState } from '@/compass/permissions';
 import type { Mode } from '@/stores/settingsStore';
 
@@ -129,25 +118,15 @@ function hasMovedEnoughForRetarget(current: TargetPosition, previous: TargetPosi
 }
 
 export interface UseCompassResult {
-  arrowRotation: SharedValue<number | null>;
   /** Where the phone points, in degrees from north; null without a heading. */
   heading: SharedValue<number | null>;
   distanceMeters: number | null;
-  distanceFormatted: string | null;
   pub: Pub | null;
-  revealed: boolean;
-  reveal: () => void;
-  mode: Mode;
-  setMode: (m: Mode) => void;
   reroll: () => void;
   skip: () => void;
-  reportCurrentPub: (reason: PubReportReason) => Promise<boolean>;
-  renameCurrentPub: (suggestedName: string) => Promise<boolean>;
   retrySearch: () => void;
   arrived: boolean;
   dismissArrival: () => void;
-  headingAccuracy: number | null;
-  hasMagnetometer: boolean;
   permissionState: PermissionState;
   requestPermission: () => Promise<void>;
   isLoading: boolean;
@@ -155,8 +134,6 @@ export interface UseCompassResult {
   currentPosition: { lat: number; lng: number; accuracyMeters: number } | null;
   /** A friend's coarse pub the needle is pointing at ("Ukaž na kompasu", §F2). */
   focusedPub: FocusedPub | null;
-  /** Drop the friend focus and return to the normal nearest/surprise target. */
-  clearFocusedPub: () => void;
 }
 
 export function useCompass(
@@ -170,23 +147,18 @@ export function useCompass(
 ): UseCompassResult {
   // — Settings from store —
   const mode = useSettingsStore((s) => s.mode);
-  const setMode = useSettingsStore((s) => s.setMode);
   const maxDistanceKm = useSettingsStore((s) => s.maxDistanceKm);
   const hapticEnabled = useSettingsStore((s) => s.hapticEnabled);
   const soundEnabled = useSettingsStore((s) => s.soundEnabled);
   const hideClosedPubs = useSettingsStore((s) => s.hideClosedPubs);
   const preferRatedPubs = useSettingsStore((s) => s.preferRatedPubs);
-  const preferGardenPubs = useSettingsStore((s) => s.preferGardenPubs);
   const surpriseSeed = useSettingsStore((s) => s.surpriseSeed);
   const bumpSurpriseSeed = useSettingsStore((s) => s.bumpSurpriseSeed);
 
   // — Pub store —
-  const setRevealedPub = usePubStore((s) => s.setRevealedPub);
   const reportedPubIds = usePubStore((s) => s.reportedPubIds);
   const reportedCacheKeys = usePubStore((s) => s.reportedCacheKeys);
-  const addReportedPub = usePubStore((s) => s.addReportedPub);
   const catalogRevision = usePubStore((s) => s.catalogRevision);
-  const bumpCatalogRevision = usePubStore((s) => s.bumpCatalogRevision);
 
   // — Permission state —
   const [permissionState, setPermissionState] = useState<PermissionState>('undetermined');
@@ -210,9 +182,7 @@ export function useCompass(
   const { position } = useDevicePosition(
     focused && sensorsEnabled && permissionState === 'granted',
   );
-  const { smoothedHeading, accuracyDeg, hasMagnetometer } = useDeviceHeading(
-    focused && sensorsEnabled,
-  );
+  const { smoothedHeading } = useDeviceHeading(focused && sensorsEnabled);
   const positionLat = position?.lat;
   const positionLng = position?.lng;
 
@@ -401,8 +371,6 @@ export function useCompass(
   // — Target pub state —
   const [currentPub, setCurrentPub] = useState<Pub | null>(null);
   const currentPubId = currentPub?.id ?? null;
-  const [revealed, setRevealed] = useState(false);
-  const [, bumpTargetSelectionRevision] = useState(0);
   // State mirror of `lastTargetPosRef !== null` so render code (isLoading)
   // never reads the ref during render. Set by the selection effect, cleared by
   // retrySearch — always in lockstep with the ref.
@@ -427,7 +395,6 @@ export function useCompass(
   //     auto-closed for selection: added to excludeIds, drives a re-selection.
   const notPubIdsRef = useRef<Set<string>>(new Set());
   const lowRatedIdsRef = useRef<Set<string>>(new Set());
-  const noGardenIdsRef = useRef<Set<string>>(new Set());
   const [excludeRevision, setExcludeRevision] = useState(0);
 
   // Track last position used to select a target, to avoid re-selecting on every tiny GPS twitch.
@@ -461,13 +428,12 @@ export function useCompass(
     if (autoClosedIdsRef.current.size > 0) autoClosedIdsRef.current = new Set();
     if (notPubIdsRef.current.size > 0) notPubIdsRef.current = new Set();
     if (lowRatedIdsRef.current.size > 0) lowRatedIdsRef.current = new Set();
-    if (noGardenIdsRef.current.size > 0) noGardenIdsRef.current = new Set();
   }, []);
 
   /** Add `id` to an exclusion ref set (copy-on-write so effects keyed on the set
    *  identity notice) and bump excludeRevision to drive a re-selection. A no-op
    *  when already excluded, so each pub triggers exactly one bump. Shared by the
-   *  auto-skip effects (closed / not-pub / low-rated / no-garden) and skip(). */
+   *  auto-skip effects (closed / not-pub / low-rated) and skip(). */
   const addExcluded = useCallback((ref: MutableRefObject<Set<string>>, id: string) => {
     if (ref.current.has(id)) return;
     ref.current = new Set(ref.current).add(id);
@@ -553,7 +519,6 @@ export function useCompass(
         ...autoClosedIdsRef.current,
         ...notPubIdsRef.current,
         ...lowRatedIdsRef.current,
-        ...noGardenIdsRef.current,
       ]));
       // Reported places are excluded by geohash-8 cell too — the coordinate-
       // derived Mapy.cz ids change between fetches, the cell does not.
@@ -587,12 +552,6 @@ export function useCompass(
 
       setCurrentPub(pub);
       setSelectedFilterKey(activeFilterKey);
-      // Only reset revealed when actually changing to a different pub
-      setRevealed((prev) => {
-        if (pub?.id !== currentPubId) return false;
-        return prev;
-      });
-      bumpTargetSelectionRevision((revision) => revision + 1);
     }
     lastPubDataRevisionRef.current = pubDataRevision;
   }, [
@@ -614,7 +573,6 @@ export function useCompass(
     priceMaxCzk,
     activeFilterKey,
     fetchedFilterKey,
-    currentPubId,
     resetExclusions,
   ]);
 
@@ -780,7 +738,7 @@ export function useCompass(
   //   • Otherwise (firmy / unknown / no backend hours) the user's local override
   //     WINS, so their just-submitted edit shows immediately. For hours we
   //     compute isOpenNow / nextChange locally from the structured WeeklyHours so
-  //     the OpenStatusChip stays correct before the backend round-trips.
+  //     the open status stays correct before the backend round-trips.
   const hoursForCurrent = currentPubId ? hoursById.get(currentPubId) : undefined;
   const enrichedPub = useMemo<Pub | null>(() => {
     if (!currentPub) return null;
@@ -976,20 +934,17 @@ export function useCompass(
 
   useEffect(() => {
     if (!hideClosedPubs || !currentPubId) return;
-    if (revealed) return;
     if (hoursStatusForCurrent !== 'ok') return;
     if (isOpenNowForCurrent !== false) return;
 
     addExcluded(autoClosedIdsRef, currentPubId);
-  }, [currentPubId, hideClosedPubs, revealed, hoursStatusForCurrent, isOpenNowForCurrent, addExcluded]);
+  }, [currentPubId, hideClosedPubs, hoursStatusForCurrent, isOpenNowForCurrent, addExcluded]);
 
   // — Auto-hide non-pubs (venueKind === 'not_pub') (NON-BLOCKING) —
   // The backend classifies each place from Firmy.cz categories. A definite
   // 'not_pub' verdict means this is not a drinking spot at all (a sushi place, a
-  // shop, ...), so before reveal the compass walks past it regardless of the
-  // "hide closed" preference. If the user has already revealed the detail, keep
-  // it stable instead of switching to a different pub after the async verdict
-  // arrives. 'pub' / 'maybe' / 'unknown' (incl. older backends and a dormant
+  // shop, ...), so the compass walks past it regardless of the "hide closed"
+  // preference. 'pub' / 'maybe' / 'unknown' (incl. older backends and a dormant
   // backend) change nothing.
   //
   // Loop safety mirrors the auto-closed effect: act only once per id (guarded by
@@ -998,33 +953,22 @@ export function useCompass(
   const venueKindForCurrent = hoursForCurrent?.venueKind;
   useEffect(() => {
     if (!currentPubId) return;
-    if (revealed) return;
     if (venueKindForCurrent !== 'not_pub') return;
 
     addExcluded(notPubIdsRef, currentPubId);
-  }, [currentPubId, revealed, venueKindForCurrent, addExcluded]);
+  }, [currentPubId, venueKindForCurrent, addExcluded]);
 
   // — Lightweight discovery preferences (NON-BLOCKING) —
-  // Skip only definite misses. Unknown rating/garden metadata remains eligible,
+  // Skip only definite misses. Unknown rating metadata remains eligible,
   // so old backends, pending enrichment and offline use do not empty the compass.
   const ratingForCurrent = hoursForCurrent?.rating;
   useEffect(() => {
     if (!preferRatedPubs || !currentPubId) return;
-    if (revealed) return;
     if (typeof ratingForCurrent !== 'number' || !Number.isFinite(ratingForCurrent)) return;
     if (ratingForCurrent >= 4) return;
 
     addExcluded(lowRatedIdsRef, currentPubId);
-  }, [currentPubId, preferRatedPubs, revealed, ratingForCurrent, addExcluded]);
-
-  const hasGardenForCurrent = hoursForCurrent?.hasGarden;
-  useEffect(() => {
-    if (!preferGardenPubs || !currentPubId) return;
-    if (revealed) return;
-    if (hasGardenForCurrent !== false) return;
-
-    addExcluded(noGardenIdsRef, currentPubId);
-  }, [currentPubId, preferGardenPubs, revealed, hasGardenForCurrent, addExcluded]);
+  }, [currentPubId, preferRatedPubs, ratingForCurrent, addExcluded]);
 
   // — Expire resolved hours at their nextChange boundary (NON-BLOCKING) —
   // isOpenNow / openUntil are a snapshot from when the lookup resolved. A user
@@ -1084,10 +1028,9 @@ export function useCompass(
   // the nearest/surprise selection. The normal selection keeps running
   // underneath, so clearing the focus snaps straight back to it.
   const focusedPub = useFocusedPubStore((s) => s.pub);
-  const clearFocusedPub = useFocusedPubStore((s) => s.clear);
 
   // — Bearing / distance —
-  const { bearing, distanceMeters } = useTargetBearing(
+  const { distanceMeters } = useTargetBearing(
     position ? { lat: position.lat, lng: position.lng } : null,
     focusedPub
       ? { lat: focusedPub.lat, lng: focusedPub.lng }
@@ -1095,12 +1038,6 @@ export function useCompass(
         ? null
         : currentPub,
   );
-  const bearingValue = useSharedValue<number | null>(null);
-
-  useEffect(() => {
-    bearingValue.value = bearing;
-  }, [bearing, bearingValue]);
-
   // — Arrival detection —
   const { arrived, dismiss: dismissArrival } = useArrivalDetector({
     distanceMeters,
@@ -1111,29 +1048,6 @@ export function useCompass(
     hapticEnabled,
     soundEnabled,
   });
-
-  // — Arrow rotation —
-  // DEV-ONLY: hardcoded angle for App Store screenshots in the iOS Simulator,
-  // which has no magnetometer. Set to null to use the real device heading.
-  const SCREENSHOT_ARROW_DEG: number | null = __DEV__ ? 30 : null;
-
-  const arrowRotation = useDerivedValue<number | null>(() => {
-    if (SCREENSHOT_ARROW_DEG !== null) {
-      return SCREENSHOT_ARROW_DEG;
-    }
-
-    const currentBearing = bearingValue.value;
-    const currentHeading = smoothedHeading.value;
-
-    if (currentBearing === null || currentHeading === null) {
-      return null;
-    }
-
-    return compassArrowRotation(currentBearing, currentHeading);
-  });
-
-  // — Distance formatted —
-  const distanceFormatted = distanceMeters !== null ? formatDistanceCs(distanceMeters) : null;
 
   // — isLoading —
   // The full-screen loading state must appear ONLY during a genuine cold start:
@@ -1150,13 +1064,6 @@ export function useCompass(
     : filterLookupPending || !pubsLoaded || position === null || !hasSelectedTarget;
 
   // — Actions —
-  const reveal = useCallback(() => {
-    if (!currentPub || filterLookupPending) return;
-
-    setRevealed(true);
-    setRevealedPub(currentPub);
-  }, [currentPub, filterLookupPending, setRevealedPub]);
-
   const reroll = useCallback(() => {
     notePick();
     bumpSurpriseSeed();
@@ -1173,38 +1080,6 @@ export function useCompass(
     addExcluded(skippedIdsRef, id);
   }, [addExcluded, currentPub, notePick]);
 
-  const reportCurrentPub = useCallback(async (reason: PubReportReason): Promise<boolean> => {
-    const pub = currentPub;
-    if (!pub) return false;
-
-    // Hide locally by both signals: the Mapy.cz id (exact match) and the
-    // geohash-8 cell (still matches when a later fetch re-ids the place).
-    addReportedPub(pub.id, geohash8(pub.lat, pub.lng));
-    setRevealed(false);
-    setRevealedPub(null);
-    setExcludeRevision((revision) => revision + 1);
-
-    // Persisted queue with retry — a failed send is re-attempted on the next
-    // launch/foreground instead of being dropped silently.
-    return enqueuePubReport(pub, reason);
-  }, [addReportedPub, currentPub, setRevealedPub]);
-
-  const renameCurrentPub = useCallback(async (suggestedName: string): Promise<boolean> => {
-    const pub = currentPub;
-    const trimmedName = suggestedName.trim().slice(0, 200);
-    if (!pub || !trimmedName || trimmedName === pub.name) return false;
-
-    const renamedPub = { ...pub, name: trimmedName };
-    setCurrentPub(renamedPub);
-    setRevealedPub(renamedPub);
-    renameLocalPub(pub.id, trimmedName);
-    bumpCatalogRevision();
-    void clearPubsSnapshot();
-
-    const entry = buildPubNameCorrectionEntry(pub, trimmedName);
-    return enqueuePubNameCorrection(entry);
-  }, [bumpCatalogRevision, currentPub, setRevealedPub]);
-
   const retrySearch = useCallback(() => {
     forceNextSearchRef.current = true;
     lastTargetPosRef.current = null;
@@ -1220,7 +1095,6 @@ export function useCompass(
     resetExclusions();
     lastExcludeRevisionRef.current = excludeRevision;
     setCurrentPub(null);
-    setRevealed(false);
     setSearchFailed(false);
     setPubsLoaded(false);
     setSearchRetryNonce((nonce) => nonce + 1);
@@ -1232,30 +1106,19 @@ export function useCompass(
   }, []);
 
   return {
-    arrowRotation,
     heading: smoothedHeading,
     distanceMeters,
-    distanceFormatted,
     pub: filterLookupPending ? null : enrichedPub,
-    revealed,
-    reveal,
-    mode,
-    setMode,
     reroll,
     skip,
-    reportCurrentPub,
-    renameCurrentPub,
     retrySearch,
     arrived,
     dismissArrival,
-    headingAccuracy: accuracyDeg,
-    hasMagnetometer,
     permissionState,
     requestPermission,
     isLoading,
     searchFailed,
     currentPosition: position,
     focusedPub,
-    clearFocusedPub,
   };
 }

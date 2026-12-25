@@ -142,12 +142,13 @@ test('a person who chose to browse without location is not asked again', () => {
 });
 
 test('a filter that hides every pub here says so and offers to clear it', () => {
+  useKompasState.setState({ onlyDrunk: true });
   mockKompas.current = kompas({ permissionState: 'granted', position: PRAGUE, filterCount: 1, searchArea: AREA, loadedPubs: [{ id: '1', name: 'U Tygra', lat: 50.085, lng: 14.419 }] });
   const root = render();
   expect(texts(root)).toContain(K().noResultsBody);
   expect(texts(root)).not.toContain(K().summaryAll);
   press(root, K().clearFilters);
-  expect(useKompasState.getState().filters.amenityKeys).toEqual([]);
+  expect(useKompasState.getState().onlyDrunk).toBe(false);
 });
 
 test('a server-side filter with no match here says so', () => {

@@ -43,10 +43,6 @@ interface MapPubPoint {
   visit: VisitedPubSummary | null;
 }
 
-export interface MapPubPointSet {
-  points: MapPubPoint[];
-}
-
 function normalizedCity(city: string | null | undefined): string {
   return (city ?? '').trim().replace(/\s+/g, ' ');
 }
@@ -70,29 +66,23 @@ export function pubOpeningVerdict(pub: Pub): boolean | null {
 }
 
 /**
- * Build the one pub dataset shared by map pins and the result list. A missing
- * opening-hours verdict stays visible: "hide closed" only removes pubs that are
- * explicitly known to be closed.
+ * One point per pub cell: the given pubs with their visits, plus the visited
+ * pubs missing from them.
  */
 export function buildMapPubPoints(
   pubs: Pub[],
   visitedPubs: VisitedPubSummary[],
-  visitedOnly: boolean,
-  hideClosed: boolean,
-  includeMissingVisited = true,
-): MapPubPointSet {
+): MapPubPoint[] {
   const visitedByKey = new Map(visitedPubs.map((visit) => [visit.cacheKey, visit]));
   const byKey = new Map<string, MapPubPoint>();
 
   for (const pub of pubs) {
     const key = geohash8(pub.lat, pub.lng);
     const visit = visitedByKey.get(key) ?? null;
-    if (visitedOnly && !visit) continue;
     byKey.set(key, { key, pub, lat: pub.lat, lng: pub.lng, visit });
   }
 
   for (const visit of visitedPubs) {
-    if (!includeMissingVisited) continue;
     if (byKey.has(visit.cacheKey)) continue;
     byKey.set(visit.cacheKey, {
       key: visit.cacheKey,
@@ -109,12 +99,7 @@ export function buildMapPubPoints(
     });
   }
 
-  const candidates = [...byKey.values()];
-  const points = hideClosed
-    ? candidates.filter((point) => pubOpeningVerdict(point.pub) !== false)
-    : candidates;
-
-  return { points };
+  return [...byKey.values()];
 }
 
 function latestSessionDrinkAt(session: TallySession): string | null {

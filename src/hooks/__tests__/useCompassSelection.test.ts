@@ -5,7 +5,7 @@
  * Focus: how resolved opening hours drive which pub the hook ends up targeting.
  *   • hideClosedPubs ON  → a pub resolving to isOpenNow === false is auto-skipped
  *     to the next nearest, walking one pub at a time until an open/unknown pub
- *     (or null) is reached, unless the user has already revealed that pub.
+ *     (or null) is reached.
  *   • An UNKNOWN-hours pub is NOT skipped (we only hide pubs we KNOW are closed).
  *   • hideClosedPubs OFF → nothing is auto-skipped.
  *   • skip() excludes the current pub and advances to the next nearest.
@@ -25,7 +25,6 @@ import { useSettingsStore } from '@/stores/settingsStore';
 import { usePubStore } from '@/stores/pubStore';
 import { fetchPubHours } from '@/data/hoursClient';
 import type { PubHoursResult } from '@/data/hoursClient';
-import { enqueuePubReport } from '@/data/pubReportQueue';
 import { geohash8 } from '@/data/geohash';
 import { useCompass } from '../useCompass';
 
@@ -59,11 +58,6 @@ jest.mock('@/data/hoursClient', () => ({
   fetchPubHours: jest.fn(),
 }));
 
-jest.mock('@/data/pubReportQueue', () => ({
-  enqueuePubReport: jest.fn(async () => true),
-  flushPubReportQueue: jest.fn(async () => undefined),
-}));
-
 jest.mock('@/compass/useDevicePosition', () => ({
   useDevicePosition: jest.fn(() => ({
     position: { lat: 50.08, lng: 14.42, accuracyMeters: 8 },
@@ -73,18 +67,11 @@ jest.mock('@/compass/useDevicePosition', () => ({
 jest.mock('@/compass/useDeviceHeading', () => ({
   useDeviceHeading: jest.fn(() => ({
     smoothedHeading: { value: 10 },
-    accuracyDeg: 5,
-    hasMagnetometer: true,
   })),
 }));
 
-jest.mock('react-native-reanimated', () => ({
-  useSharedValue: jest.fn((value) => ({ value })),
-  useDerivedValue: jest.fn((factory) => ({ value: factory() })),
-}));
-
 jest.mock('@/compass/useTargetBearing', () => ({
-  useTargetBearing: jest.fn(() => ({ bearing: 30, distanceMeters: 750 })),
+  useTargetBearing: jest.fn(() => ({ distanceMeters: 750 })),
 }));
 
 jest.mock('@/compass/useArrivalDetector', () => ({
@@ -221,14 +208,12 @@ describe('useCompass — hours-aware selection (Skrýt zavřené hospody)', () =
       soundEnabled: false,
       hideClosedPubs: true,
       preferRatedPubs: false,
-      preferGardenPubs: false,
       surpriseSeed: 17,
     });
     usePubStore.setState({
       revealedPub: null,
       reportedPubIds: [],
       reportedCacheKeys: [],
-      isDataLoaded: false,
     });
     (findRandomPubInRadius as jest.Mock).mockReturnValue(OPEN);
   });
@@ -257,42 +242,6 @@ describe('useCompass — hours-aware selection (Skrýt zavřené hospody)', () =
     // CLOSED must have been excluded from the re-selection.
     const lastCall = (findNearestPub as jest.Mock).mock.calls.at(-1)?.[0];
     expect(lastCall?.excludeIds).toContain(CLOSED.id);
-  });
-
-  it('does not auto-skip a closed pub after the user has revealed it', async () => {
-    wireNearestWalk([CLOSED, OPEN]);
-    let resolveHours!: (m: Map<string, PubHoursResult>) => void;
-    (fetchPubHours as jest.Mock).mockImplementation(
-      () =>
-        new Promise<Map<string, PubHoursResult>>((resolve) => {
-          resolveHours = resolve;
-        })
-    );
-
-    const hook = renderCompassHook();
-    await flush();
-
-    expect(hook.result.pub?.id).toBe(CLOSED.id);
-    expect(hook.result.pub?.hoursStatus).toBe('loading');
-
-    act(() => {
-      hook.result.reveal();
-    });
-
-    await act(async () => {
-      resolveHours(new Map([[CLOSED.id, hours({ isOpenNow: false })]]));
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    await flush();
-
-    expect(hook.result.revealed).toBe(true);
-    expect(hook.result.pub?.id).toBe(CLOSED.id);
-    expect(hook.result.pub?.isOpenNow).toBe(false);
-    const allExcludes = (findNearestPub as jest.Mock).mock.calls.flatMap(
-      (c) => c[0]?.excludeIds ?? []
-    );
-    expect(allExcludes).not.toContain(CLOSED.id);
   });
 
   it('walks past multiple known-closed pubs until it finds an open one', async () => {
@@ -434,11 +383,11 @@ describe('useCompass — hours-aware selection (Skrýt zavřené hospody)', () =
     // fresh nearest selection has an EMPTY excludeIds and returns OPEN again.
     (findRandomPubInRadius as jest.Mock).mockReturnValue(OPEN);
     act(() => {
-      hook.result.setMode('surprise');
+      useSettingsStore.getState().setMode('surprise');
     });
     await flush();
     act(() => {
-      hook.result.setMode('nearest');
+      useSettingsStore.getState().setMode('nearest');
     });
     await flush();
 
@@ -459,6 +408,7 @@ describe('useCompass — hours-aware selection (Skrýt zavřené hospody)', () =
     await flush();
     // Auto-skipped CLOSED → on OPEN now.
     expect(hook.result.pub?.id).toBe(OPEN.id);
+    const callsBeforeRetry = (findNearestPub as jest.Mock).mock.calls.length;
 
     act(() => {
       hook.result.retrySearch();
@@ -469,12 +419,8 @@ describe('useCompass — hours-aware selection (Skrýt zavřené hospody)', () =
     // After retry the exclusions were cleared, so the walk starts over from
     // CLOSED — which gets auto-skipped again, landing back on OPEN. The point:
     // the FIRST post-retry nearest call has a clean (empty) excludeIds.
-    const callsAfterRetry = (findNearestPub as jest.Mock).mock.calls;
-    // Find the first call after the retry reset (its excludeIds is empty again).
-    const sawEmptyAfterRetry = callsAfterRetry.some(
-      (c) => (c[0]?.excludeIds ?? []).length === 0
-    );
-    expect(sawEmptyAfterRetry).toBe(true);
+    const firstCallAfterRetry = (findNearestPub as jest.Mock).mock.calls[callsBeforeRetry]?.[0];
+    expect(firstCallAfterRetry?.excludeIds).toEqual([]);
     expect(hook.result.pub?.id).toBe(OPEN.id);
   });
 
@@ -494,7 +440,7 @@ describe('useCompass — hours-aware selection (Skrýt zavřené hospody)', () =
     expect(firstCall?.excludeIds).toContain(OPEN.id);
   });
 
-  it('reportCurrentPub hides the current pub locally and queues the report', async () => {
+  it('a pub reported while it is the target gives way to the next one', async () => {
     wireNearestWalk([OPEN, THIRD]);
     wireHours({
       [OPEN.id]: hours({ isOpenNow: true }),
@@ -505,18 +451,11 @@ describe('useCompass — hours-aware selection (Skrýt zavřené hospody)', () =
     await flush();
     expect(hook.result.pub?.id).toBe(OPEN.id);
 
-    let synced = false;
-    await act(async () => {
-      synced = await hook.result.reportCurrentPub('not_pub');
+    act(() => {
+      usePubStore.getState().addReportedPub(OPEN.id, geohash8(OPEN.lat, OPEN.lng));
     });
     await flush();
 
-    expect(synced).toBe(true);
-    expect(usePubStore.getState().reportedPubIds).toContain(OPEN.id);
-    expect(usePubStore.getState().reportedCacheKeys).toContain(
-      geohash8(OPEN.lat, OPEN.lng)
-    );
-    expect(enqueuePubReport).toHaveBeenCalledWith(OPEN, 'not_pub');
     expect(hook.result.pub?.id).toBe(THIRD.id);
   });
 
@@ -545,10 +484,9 @@ describe('useCompass — hours-aware selection (Skrýt zavřené hospody)', () =
 });
 
 /**
- * Backend venueKind === 'not_pub' hides a place before it is revealed: the
- * compass walks past it to the next eligible pub, exactly like a known-closed
- * pub, but independent of the "hide closed" preference. Once the user is
- * already inspecting a revealed pub, the target stays stable.
+ * Backend venueKind === 'not_pub' hides a place: the compass walks past it to
+ * the next eligible pub, exactly like a known-closed pub, but independent of the
+ * "hide closed" preference.
  */
 describe('useCompass — restaurants that pour beer', () => {
   const RESTAURANT: Pub = { id: 'mapy:restaurant', name: 'Restaurace Na Rohu', lat: 50.0801, lng: 14.4201, placeKind: 'restaurant' };
@@ -559,7 +497,7 @@ describe('useCompass — restaurants that pour beer', () => {
       position: { lat: 50.08, lng: 14.42, accuracyMeters: 8 },
     });
     useSettingsStore.setState({ mode: 'nearest', maxDistanceKm: null, hideClosedPubs: false, surpriseSeed: 17 });
-    usePubStore.setState({ revealedPub: null, reportedPubIds: [], reportedCacheKeys: [], isDataLoaded: false });
+    usePubStore.setState({ revealedPub: null, reportedPubIds: [], reportedCacheKeys: [] });
     wireHours({});
     (findNearestPub as jest.Mock).mockImplementation(
       ({ filterPub }: { filterPub?: (pub: Pub) => boolean }) =>
@@ -613,7 +551,6 @@ describe('useCompass — venueKind not_pub hiding', () => {
       revealedPub: null,
       reportedPubIds: [],
       reportedCacheKeys: [],
-      isDataLoaded: false,
     });
     (findRandomPubInRadius as jest.Mock).mockReturnValue(OPEN);
   });
@@ -656,41 +593,6 @@ describe('useCompass — venueKind not_pub hiding', () => {
     expect(hook.result.pub?.id).toBe(OPEN.id);
     const lastCall = (findNearestPub as jest.Mock).mock.calls.at(-1)?.[0];
     expect(lastCall?.excludeIds).toContain(NOT_PUB.id);
-  });
-
-  it('does not auto-hide a not_pub place after the user has revealed it', async () => {
-    const NOT_PUB: Pub = { id: 'mapy:not_pub', name: 'Sushi Place', lat: 50.08, lng: 14.42 };
-    wireNearestWalk([NOT_PUB, OPEN]);
-    let resolveHours!: (m: Map<string, PubHoursResult>) => void;
-    (fetchPubHours as jest.Mock).mockImplementation(
-      () =>
-        new Promise<Map<string, PubHoursResult>>((resolve) => {
-          resolveHours = resolve;
-        })
-    );
-
-    const hook = renderCompassHook();
-    await flush();
-
-    expect(hook.result.pub?.id).toBe(NOT_PUB.id);
-    act(() => {
-      hook.result.reveal();
-    });
-
-    await act(async () => {
-      resolveHours(new Map([[NOT_PUB.id, hours({ isOpenNow: true, venueKind: 'not_pub' })]]));
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-    await flush();
-
-    expect(hook.result.revealed).toBe(true);
-    expect(hook.result.pub?.id).toBe(NOT_PUB.id);
-    expect(hook.result.pub?.venueKind).toBe('not_pub');
-    const allExcludes = (findNearestPub as jest.Mock).mock.calls.flatMap(
-      (c) => c[0]?.excludeIds ?? []
-    );
-    expect(allExcludes).not.toContain(NOT_PUB.id);
   });
 
   it('does NOT hide pub / maybe / unknown verdicts', async () => {
@@ -750,7 +652,7 @@ describe('useCompass — venueKind not_pub hiding', () => {
   });
 });
 
-describe('useCompass — rating and garden preferences', () => {
+describe('useCompass — rating preferences', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (useDevicePosition as jest.Mock).mockReturnValue({
@@ -763,14 +665,12 @@ describe('useCompass — rating and garden preferences', () => {
       soundEnabled: false,
       hideClosedPubs: true,
       preferRatedPubs: false,
-      preferGardenPubs: false,
       surpriseSeed: 17,
     });
     usePubStore.setState({
       revealedPub: null,
       reportedPubIds: [],
       reportedCacheKeys: [],
-      isDataLoaded: false,
     });
     (findRandomPubInRadius as jest.Mock).mockReturnValue(OPEN);
   });
@@ -816,23 +716,5 @@ describe('useCompass — rating and garden preferences', () => {
     await flush();
 
     expect(hook.result.pub?.id).toBe(UNKNOWN_RATING.id);
-  });
-
-  it('skips a known no-garden pub when the garden preference is enabled', async () => {
-    useSettingsStore.setState({ preferGardenPubs: true });
-    const INSIDE: Pub = { id: 'mapy:inside', name: 'Jen uvnitř', lat: 50.08, lng: 14.42 };
-    wireNearestWalk([INSIDE, OPEN]);
-    wireHours({
-      [INSIDE.id]: hours({ hasGarden: false }),
-      [OPEN.id]: hours({ hasGarden: true }),
-    });
-
-    const hook = renderCompassHook();
-    await flush();
-    await flush();
-
-    expect(hook.result.pub?.id).toBe(OPEN.id);
-    const lastCall = (findNearestPub as jest.Mock).mock.calls.at(-1)?.[0];
-    expect(lastCall?.excludeIds).toContain(INSIDE.id);
   });
 });

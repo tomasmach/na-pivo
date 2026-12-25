@@ -5,7 +5,7 @@ import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import { Icon, type IconName } from '../../components/Icon';
 import { D, T } from '../../components/ui';
-import { C, DISPLAY_FONT, s } from '../../theme';
+import { C, s } from '../../theme';
 import { formatDistance } from './format';
 
 const SIZE = 320;
@@ -155,7 +155,7 @@ export function Dial({
       ) : null}
       {dist && !dim ? (
         <View style={[s.row, { position: 'absolute', top: 182, left: 0, right: 0, justifyContent: 'center', alignItems: 'flex-end', gap: 3 }]} pointerEvents="none">
-          <D s={44} lh={1} style={{ fontFamily: DISPLAY_FONT }}>
+          <D s={44} lh={1}>
             {dist.value}
           </D>
           <T s={15} w={700} c={C.muted} style={{ marginBottom: 4 }}>

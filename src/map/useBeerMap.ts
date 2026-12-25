@@ -26,7 +26,6 @@ import {
 import type { WireVisit } from '@/data/visitsClient';
 import {
   backendPubSearchFilterKey,
-  freshPriceCzks,
   pubMatchesPriceFilter,
   type PubSearchFilters,
 } from '@/data/pubSearchFilters';
@@ -80,12 +79,11 @@ async function readOneShotPosition(maxAgeMs: number): Promise<DevicePosition | n
       (await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
         // A passive map fix must not open Android's location-settings dialog on
-        // every focus; the watcher it replaces never showed it either.
+        // every focus.
         mayShowUserSettingsDialog: false,
       }));
     const { latitude, longitude, accuracy } = fix.coords;
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
-    // The removed watcher also kept the price currency in step with the country.
     void updateCurrencyFromCoordinates(latitude, longitude);
     return { lat: latitude, lng: longitude, accuracyMeters: accuracy ?? 999 };
   } catch {
@@ -123,9 +121,6 @@ export interface BeerMapData {
   pubs: Pub[];
   /** The loaded pubs BEFORE the price cap. */
   loadedPubs: Pub[];
-  /** Known reference prices of the loaded pubs BEFORE the price cap — feeds
-   *  the filter sheet's histogram, which must show the full distribution. */
-  nearbyPrices: number[];
   /** Area of the last pub search, for nearby beer suggestions in the filter. */
   searchArea: BeerSearchArea | null;
   visitedPubs: VisitedPubSummary[];
@@ -134,12 +129,10 @@ export interface BeerMapData {
   position: { lat: number; lng: number; accuracyMeters: number } | null;
   permissionState: PermissionState;
   loadingPubs: boolean;
-  stale: boolean;
   requestPermission: () => Promise<void>;
   /** Take one fresh position fix (locate button); null without permission or a fix. */
   refreshPosition: () => Promise<DevicePosition | null>;
   loadRegion: (region: Region) => void;
-  refresh: () => void;
 }
 
 export function useBeerMap(
@@ -166,12 +159,9 @@ export function useBeerMap(
   const [serverVisits, setServerVisits] = useState<WireVisit[]>([]);
   const [friendActivities, setFriendActivities] = useState<FriendPubActivity[]>([]);
   const [loadingPubs, setLoadingPubs] = useState(false);
-  const [stale, setStale] = useState(false);
-  const [refreshNonce, setRefreshNonce] = useState(0);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [requestedRegion, setRequestedRegion] = useState<Region | null>(null);
   const requestSerial = useRef(0);
-  const forceNextPubFetch = useRef(false);
   const privateReadsSuspended = useRef(false);
   const shownTally = useRef<{ current: TallySession | null; history: TallySession[] } | null>(null);
   const tally = useTallyStore(
@@ -269,16 +259,11 @@ export function useBeerMap(
     void saveVisitsSnapshot(diaryVisits, visitsSnapshotGeneration());
   }, [diaryVisits]);
 
-  const handledRefreshNonce = useRef(0);
   useEffect(() => {
     if (!focused) return;
     privateReadsSuspended.current = false;
     let cancelled = false;
     const generation = visitsSnapshotGeneration();
-    if (refreshNonce !== handledRefreshNonce.current) {
-      handledRefreshNonce.current = refreshNonce;
-      void useAccountStore.getState().refreshDiarySnapshot();
-    }
     void (async () => {
       const [visitSnapshot, friendSnapshot] = await Promise.all([
         loadVisitsSnapshot(),
@@ -303,7 +288,6 @@ export function useBeerMap(
         privateReadsSuspended.current ||
         generation !== visitsSnapshotGeneration()
       ) return;
-      setStale(live === null);
       if (live) {
         setFriendActivities(live);
         lastLivePull = { accountId, generation, at: Date.now() };
@@ -313,7 +297,7 @@ export function useBeerMap(
     return () => {
       cancelled = true;
     };
-  }, [accountId, focused, refreshNonce, signedIn]);
+  }, [accountId, focused, signedIn]);
 
   const hasLive = useMemo(
     () => buildLivePubs(friendActivities, nowMs).length > 0,
@@ -354,11 +338,8 @@ export function useBeerMap(
     const serial = ++requestSerial.current;
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      const force = forceNextPubFetch.current;
-      forceNextPubFetch.current = false;
       setLoadingPubs(true);
       void fetchPubsNear(requestedRegion.latitude, requestedRegion.longitude, controller.signal, {
-        ...(force ? { force: true } : {}),
         radiusKm,
         coverageKm: Math.min(viewportCoverageKm(requestedRegion), radiusKm),
         beerBrandKey,
@@ -379,9 +360,7 @@ export function useBeerMap(
           });
           setLoadedFiltersKey(filtersKey);
         })
-        .catch(() => {
-          if (serial === requestSerial.current) setStale(true);
-        })
+        .catch(() => undefined)
         .finally(() => {
           if (serial === requestSerial.current) setLoadingPubs(false);
         });
@@ -399,7 +378,6 @@ export function useBeerMap(
     hasFilters,
     includeOtherPlaces,
     requestedRegion,
-    refreshNonce,
   ]);
 
   const sessions = useMemo(
@@ -423,10 +401,6 @@ export function useBeerMap(
   }, []);
 
   const loadRegion = useCallback((region: Region) => setRequestedRegion(region), []);
-  const refresh = useCallback(() => {
-    forceNextPubFetch.current = true;
-    setRefreshNonce((value) => value + 1);
-  }, []);
   const visiblePubs = useMemo(() => {
     const loaded = loadedFiltersKey === filtersKey ? pubs : [];
     const discoverable = includeRestaurants ? loaded : loaded.filter((pub) => !isRestaurant(pub));
@@ -435,7 +409,6 @@ export function useBeerMap(
     const cells = new Set(reportedCacheKeys);
     return discoverable.filter((pub) => !ids.has(pub.id) && !cells.has(geohash8(pub.lat, pub.lng)));
   }, [loadedFiltersKey, filtersKey, pubs, includeRestaurants, reportedPubIds, reportedCacheKeys]);
-  const nearbyPrices = useMemo(() => freshPriceCzks(visiblePubs), [visiblePubs]);
   const pricedPubs = useMemo(
     () =>
       priceMinCzk === null && priceMaxCzk === null
@@ -457,7 +430,6 @@ export function useBeerMap(
   return {
     pubs: pricedPubs,
     loadedPubs: visiblePubs,
-    nearbyPrices,
     searchArea,
     visitedPubs,
     visitedCities,
@@ -465,10 +437,8 @@ export function useBeerMap(
     position,
     permissionState,
     loadingPubs,
-    stale,
     requestPermission,
     refreshPosition,
     loadRegion,
-    refresh,
   };
 }

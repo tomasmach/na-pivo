@@ -60,18 +60,11 @@ jest.mock('@/compass/useDevicePosition', () => ({
 jest.mock('@/compass/useDeviceHeading', () => ({
   useDeviceHeading: jest.fn(() => ({
     smoothedHeading: { value: 10 },
-    accuracyDeg: 5,
-    hasMagnetometer: true,
   })),
 }));
 
-jest.mock('react-native-reanimated', () => ({
-  useSharedValue: jest.fn((value) => ({ value })),
-  useDerivedValue: jest.fn((factory) => ({ value: factory() })),
-}));
-
 jest.mock('@/compass/useTargetBearing', () => ({
-  useTargetBearing: jest.fn(() => ({ bearing: 30, distanceMeters: 750 })),
+  useTargetBearing: jest.fn(() => ({ distanceMeters: 750 })),
 }));
 
 jest.mock('@/compass/useArrivalDetector', () => ({

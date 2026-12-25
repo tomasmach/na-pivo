@@ -2,7 +2,7 @@ import { geohash8 } from '@/data/geohash';
 import type { FriendPubActivity } from '@/data/friendsClient';
 import type { WireVisit } from '@/data/visitsClient';
 import type { TallySession } from '@/stores/tallyStore';
-import { buildMapPubPoints, buildLivePubs, buildVisitedCities, buildVisitedPubs, pubOpeningVerdict, withVisitedMarks } from '../mapModel';
+import { buildLivePubs, buildVisitedCities, buildVisitedPubs, pubOpeningVerdict, withVisitedMarks } from '../mapModel';
 
 const PRAGUE = { lat: 50.0876, lng: 14.4214 };
 const BRNO = { lat: 49.1951, lng: 16.6068 };
@@ -77,47 +77,6 @@ describe('pivní mapový model', () => {
         hoursStatus: 'ok',
       }),
     ).toBe(false);
-  });
-
-  it('schová jen známé zavřené hospody a použije stejný dataset pro mapu i seznam', () => {
-    const visited = buildVisitedPubs([visit()], [], []);
-    const result = buildMapPubPoints(
-      [
-        { id: 'closed', name: 'Zavřeno', ...PRAGUE, isOpenNow: false, hoursStatus: 'ok' },
-        { id: 'open', name: 'Otevřeno', ...BRNO, isOpenNow: true, hoursStatus: 'ok' },
-        { id: 'unknown', name: 'Bez otevíračky', lat: 49.2, lng: 16.61 },
-      ],
-      visited,
-      false,
-      true,
-    );
-
-    expect(result.points.map((point) => point.pub.name)).toEqual(['Otevřeno', 'Bez otevíračky']);
-  });
-
-  it('nevrátí zavřenou navštívenou hospodu zpět jako bod bez otevíračky', () => {
-    const visited = buildVisitedPubs([visit()], [], []);
-    const result = buildMapPubPoints(
-      [{ id: 'closed', name: 'Zavřeno', ...PRAGUE, isOpenNow: false, hoursStatus: 'ok' }],
-      visited,
-      true,
-      true,
-    );
-
-    expect(result.points).toEqual([]);
-  });
-
-  it('při aktivním serverovém filtru nepřimíchá navštívené hospody mimo výsledky', () => {
-    const visited = buildVisitedPubs([visit()], [], []);
-    const result = buildMapPubPoints(
-      [{ id: 'match', name: 'Filtrovaná hospoda', ...BRNO }],
-      visited,
-      false,
-      false,
-      false,
-    );
-
-    expect(result.points.map((point) => point.pub.name)).toEqual(['Filtrovaná hospoda']);
   });
 
   it('sloučí serverové a lokální návštěvy bez zdvojení stejného client id', () => {

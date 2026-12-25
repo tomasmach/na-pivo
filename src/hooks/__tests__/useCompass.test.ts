@@ -29,10 +29,6 @@ jest.mock('@/data/pubs', () => ({
   fetchPubsNear: jest.fn(async () => undefined),
 }));
 
-jest.mock('@/data/pubReportsClient', () => ({
-  reportPubIssue: jest.fn(async () => true),
-}));
-
 jest.mock('@/compass/useDevicePosition', () => ({
   useDevicePosition: jest.fn(() => ({
     position: {
@@ -46,19 +42,11 @@ jest.mock('@/compass/useDevicePosition', () => ({
 jest.mock('@/compass/useDeviceHeading', () => ({
   useDeviceHeading: jest.fn(() => ({
     smoothedHeading: { value: 10 },
-    accuracyDeg: 5,
-    hasMagnetometer: true,
   })),
-}));
-
-jest.mock('react-native-reanimated', () => ({
-  useSharedValue: jest.fn((value) => ({ value })),
-  useDerivedValue: jest.fn((factory) => ({ value: factory() })),
 }));
 
 jest.mock('@/compass/useTargetBearing', () => ({
   useTargetBearing: jest.fn(() => ({
-    bearing: 30,
     distanceMeters: 750,
   })),
 }));
@@ -185,7 +173,7 @@ describe('useCompass', () => {
     expect(hook.result.pub).toBe(pub);
   });
 
-  it('keeps a revealed pub visible through location jitter within reported accuracy', async () => {
+  it('keeps the pub in place through location jitter within reported accuracy', async () => {
     const nearbyPub: Pub = {
       id: 'osm:nearby',
       name: 'Nearby Pub',
@@ -224,12 +212,6 @@ describe('useCompass', () => {
 
     expect(hook.result.pub).toBe(nearbyPub);
 
-    act(() => {
-      hook.result.reveal();
-    });
-
-    expect(hook.result.revealed).toBe(true);
-
     const callsBeforeJitter = (findNearestPub as jest.Mock).mock.calls.length;
     (findNearestPub as jest.Mock).mockReturnValue(jitterPub);
 
@@ -249,7 +231,6 @@ describe('useCompass', () => {
 
     expect((findNearestPub as jest.Mock).mock.calls).toHaveLength(callsBeforeJitter);
     expect(hook.result.pub).toBe(nearbyPub);
-    expect(hook.result.revealed).toBe(true);
   });
 
   it('does not flash the loading screen when switching modes', async () => {
@@ -281,7 +262,7 @@ describe('useCompass', () => {
     const rendersBeforeSwitch = hook.loadingLog.length;
 
     act(() => {
-      hook.result.setMode('surprise');
+      useSettingsStore.getState().setMode('surprise');
     });
 
     await act(async () => {

@@ -104,7 +104,7 @@ export function buildPubSuggestions({
     normalizedSessions.filter((session) => !excludedClientIds.has(session.clientId)),
     catalog,
   );
-  const { points } = buildMapPubPoints(catalog, visits, false, false);
+  const points = buildMapPubPoints(catalog, visits);
   const currentPosition = position && validPosition(position) ? position : null;
   const candidates = points.map((point) => ({
     key: point.key,
