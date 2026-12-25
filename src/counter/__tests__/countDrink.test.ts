@@ -77,6 +77,15 @@ it('keeps a home beer out of pub visits and community menus', () => {
   expect(useCommunityStore.getState().overrides).toEqual({});
 });
 
+it('leaves the pub menu alone when a beer is added for an earlier day', () => {
+  const yesterday = new Date(Date.now() - 24 * 3600000).toISOString();
+
+  countDrink(PUB, { name: 'Kozel 11°', priceCzk: 45 }, { at: yesterday });
+
+  expect(enqueueDrink).toHaveBeenCalledWith(expect.objectContaining({ beer: { name: 'Kozel 11°', price_czk: 45 } }), { deliver: false });
+  expect(useCommunityStore.getState().overrides).toEqual({});
+});
+
 it('files a backdated drink from an earlier day into history, never into the live evening', () => {
   countDrink(PUB, { name: 'Kozel 11°', priceCzk: 52 });
   const twoDaysAgo = new Date(Date.now() - 2 * 24 * 3600000).toISOString();
