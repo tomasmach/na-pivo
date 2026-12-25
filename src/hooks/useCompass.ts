@@ -18,7 +18,12 @@ import { fetchPubHours, type PubHoursResult } from '@/data/hoursClient';
 import { geohash8 } from '@/data/geohash';
 import { pubMatchesPriceFilter } from '@/data/pubSearchFilters';
 import type { CommunityBeer, WeeklyHours } from '@/data/communityClient';
-import { closedAt, computeOpenState, isOnPragueTime } from '@/data/communityHours';
+import {
+  closedAt,
+  computeOpenState,
+  isOnPragueTime,
+  parseOsmOpeningHoursToWeeklyHours,
+} from '@/data/communityHours';
 import { recordWalkingSample } from '@/data/walkingTelemetry';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { usePubStore } from '@/stores/pubStore';
@@ -105,6 +110,13 @@ function hoursStateFromResult(result: PubHoursResult, status: HoursStatus): PubH
     hasGarden: result.hasGarden,
     venueKind: result.venueKind,
   };
+}
+
+function openStateFromSavedHours(pub: Pub): Pick<Pub, 'isOpenNow' | 'nextChange'> | null {
+  const now = new Date();
+  if (pub.hoursStatus !== 'ok' || typeof pub.isOpenNow !== 'boolean' || !isOnPragueTime(now)) return null;
+  const hours = parseOsmOpeningHoursToWeeklyHours(pub.openingHours);
+  return hours && computeOpenState(hours, now);
 }
 
 function hasMovedEnoughForRetarget(current: TargetPosition, previous: TargetPosition): boolean {
@@ -770,6 +782,14 @@ export function useCompass(
     let hoursSource = hoursForCurrent?.source ?? undefined;
     let communityHours = hoursForCurrent?.communityHours ?? undefined;
 
+    const hasServerAnswer = hoursForCurrent?.isOpenNow !== undefined;
+    const saved = hasServerAnswer ? null : openStateFromSavedHours(currentPub);
+    if (saved) {
+      isOpenNow = saved.isOpenNow ?? null;
+      nextChange = saved.nextChange ?? null;
+      hoursStatus = 'ok';
+    }
+
     if (overrideForCurrent?.hours && !backendIsCommunity) {
       // Local override wins over firmy/unknown — compute the live state locally.
       const local = computeOpenState(overrideForCurrent.hours);
@@ -808,7 +828,7 @@ export function useCompass(
       false;
 
     // Nothing to merge → return the bare pub for referential stability.
-    if (!hoursForCurrent && !overrideForCurrent) return currentPub;
+    if (!hoursForCurrent && !overrideForCurrent) return saved ? { ...currentPub, ...saved } : currentPub;
 
     return {
       ...currentPub,

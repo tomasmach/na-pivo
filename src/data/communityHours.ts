@@ -446,10 +446,12 @@ export function computeOpenState(hours: WeeklyHours, now: Date = new Date()): Op
   // OR an un-shifted segment that started before midnight Monday).
   const nowCandidates = [nowMinutesOfWeek, nowMinutesOfWeek + WEEK];
   let openSegmentEnd: number | null = null;
+  let matchedMinute = nowMinutesOfWeek;
   for (const t of nowCandidates) {
     for (const [s, e] of allSegments) {
       if (s <= t && t < e) {
         openSegmentEnd = e;
+        matchedMinute = t;
         break;
       }
     }
@@ -471,6 +473,7 @@ export function computeOpenState(hours: WeeklyHours, now: Date = new Date()): Op
         }
       }
     }
+    if (end - matchedMinute >= WEEK) return { isOpenNow: true, nextChange: null };
     return {
       isOpenNow: true,
       nextChange: toLocalIso(new Date(now.getTime() + (end - nowMinutesOfWeek) * 60000)),
