@@ -18,7 +18,7 @@ import { fetchPubHours, type PubHoursResult } from '@/data/hoursClient';
 import { geohash8 } from '@/data/geohash';
 import { pubMatchesPriceFilter } from '@/data/pubSearchFilters';
 import type { CommunityBeer, WeeklyHours } from '@/data/communityClient';
-import { computeOpenState } from '@/data/communityHours';
+import { closedAt, computeOpenState, isOnPragueTime } from '@/data/communityHours';
 import { recordWalkingSample } from '@/data/walkingTelemetry';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { usePubStore } from '@/stores/pubStore';
@@ -45,6 +45,7 @@ const PENDING_HOURS_RETRY_DELAYS_MS = [10_000, 30_000, 90_000, 300_000] as const
 /** Skips/rerolls closer together than this are flipping through pubs; the
  *  hours lookup then waits until the user stops for this long. */
 const HOURS_SETTLE_MS = 600;
+const REOPENED_PUB_CHECK_MS = 60_000;
 
 type TargetPosition = {
   lat: number;
@@ -414,6 +415,7 @@ export function useCompass(
   // it only needs to drive a re-selection — not a refetch — when it changes.
   const lastPriceMinRef = useRef<number | null>(priceMinCzk);
   const lastPriceMaxRef = useRef<number | null>(priceMaxCzk);
+  const lastHideClosedRef = useRef(hideClosedPubs);
   const lastPubDataRevisionRef = useRef<number>(pubDataRevision);
   // Track the excludeRevision the current target was selected against, so the
   // selection effect recomputes when (and only when) the exclusion set changes.
@@ -469,7 +471,8 @@ export function useCompass(
     const localFilterChanged =
       priceMinCzk !== lastPriceMinRef.current ||
       priceMaxCzk !== lastPriceMaxRef.current ||
-      includeRestaurants !== lastIncludeRestaurantsRef.current;
+      includeRestaurants !== lastIncludeRestaurantsRef.current ||
+      hideClosedPubs !== lastHideClosedRef.current;
     const pubDataChanged =
       (beerBrandChanged || amenityFilterChanged || otherPlacesChanged) &&
       pubDataRevision !== lastPubDataRevisionRef.current;
@@ -509,6 +512,7 @@ export function useCompass(
       lastIncludeOtherPlacesRef.current = includeOtherPlaces;
       lastPriceMinRef.current = priceMinCzk;
       lastPriceMaxRef.current = priceMaxCzk;
+      lastHideClosedRef.current = hideClosedPubs;
       lastIncludeRestaurantsRef.current = includeRestaurants;
       lastPubDataRevisionRef.current = pubDataRevision;
       lastExcludeRevisionRef.current = excludeRevision;
@@ -524,9 +528,21 @@ export function useCompass(
       // derived Mapy.cz ids change between fetches, the cell does not.
       const excludeCacheKeys = reportedCacheKeys;
 
+      const now = new Date();
+      const saysClosed = closedAt(now);
+      const trustsSavedHours = hideClosedPubs && isOnPragueTime(now);
+      const isKnownClosed = (candidate: Pub) => {
+        const serverReadHours =
+          candidate.hoursStatus === 'ok' && typeof candidate.isOpenNow === 'boolean';
+        if (!trustsSavedHours || !serverReadHours || !saysClosed(candidate.openingHours)) return false;
+        const cell = geohash8(candidate.lat, candidate.lng);
+        return !useCommunityStore.getState().overrides[cell]?.hours;
+      };
+
       const filterPub = (candidate: Pub) =>
         (includeRestaurants || !isRestaurant(candidate)) &&
-        pubMatchesPriceFilter(candidate, priceMinCzk, priceMaxCzk);
+        pubMatchesPriceFilter(candidate, priceMinCzk, priceMaxCzk) &&
+        !isKnownClosed(candidate);
 
       const pub =
         mode === 'nearest'
@@ -571,6 +587,7 @@ export function useCompass(
     includeRestaurants,
     priceMinCzk,
     priceMaxCzk,
+    hideClosedPubs,
     activeFilterKey,
     fetchedFilterKey,
     resetExclusions,
@@ -939,6 +956,16 @@ export function useCompass(
 
     addExcluded(autoClosedIdsRef, currentPubId);
   }, [currentPubId, hideClosedPubs, hoursStatusForCurrent, isOpenNowForCurrent, addExcluded]);
+
+  const everythingLooksClosed = hideClosedPubs && hasSelectedTarget && !currentPubId;
+  useEffect(() => {
+    if (!everythingLooksClosed) return;
+    const timer = setInterval(
+      () => setExcludeRevision((revision) => revision + 1),
+      REOPENED_PUB_CHECK_MS,
+    );
+    return () => clearInterval(timer);
+  }, [everythingLooksClosed]);
 
   // — Auto-hide non-pubs (venueKind === 'not_pub') (NON-BLOCKING) —
   // The backend classifies each place from Firmy.cz categories. A definite
