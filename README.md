@@ -40,7 +40,7 @@ nvm use
 npm ci
 npm run typecheck
 npm run lint
-npm test -- --runInBand
+npm test
 npm run audit:ci
 
 cd backend

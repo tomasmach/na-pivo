@@ -49,7 +49,7 @@ jobs:
         run: npm run lint
 
       - name: Test
-        run: npm test -- --runInBand
+        run: npm test
 
   backend:
     name: Backend checks
@@ -74,8 +74,8 @@ jobs:
 
       - name: Compile translations
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gettext
+          sudo apt-get install -y --no-install-recommends gettext ||
+            { sudo apt-get update && sudo apt-get install -y --no-install-recommends gettext; }
           uv run python manage.py compilemessages --ignore=.venv
 
       - name: Lint
@@ -90,12 +90,23 @@ jobs:
         run: uv run pip-audit --ignore-vuln CVE-2026-137940
 
       - name: Test
-        run: uv run pytest
+        # Production runs on PostgreSQL, so only the PostgreSQL job rewinds migrations.
+        run: uv run pytest -n auto -m "not schema_rewind"
 
   backend-postgres:
-    name: Backend PostgreSQL tests
+    name: Backend PostgreSQL (${{ matrix.suite }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: api
+            select: -m "not schema_rewind" pubs/api/tests
+          - suite: everything else
+            select: -m "not schema_rewind" --ignore=pubs/api/tests
+          - suite: schema rewind
+            select: -m schema_rewind
     defaults:
       run:
         working-directory: backend
@@ -112,9 +123,9 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd "pg_isready -U napivo -d napivo"
-          --health-interval 10s
+          --health-interval 2s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 25
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -131,12 +142,23 @@ jobs:
 
       - name: Compile translations
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gettext
+          sudo apt-get install -y --no-install-recommends gettext ||
+            { sudo apt-get update && sudo apt-get install -y --no-install-recommends gettext; }
           uv run python manage.py compilemessages --ignore=.venv
 
       - name: Test
-        run: uv run pytest
+        run: uv run pytest -n auto ${{ matrix.select }}
+
+  # The required check on dev: it passes only when every PostgreSQL suite passed.
+  backend-postgres-result:
+    name: Backend PostgreSQL tests
+    needs: backend-postgres
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check every suite passed
+        run: test "${{ needs.backend-postgres.result }}" = success
 
   pull-request-shape:
     name: Pull request shape

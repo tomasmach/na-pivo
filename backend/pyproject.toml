@@ -38,6 +38,7 @@ dev = [
     "pytest-django>=4.12.0",
     "pytest-asyncio>=1.0.0",
     "ruff>=0.16.1",
+    "pytest-xdist>=3.9.0",
 ]
 
 [tool.pytest.ini_options]
@@ -46,6 +47,9 @@ python_files = ["tests.py", "test_*.py", "*_test.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
 asyncio_mode = "auto"
+markers = [
+    "schema_rewind: migrates the whole database back and forward again; CI gives these their own runner",
+]
 
 [tool.ruff]
 line-length = 100
