@@ -147,6 +147,8 @@ Tohle už jednou bylo a bylo zabito, spolu s glow, smyčkami a ukazateli výše:
   ani celkové skóre, každý řádek říká jen, kdo vede v něm. Kdo nesdílí pití, souboj
   nemá a obrazovka nekreslí nuly. Útrata se ukáže, jen když ji zapnuli oba, a
   chybějící ceny nejsou nula.
+- **Žebříček party** řadí mě a přijaté kamarády podle piv, hospod a mapování. Kdo
+  pití nesdílí, je v něm bez čísel a bez pořadí.
 - **iPhone Duo** (`src/newlook/duo/`): navigace a akce stránky stojí ve sloupci
   u hodin, kniha dělí tab v ohybu na obrazovku a její dvojče. Pravá půlka je tichá:
   jantarové tlačítko je v ní šedé, výběr vlevo nese `C.yellowSoft`.
@@ -164,8 +166,6 @@ Tohle už jednou bylo a bylo zabito, spolu s glow, smyčkami a ukazateli výše:
   ([alcohol-estimate](docs/decisions/alcohol-estimate.md)).
 - **Vítěz hry na pití.** Hra na pití nikoho nekorunuje
   ([party-games](docs/decisions/party-games.md)).
-- **Podium nad partou.** Pořadí od prvního k poslednímu je korunovace, které se
-  vyhýbáme. Proto je Souboj dvojice.
 
 ## Otevřená rozhodnutí
 

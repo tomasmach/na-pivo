@@ -7713,10 +7713,8 @@ class FriendDuelView(APIView):
     GET /v1/friends/<account_id>/duel?window=30d|180d|all
 
     The Souboj: my numbers against one accepted friend's, discipline by
-    discipline. Deliberately NOT a board — a board has a first place, and a
-    drinking game has no winner (DESIGN.md §"Co nedělat"). Several disciplines
-    against one person is a comparison; one discipline against everyone is a
-    podium for who drank most.
+    discipline. Deliberately NOT a board: it compares two people and names no
+    overall winner. The ranking of the whole party is PartyLeaderboardView.
 
     Only accepted friends, and only when the friend shares their drink feed:
     counters built from ``DrinkLog`` are the private diary, and being findable
