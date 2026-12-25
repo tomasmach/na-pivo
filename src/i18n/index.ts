@@ -22,7 +22,6 @@ const counts = locale === 'en' ? enCounts : csCounts;
 
 export const formatVolume = locale === 'en' ? enCounts.formatVolume : formatVolumeCs;
 export const beerCountLabel = counts.beerCountLabel;
-export const peopleCountLabel = counts.peopleCountLabel;
 
 /** Locale-aware "1 beer / 3 beers" style plural: give both language shapes. */
 export function plural(

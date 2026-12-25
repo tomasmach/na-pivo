@@ -9,7 +9,7 @@
  *
  * Privacy note: calling the backend sends the pub name + coordinates to OUR
  * server, which is new data egress beyond Mapy.cz. This is disclosed in
- * cs.privacy.body and PRIVACY_POLICY.md.
+ * PRIVACY_POLICY.md.
  */
 
 import type { HoursStatus, Pub, VenueKind } from './pubs';
