@@ -175,7 +175,7 @@ let _inflight: Promise<void> | null = null;
 let _inflightRequestKey = "";
 let _lastPositionArea: FetchedArea | null = null;
 let _positionAreaVersion = 0;
-let _savedArea: Pick<FetchedArea, "lat" | "lng" | "radiusKm" | "fetchedAt"> | null = null;
+let _savedArea: SavedArea | null = null;
 let _positionIsKnown = false;
 /** Whether we have already attempted to hydrate from AsyncStorage this session.
  *  The persisted snapshot is only consulted once, on the first fetchPubsNear
@@ -198,6 +198,8 @@ interface FetchedArea {
   isViewport: boolean;
   fetchedAt: number;
 }
+
+type SavedArea = Pick<FetchedArea, "lat" | "lng" | "radiusKm" | "coveredKm" | "fetchedAt">;
 
 interface FetchPubsNearOptions {
   force?: boolean;
@@ -310,8 +312,8 @@ async function loadSnapshot(maxAgeMs: number): Promise<PubsSnapshot | null> {
     ) {
       return null;
     }
-    const { centerLat: lat, centerLng: lng, radiusKm, savedAt: fetchedAt } = parsed;
-    _savedArea ??= { lat, lng, radiusKm, fetchedAt };
+    const { centerLat: lat, centerLng: lng, radiusKm, coveredKm = radiusKm, savedAt: fetchedAt } = parsed;
+    _savedArea ??= { lat, lng, radiusKm, coveredKm, fetchedAt };
     if (Date.now() - parsed.savedAt > maxAgeMs) return null;
     return parsed;
   } catch {
@@ -532,10 +534,9 @@ function cacheCovers(
 
 function savedAreaIsBetter(area: FetchedArea): boolean {
   if (!_savedArea || area.radiusKm >= _savedArea.radiusKm) return false;
-  const { lat, lng, radiusKm, fetchedAt } = _savedArea;
   const maxAgeMs = _positionIsKnown ? STALE_SNAPSHOT_MAX_AGE_MS : SNAPSHOT_TTL_MS;
-  if (Date.now() - fetchedAt > maxAgeMs) return false;
-  return area.isViewport || gateCovers(lat, lng, radiusKm, area.lat, area.lng, area.radiusKm);
+  if (Date.now() - _savedArea.fetchedAt > maxAgeMs) return false;
+  return area.isViewport || stillKnowsNearestPub(_savedArea, area.lat, area.lng);
 }
 
 async function saveArea(area: FetchedArea): Promise<void> {
@@ -575,7 +576,11 @@ function showArea(area: FetchedArea): void {
  * A result cut off at the backend cap ends at coveredKm, so in a dense city the
  * nearest pub of someone near that edge may be missing from it.
  */
-function stillKnowsNearestPub(area: FetchedArea, lat: number, lng: number): boolean {
+function stillKnowsNearestPub(
+  area: Pick<FetchedArea, "lat" | "lng" | "radiusKm" | "coveredKm">,
+  lat: number,
+  lng: number,
+): boolean {
   if (!gateCovers(area.lat, area.lng, area.radiusKm, lat, lng, area.radiusKm)) return false;
   return (
     area.coveredKm >= area.radiusKm ||

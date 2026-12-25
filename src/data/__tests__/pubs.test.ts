@@ -676,6 +676,23 @@ describe("the area around the person next to the map viewport", () => {
     expect(await saved()).toMatchObject({ centerLat: PANNED.lat, radiusKm: 3 });
   });
 
+  it("replaces a wide area cut off at 300 pubs once the person walks towards its edge", async () => {
+    const pubsNorthOf = (lat: number) =>
+      Array.from({ length: 300 }, (_, i): Pub => ({
+        id: `${lat}-${i}`, name: "Hospoda", lat: lat + i / 300 / 111.2, lng: PERSON.lng,
+      }));
+    search.mockImplementation(async (lat: number) => pubsNorthOf(lat));
+    await compassFetch();
+    const walked = { lat: PERSON.lat + 0.8 / 111.2, lng: PERSON.lng };
+
+    await fetchPubsNear(walked.lat, walked.lng, undefined, { radiusKm: 3, force: true });
+    await flushMicrotasks();
+
+    const saved = JSON.parse((await AsyncStorage.getItem(SNAPSHOT_KEY))!);
+    expect(saved.radiusKm).toBe(3);
+    expect(saved.centerLat).toBeCloseTo(walked.lat, 2);
+  });
+
   it("saves the viewport over a wide area too old for the map without location", async () => {
     await compassFetch();
     _reset();
