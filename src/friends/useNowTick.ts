@@ -6,8 +6,7 @@
  * on foreground so stale "před N min" / "ještě N h" labels jump to the truth.
  *
  * `useNowTick()` returns the current epoch ms and re-renders subscribers once a
- * minute. `formatRelative` / `formatExpiry` are pure helpers; pass the ticked
- * value as `now` so they recompute on each tick (default `Date.now()`).
+ * minute.
  */
 
 import { useSyncExternalStore } from 'react';

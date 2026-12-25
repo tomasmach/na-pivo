@@ -80,7 +80,6 @@ jest.mock('expo-router', () => {
     ThemeProvider: ({ children }: { children: React.ReactNode }) => children,
     useRouter: () => router,
     usePathname: () => '/',
-    useRootNavigationState: () => undefined,
   };
 });
 
@@ -118,10 +117,7 @@ jest.mock('@/data/addedPubsQueue', () => ({
 jest.mock('@/data/drinksQueue', () => mockResolved('flushDrinksQueue'));
 jest.mock('@/data/deleteDrinksQueue', () => mockResolved('flushDeleteDrinksQueue'));
 jest.mock('@/data/updateDrinksQueue', () => mockResolved('flushUpdateDrinksQueue'));
-jest.mock('@/data/pubRatingsSync', () => ({
-  ...mockResolved('restorePubRatings'),
-  installPubRatingsSync: jest.fn(() => () => undefined),
-}));
+jest.mock('@/data/pubRatingsSync', () => mockResolved('restorePubRatings'));
 jest.mock('@/data/pubFavoritesSync', () => ({
   ...mockResolved('restorePubFavorites'),
   installPubFavoritesSync: jest.fn(() => () => undefined),

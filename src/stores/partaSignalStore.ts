@@ -1,10 +1,10 @@
 /**
- * Lightweight, in-memory Parta signal bus (Parta 3.0 §D1).
+ * Lightweight, in-memory Parta signal bus.
  *
  * Two consumers read this store WITHOUT touching the heavier friends dashboard:
  *   - The tab layout badges Parta from `pendingRequests` / `unread` /
  *     `liveNow` (a count for pending requests, else an empty badge).
- *   - FriendsScreen consumes `pendingRefresh` (+ optional `focusTarget`) to force
+ *   - PartaScreen consumes `pendingRefresh` (+ optional `focusTarget`) to force
  *     a reload when a push tap or invite claim needs fresh data.
  *
  * Not persisted — it mirrors live server state and is repopulated on every
@@ -26,7 +26,7 @@ interface PartaSignalState {
   unread: number;
   /** A friend is live-now (drives the breathing dot). */
   liveNow: boolean;
-  /** True when FriendsScreen should force a refresh on its next focus. */
+  /** True when PartaScreen should force a refresh on its next focus. */
   pendingRefresh: boolean;
   /** Where to scroll after that refresh, when a push payload named a target. */
   focusTarget: PartaFocusTarget | null;
@@ -34,11 +34,11 @@ interface PartaSignalState {
   setSignal: (signal: { pendingRequests: number; unread: number; liveNow: boolean }) => void;
   /**
    * Nudge the badge from a foreground push receipt, before any fetch runs, so it
-   * lights up even on a tab that hasn't mounted FriendsScreen yet (§D1). The next
+   * lights up even on a tab that hasn't mounted PartaScreen yet. The next
    * dashboard/live fetch overwrites these with authoritative server counts.
    */
   bumpFromPush: (kind: string) => void;
-  /** Ask FriendsScreen to refresh (push tap / claim), optionally at a target. */
+  /** Ask PartaScreen to refresh (push tap / claim), optionally at a target. */
   requestRefresh: (target?: Partial<PartaFocusTarget>) => void;
   /** Consume the pending-refresh flag, returning any focus target and clearing it. */
   consumeRefresh: () => PartaFocusTarget | null;

@@ -627,7 +627,7 @@ function friendTapPayload(response: ExpoNotifications.NotificationResponse | nul
 /**
  * Subscribe to friend pushes RECEIVED (not tapped) while the app is foregrounded,
  * so the Parta tab badge lights up even on another tab that hasn't mounted
- * FriendsScreen yet (§D1). Fires the notification's `kind` back to the caller.
+ * PartaScreen yet. Fires the notification's `kind` back to the caller.
  */
 export function subscribeFriendPushReceived(
   onReceived: (kind: string) => void,

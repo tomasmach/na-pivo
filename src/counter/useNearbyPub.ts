@@ -89,8 +89,7 @@ export function useNearbyPub({ pauseWhenPinned = false }: UseNearbyPubOptions = 
   const [hasFix, setHasFix] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
   // Outside ("ctx:*") sessions are not pubs: their key is no geohash, so the
-  // stand-in/pinning logic below must never see them — CounterScreen owns the
-  // outside mode entirely.
+  // stand-in/pinning logic below must never see them.
   const activeSessionPubKey = useTallyStore((state) =>
     state.current && state.current.drinks.length > 0 && !isContextPubKey(state.current.pubKey)
       ? state.current.pubKey

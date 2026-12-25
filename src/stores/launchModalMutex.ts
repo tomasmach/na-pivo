@@ -2,12 +2,10 @@
  * Launch-modal mutex — at most ONE launch popup presents at a time.
  *
  * Two sibling RN Modals visible at once wedge the whole UI on iOS (the second
- * never presents but blocks touches until the app restarts). WhatsNewModal is
- * the head of the chain (everything gates on releaseStore.checkSettled +
- * pendingNote); the popups behind it (pub-reminder onboarding, contest
- * results) race each other, so they claim this mutex before presenting and
- * release it on dismiss. A waiter re-claims automatically when the holder
- * releases (components subscribe to `holder`).
+ * never presents but blocks touches until the app restarts). The
+ * launch popups (see useProfilWatchers) race each other, so they claim this
+ * mutex before presenting and release it on dismiss. A waiter re-claims
+ * automatically when the holder releases (components subscribe to `holder`).
  */
 
 import { create } from 'zustand';
