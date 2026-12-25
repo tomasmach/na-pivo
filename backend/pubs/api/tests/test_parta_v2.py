@@ -584,7 +584,7 @@ def test_duel_month_window_and_recent_together_beers(client, party):
             client_updated_at=evening,
         )
     _beer(host, evening)
-    _beer(host, evening + timedelta(minutes=20))
+    _beer(host, evening)
     _beer(guest, evening)
 
     duel = client.get(f"/v1/friends/{guest.public_id}/duel?window=month", **_auth(token)).json()

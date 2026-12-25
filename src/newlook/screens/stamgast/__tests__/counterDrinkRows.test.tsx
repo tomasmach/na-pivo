@@ -66,6 +66,13 @@ const { useTallyStore } = require('@/stores/tallyStore');
 const { useCounterNudges } = require('@/newlook/screens/stamgast/counterActions');
 const { StamgastScreen } = require('@/newlook/screens/stamgast/StamgastScreen');
 
+jest.useFakeTimers({
+  now: new Date(2026, 11, 23, 20),
+  doNotFake: [
+    'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate',
+    'nextTick', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance',
+  ],
+});
 const startedAt = new Date(Date.now() - 20 * 60000).toISOString();
 const drink = (id: string, minutes: number) => ({ id, at: new Date(Date.now() - minutes * 60000).toISOString(), beerName: 'Pilsner Urquell 12°', volumeMl: 500, syncStatus: 'sent' as const });
 const session: TallySession = {
