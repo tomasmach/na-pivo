@@ -137,6 +137,8 @@ describe('live pub pings in Parta', () => {
       ['ping-mine', true, 'pub'],
       ['ping-friend', false, 'pub'],
     ]);
+    expect(rows[0].lat).toBeCloseTo(50.08796, 4);
+    expect(rows[0].lng).toBeCloseTo(14.41664, 4);
   });
 
   it('shows pings next to the plans after a load', async () => {

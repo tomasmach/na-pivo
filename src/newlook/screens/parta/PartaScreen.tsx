@@ -250,12 +250,18 @@ export function PartaScreen() {
   useEffect(() => {
     if (!pendingRefresh) return;
     const target = usePartaSignalStore.getState().consumeRefresh();
-    void usePartaStore.getState().reload().then(() => {
-      const id = target?.activityId;
-      if (id && usePartaStore.getState().plans?.some((plan) => plan.id === id)) {
-        router.push({ pathname: '/nv/plan/[id]', params: { id } });
-      }
-    });
+    const { load, reload } = usePartaStore.getState();
+    const id = target?.activityId;
+    if (!id) {
+      void reload();
+      return;
+    }
+    const openTarget = () => {
+      const isLoaded = !!usePartaStore.getState().plans?.some((plan) => plan.id === id);
+      if (isLoaded) router.push({ pathname: '/nv/plan/[id]', params: { id } });
+      return isLoaded;
+    };
+    void load().then(() => openTarget() || reload().then(openTarget));
   }, [pendingRefresh, router]);
 
   const friends = dashboard?.friends ?? [];
