@@ -385,22 +385,6 @@ def check_nickname(value: str, account: Account | None = None) -> tuple[bool, st
     return True, None
 
 
-def set_nickname(account: Account, value: str | None) -> Account:
-    """Set (or clear) the account's nickname. Empty/None clears it to NULL.
-
-    Validation is the single source of truth (:func:`validate_nickname`); the DB
-    UniqueConstraint is the race backstop — the caller catches ``IntegrityError``
-    and maps it to 409 ``nickname_taken``.
-    """
-    if value is None or not value.strip():
-        account.nickname = None
-        account.save(update_fields=["nickname"])
-        return account
-    account.nickname = validate_nickname(value, account=account)
-    account.save(update_fields=["nickname"])
-    return account
-
-
 # ---------------------------------------------------------------------------
 # Avatar pipeline (local-disk upload → 256px square webp, EXIF stripped)
 # ---------------------------------------------------------------------------

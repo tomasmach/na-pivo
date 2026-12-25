@@ -42,7 +42,6 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import EmailValidator
-from django.db import IntegrityError
 from django.db.models import Q
 from django.utils import timezone as dj_timezone
 from django.utils.translation import gettext
@@ -3632,8 +3631,7 @@ class AccountMeSerializer(serializers.ModelSerializer):
 class AccountUpdateSerializer(serializers.ModelSerializer):
     """Writable account subset accepted by PATCH /v1/account/me.
 
-    Replaces the old AccountPreferencesSerializer in the view: it keeps
-    ``hide_pub_names`` working and adds the profile fields. ``nickname`` is
+    ``nickname`` is
     validated by the single source of truth (:func:`accounts.validate_nickname`);
     an empty string is coerced to NULL (clearing the handle frees it). The DB
     UniqueConstraint is the race backstop — a concurrent claim surfaces as an
@@ -3642,7 +3640,7 @@ class AccountUpdateSerializer(serializers.ModelSerializer):
 
     # Allow null + blank so the client can CLEAR the handle. ModelSerializer would
     # otherwise reject "" because the model field rejects blank on a CharField with
-    # null=True; we coerce ""→None in validate_nickname/save.
+    # null=True; we coerce ""→None in validate_nickname.
     #
     # NO ``max_length`` here: DRF runs a field-level max_length check BEFORE
     # validate_nickname, and it raises with the built-in code 'max_length' (not our
@@ -3686,15 +3684,6 @@ class AccountUpdateSerializer(serializers.ModelSerializer):
             return accounts.validate_nickname(value, account=self.instance)
         except AccountError as exc:
             raise serializers.ValidationError(exc.message, code=exc.code) from exc
-
-    def save(self, **kwargs) -> Account:
-        # The DB UniqueConstraint is the last line of defence against a TOCTOU
-        # race between validate_nickname's existence check and the write. Let the
-        # view translate IntegrityError into a 409; we only re-raise it here.
-        try:
-            return super().save(**kwargs)
-        except IntegrityError:
-            raise
 
 
 # ---------------------------------------------------------------------------

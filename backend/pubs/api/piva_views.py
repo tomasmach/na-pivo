@@ -76,14 +76,6 @@ def _location(request: Request) -> tuple[float | None, float | None]:
     return lat, lng
 
 
-def beer_photo_count(product: BeerProduct | None, viewer: Account) -> int | None:
-    """Photos of this beer the viewer may see, for the beer page."""
-
-    if product is None:
-        return None
-    return visible_beer_photo_count(viewer, beer=product.key)
-
-
 def review_photos(checkins: list[BeerCheckIn], request: Request) -> dict[int, str]:
     """The author's latest photo of the same beer per review, only if the viewer may see it."""
 
@@ -158,7 +150,7 @@ def beer_global_detail(
         "drunk_week": row.drunk_week if row is not None else 0,
         "pubs_pouring": pubs["count"] if pubs else 0,
         "nearest_pub": pubs["nearest"] if pubs else None,
-        "photo_count": beer_photo_count(product, viewer),
+        "photo_count": visible_beer_photo_count(viewer, beer=product.key) if product is not None else None,
         "style_settled": bool(row is not None and row.style_settled),
         "degree": (row.degree if row is not None else degree_of(product.name if product else ""))
         or None,

@@ -38,9 +38,6 @@ _GOOD_RAW = RawHours(
     opening_hours_raw=_FLEKY_HOURS,
     source="firmy",
     source_ref="272313",
-    matched_name=_FLEKY_NAME,
-    matched_lat=_FLEKY_LAT,
-    matched_lng=_FLEKY_LNG,
     confidence=0.95,
     rating_value=4.1,
     rating_count=364,
@@ -335,9 +332,6 @@ def test_matched_pub_no_hours_gives_unknown():
         opening_hours_raw=None,
         source="firmy",
         source_ref="99999",
-        matched_name=_FLEKY_NAME,
-        matched_lat=_FLEKY_LAT,
-        matched_lng=_FLEKY_LNG,
         confidence=0.85,
     )
     mock_source = MagicMock()

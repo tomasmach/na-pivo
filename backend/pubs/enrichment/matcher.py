@@ -3,7 +3,7 @@ pubs.enrichment.matcher — name+geo confidence scoring and geohash helpers.
 
 verify_match blends:
   * rapidfuzz token-sort-ratio name similarity (0-100 → 0-1)
-  * haversine distance falloff (full credit <100 m, decays to ~0 at ~1 km)
+  * haversine distance falloff (exponential decay, 0.1 at 1 km)
 
 geohash8 returns a Geohash string at precision 8 (~38 m × 19 m cell)
 used as the canonical PubHours.cache_key.
@@ -34,14 +34,6 @@ def geohash8(lat: float, lng: float) -> str:
     return geohash(lat, lng, precision=8)
 
 
-def geohash5(lat: float, lng: float) -> str:
-    """Return a Geohash string at precision 5 (~4.9 km × 4.9 km cell).
-
-    Kept for compatibility with older PubSearchCache rows and tests.
-    """
-    return geohash(lat, lng, precision=5)
-
-
 def geohash6(lat: float, lng: float) -> str:
     """Return a Geohash string at precision 6 (~1.2 km × 0.6 km cell).
 
@@ -49,16 +41,6 @@ def geohash6(lat: float, lng: float) -> str:
     that the cached result stays local to the user's actual position.
     """
     return geohash(lat, lng, precision=6)
-
-
-def geohash5_center(cache_key: str) -> tuple[float, float]:
-    """Return the (lat, lng) CENTRE of a geohash-5 cache key.
-
-    The search is run from the cell centre so all users in the cell share one
-    cached result regardless of where inside the cell they actually are.
-    """
-    lat_str, lng_str, _lat_err, _lng_err = geohash2.decode_exactly(cache_key)
-    return float(lat_str), float(lng_str)
 
 
 # ---------------------------------------------------------------------------
@@ -86,18 +68,8 @@ def _distance_score(distance_m: float) -> float:
     """
     Map a distance (metres) to a [0, 1] confidence score.
 
-    * 0–100 m  → score ≥ 0.9  (full credit — essentially same location)
-    * 100–500 m → smooth decay via sigmoid-like curve
-    * ≥ 1 000 m  → score < 0.1  (very unlikely match)
+    1.0 at 0 m, 0.79 at 100 m, 0.32 at 500 m, 0.1 at 1 000 m.
     """
-    if distance_m <= 0:
-        return 1.0
-    # Exponential decay: score = exp(-k * d) tuned so:
-    #   d=100 m  → 0.90   → k = -ln(0.90)/100  ≈ 0.00105
-    #   d=500 m  → 0.59
-    #   d=1000 m → 0.35  ... but we want near-zero there so use stronger k
-    # We'll use a piecewise that stays near 1 until 100 m then drops sharply
-    # k = ln(10) / 1000 ≈ 0.0023 → at 1000 m gives 0.10
     k = math.log(10) / 1_000.0
     return math.exp(-k * distance_m)
 

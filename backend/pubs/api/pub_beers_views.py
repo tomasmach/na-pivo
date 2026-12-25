@@ -169,10 +169,10 @@ def _places(cache_keys: list[str]) -> dict[str, dict]:
     return places
 
 
-def weekly_pub_beers(now: datetime | None = None) -> dict:
+def weekly_pub_beers() -> dict:
     """Beers per pub cell for the previous calendar week, for the map."""
 
-    monday, start, end = last_week_bounds(now)
+    monday, start, end = last_week_bounds()
     key = f"v1:pub-beers:week:{monday.isoformat()}"
     cached = cache.get(key)
     if cached is not None:
@@ -194,24 +194,24 @@ def weekly_pub_beers(now: datetime | None = None) -> dict:
     return payload
 
 
-def _period_bounds(period: str, now: datetime | None = None):
+def _period_bounds(period: str):
     """(first day, last day, start, end) of a board window; None for all time."""
 
     if period == "week":
-        monday, start, end = last_week_bounds(now)
+        monday, start, end = last_week_bounds()
         return monday, monday + timedelta(days=6), start, end
     if period in ("month", "year"):
-        local_now = timezone.localtime(now or timezone.now(), PRAGUE_TZ)
+        local_now = timezone.localtime(timezone.now(), PRAGUE_TZ)
         first = local_now.date().replace(day=1) if period == "month" else date(local_now.year, 1, 1)
         start = datetime.combine(first, datetime.min.time(), tzinfo=PRAGUE_TZ)
         return first, local_now.date(), start, None
     return None, None, None, None
 
 
-def _ranked_pubs(period: str, now: datetime | None = None) -> list[dict]:
-    """Every pub with at least two drinkers in the window, most beers first."""
+def _ranked_pubs(period: str) -> list[dict]:
+    """Every pub with at least three drinkers in the window, most beers first."""
 
-    first, _, start, end = _period_bounds(period, now)
+    first, _, start, end = _period_bounds(period)
     key = f"v1:pub-beers:board:{period}:{first.isoformat() if first else 'all'}"
     cached = cache.get(key)
     if cached is not None:
@@ -231,11 +231,11 @@ def _ranked_pubs(period: str, now: datetime | None = None) -> list[dict]:
     return ranked
 
 
-def pub_beer_board(period: str, city: str = "", now: datetime | None = None) -> dict:
+def pub_beer_board(period: str, city: str = "") -> dict:
     """The pubs where the most beers went down in one window, optionally in one city."""
 
-    first, last, _, _ = _period_bounds(period, now)
-    ranked = _ranked_pubs(period, now)
+    first, last, _, _ = _period_bounds(period)
+    ranked = _ranked_pubs(period)
     city = city_name(city)
 
     per_city: dict[str, int] = {}
@@ -281,7 +281,7 @@ class PubBeerBoardView(APIView):
     """GET /v1/pubs/beer-board?period=week|month|year|all&city=<name> — top pubs by beers.
 
     ``week`` is the previous Monday–Sunday week (the one the map shows), ``year``
-    this calendar year so far, ``month`` this calendar month so far. Only pubs where at least two people drank rank.
+    this calendar year so far, ``month`` this calendar month so far. Only pubs where at least three people drank rank.
 
     Response 200:
         {"period", "period_start", "period_end", "city",

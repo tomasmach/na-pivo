@@ -1,6 +1,6 @@
 """
 pubs.enrichment._daily_counter — process-wide daily request cap shared by the
-enrichment HTTP clients (firmy / mapy / openrouter).
+enrichment HTTP clients (firmy / openrouter).
 
 Each client owns its OWN module-level counter instance (so the caps are
 independent), but the thread-safe "increment, reset at the UTC calendar-day

@@ -31,7 +31,6 @@ Usage:
 
 from __future__ import annotations
 
-import logging
 from datetime import timedelta
 
 from django.conf import settings
@@ -60,8 +59,6 @@ from pubs.models import (
     FriendPubActivityRecipient,
     PubVisit,
 )
-
-logger = logging.getLogger("pubs.friends")
 
 
 class Command(BaseCommand):

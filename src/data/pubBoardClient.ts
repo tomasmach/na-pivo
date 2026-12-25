@@ -1,7 +1,7 @@
 /**
  * Pub beer board — `GET /v1/pubs/beer-board`: the pubs where the most beers
  * went down in one window (last week · this year · all time), optionally in one
- * city. Only pubs where at least two people drank rank.
+ * city. Only pubs where at least three people drank rank.
  *
  * Boards are cached in memory per (period, city) for the app session, so
  * flipping filters back is instant. They are one aggregate for everyone, so no

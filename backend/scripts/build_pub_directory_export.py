@@ -8,17 +8,17 @@ import sqlite3
 from collections import Counter, defaultdict
 from pathlib import Path
 
-import geohash2
-
 try:
     from pubs.discovery import discovery_metadata
     from pubs.enrichment.coverage import coverage_country
+    from pubs.enrichment.matcher import geohash8
 except ImportError:  # Direct invocation: python scripts/build_pub_directory_export.py
     import sys
 
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     from pubs.discovery import discovery_metadata
     from pubs.enrichment.coverage import coverage_country
+    from pubs.enrichment.matcher import geohash8
 
 OUTPUT_FIELDS = (
     "country", "name", "lat", "lng", "cache_key", "city", "venue_kind",
@@ -26,14 +26,6 @@ OUTPUT_FIELDS = (
     "opening_hours_raw", "rating_value", "rating_count", "rating_label",
     "source_ref", "confidence", "status",
 )
-
-
-def geohash8(lat: float, lng: float) -> str:
-    return geohash2.encode(lat, lng, precision=8)
-
-
-def _country(lat: float, lng: float) -> str | None:
-    return coverage_country(lat, lng)
 
 
 def _load_catalogue(path: Path) -> list[dict]:
@@ -83,7 +75,7 @@ def build_export(cz_catalogue: Path, sk_catalogue: Path, bulk_db: Path, verdicts
                 name = str(entry["name"])
                 city = str(entry.get("city") or "")
                 lat, lng = float(entry["lat"]), float(entry["lng"])
-                country = _country(lat, lng)
+                country = coverage_country(lat, lng)
                 if country is None or (catalogue_country == "sk" and country == "cz"):
                     stats[catalogue_country]["skipped_noise"] += 1
                     continue

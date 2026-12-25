@@ -13,7 +13,6 @@ from rest_framework.throttling import ScopedRateThrottle
 
 from pubs.accounts import issue_token
 from pubs.api import challenge_views
-from pubs.api.challenge_views import derive_challenges
 from pubs.models import Account, DrinkLog, FriendBlock, Friendship, PubVisit
 
 
@@ -57,9 +56,11 @@ def _beer(account: Account, brand: str, at: datetime, *, suspect: bool = False) 
 
 
 @pytest.mark.django_db
-def test_challenges_are_derived_from_visits_and_non_suspect_beers():
+def test_challenges_are_derived_from_visits_and_non_suspect_beers(monkeypatch):
     account = _account()
-    now = datetime(2026, 8, 20, 12, tzinfo=UTC)  # Thursday
+    clock = Mock(wraps=datetime)
+    clock.now.return_value = datetime(2026, 8, 20, 12, tzinfo=UTC)  # Thursday
+    monkeypatch.setattr(challenge_views, "datetime", clock)
     _visit(account, "old", datetime(2026, 7, 3, 18, tzinfo=UTC))
     _visit(account, "old", datetime(2026, 8, 6, 18, tzinfo=UTC))
     _visit(account, "new-a", datetime(2026, 8, 13, 18, tzinfo=UTC))
@@ -69,7 +70,11 @@ def test_challenges_are_derived_from_visits_and_non_suspect_beers():
     _beer(account, "Fresh", datetime(2026, 8, 11, 18, tzinfo=UTC))
     _beer(account, "Ignored", datetime(2026, 8, 12, 18, tzinfo=UTC), suspect=True)
 
-    rows = {row["id"]: row for row in derive_challenges(account, now=now)}
+    response = APIClient().get(
+        "/v1/challenges",
+        HTTP_AUTHORIZATION=f"Bearer {issue_token(account)}",
+    )
+    rows = {row["id"]: row for row in response.json()["challenges"]}
 
     assert rows["new-pubs-month"]["done"] == 2
     assert rows["thursday-streak"]["done"] == 3
@@ -86,7 +91,9 @@ def test_challenges_endpoint_requires_auth_and_returns_no_private_rows():
 @pytest.mark.django_db
 def test_thursday_streak_materialization_has_a_fixed_lookback(monkeypatch):
     account = _account()
-    now = datetime(2026, 8, 20, 12, tzinfo=UTC)  # Thursday
+    clock = Mock(wraps=datetime)
+    clock.now.return_value = datetime(2026, 8, 20, 12, tzinfo=UTC)  # Thursday
+    monkeypatch.setattr(challenge_views, "datetime", clock)
     monkeypatch.setattr(challenge_views, "_THURSDAY_STREAK_LOOKBACK_WEEKS", 3)
     for weeks_ago in range(4):
         _visit(
@@ -96,7 +103,11 @@ def test_thursday_streak_materialization_has_a_fixed_lookback(monkeypatch):
             - timedelta(weeks=weeks_ago),
         )
 
-    rows = {row["id"]: row for row in derive_challenges(account, now=now)}
+    response = APIClient().get(
+        "/v1/challenges",
+        HTTP_AUTHORIZATION=f"Bearer {issue_token(account)}",
+    )
+    rows = {row["id"]: row for row in response.json()["challenges"]}
 
     assert rows["thursday-streak"]["done"] == 3
 

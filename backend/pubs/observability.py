@@ -99,7 +99,6 @@ class RequestLogMiddleware:
 
         started = time.perf_counter()
         request_id = _safe_request_id(request.headers.get("X-Request-ID"))
-        request.na_pivo_request_id = request_id
 
         try:
             response = self.get_response(request)
@@ -124,7 +123,6 @@ class RequestLogMiddleware:
     async def __acall__(self, request: HttpRequest) -> HttpResponse:
         started = time.perf_counter()
         request_id = _safe_request_id(request.headers.get("X-Request-ID"))
-        request.na_pivo_request_id = request_id
 
         try:
             response = await self.get_response(request)

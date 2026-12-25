@@ -25,10 +25,6 @@ from django.utils.translation import gettext
 from PIL import Image, ImageOps, UnidentifiedImageError
 from PIL.Image import DecompressionBombError
 
-# The volume and price bounds are the SAME domain rules the community-save
-# endpoint (CommunityBeerSerializer) validates against; sourcing them from the
-# domain layer keeps the scan output and the write contract from ever drifting
-# apart — a canonicalized beer is then guaranteed to pass the write serializer.
 from pubs.beer_catalog import (
     BEER_PRICE_MAX_CZK,
     BEER_PRICE_MIN_CZK,
@@ -59,13 +55,11 @@ class MenuScanError(Exception):
     the mobile app branches on; ``message`` is human-facing Czech.
     """
 
-    def __init__(
-        self, message: str, *, code: str = "image_invalid", http_status: int = 400
-    ) -> None:
+    def __init__(self, message: str, *, code: str) -> None:
         super().__init__(message)
         self.message = message
         self.code = code
-        self.http_status = http_status
+        self.http_status = 400
 
 
 def validate_and_prepare_image(uploaded_file) -> bytes:

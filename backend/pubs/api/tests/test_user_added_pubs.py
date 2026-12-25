@@ -34,8 +34,8 @@ def _resolved_location():
     def resolved_location(**data):
         return ResolvedPubLocation(
             name=data["name"],
-            lat=data["lat"],
-            lng=data["lng"],
+            lat=_LAT,
+            lng=_LNG,
             city=data["city"],
             address=data["address"],
             result_type="street_address",
@@ -117,8 +117,6 @@ def test_add_pub_retries_without_publishing_when_location_cannot_be_resolved(cli
         name=_NAME,
         address="Testovací 12",
         city="Praha",
-        lat=_LAT,
-        lng=_LNG,
     )
     assert not UserAddedPub.objects.exists()
 
@@ -208,8 +206,7 @@ def test_unverified_location_error_is_translated(client, language, detail):
 
 
 @pytest.mark.django_db
-def test_add_pub_snaps_legacy_coords_to_distant_resolved_address(client, settings):
-    settings.USER_ADDED_PUB_LOCATION_VERIFY_MAX_METERS = 500
+def test_add_pub_snaps_legacy_coords_to_distant_resolved_address(client):
     token = _register(client)
     resolved = ResolvedPubLocation(
         name=_NAME,
@@ -241,8 +238,7 @@ def test_add_pub_snaps_legacy_coords_to_distant_resolved_address(client, setting
 
 
 @pytest.mark.django_db
-def test_add_pub_uses_address_even_when_legacy_gps_is_only_212_meters_away(client, settings):
-    settings.USER_ADDED_PUB_LOCATION_VERIFY_MAX_METERS = 500
+def test_add_pub_uses_address_even_when_legacy_gps_is_only_212_meters_away(client):
     token = _register(client)
     resolved = ResolvedPubLocation(
         name=_NAME,
@@ -319,8 +315,6 @@ def test_add_pub_geocodes_only_when_coordinates_are_missing(client):
         name=_NAME,
         address="Testovací 12",
         city="Praha",
-        lat=None,
-        lng=None,
     )
     pub = UserAddedPub.objects.get()
     assert pub.lat == resolved.lat
@@ -578,8 +572,7 @@ def test_list_user_added_pubs_only_returns_own_rows(client):
 
 
 @pytest.mark.django_db
-def test_owner_can_correct_verified_address_and_exact_pin(client, settings):
-    settings.USER_ADDED_PUB_LOCATION_VERIFY_MAX_METERS = 500
+def test_owner_can_correct_verified_address_and_exact_pin(client):
     token = _register(client)
     create = client.post("/v1/pubs", data=_payload(), format="json", **_auth(token))
     assert create.status_code == status.HTTP_201_CREATED
@@ -616,8 +609,6 @@ def test_owner_can_correct_verified_address_and_exact_pin(client, settings):
         name=_NAME,
         address="Opravená 9",
         city="Praha",
-        lat=exact_lat,
-        lng=exact_lng,
     )
     pub = UserAddedPub.objects.get()
     assert pub.lat == exact_lat
@@ -630,8 +621,7 @@ def test_owner_can_correct_verified_address_and_exact_pin(client, settings):
 
 
 @pytest.mark.django_db
-def test_location_correction_rejects_pin_far_from_verified_address(client, settings):
-    settings.USER_ADDED_PUB_LOCATION_VERIFY_MAX_METERS = 500
+def test_location_correction_rejects_pin_far_from_verified_address(client):
     token = _register(client)
     client.post("/v1/pubs", data=_payload(), format="json", **_auth(token))
     resolved = ResolvedPubLocation(

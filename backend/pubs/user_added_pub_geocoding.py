@@ -40,17 +40,13 @@ def resolve_user_added_pub_location(
     name: str,
     address: str,
     city: str = "",
-    lat: float | None = None,
-    lng: float | None = None,
 ) -> ResolvedPubLocation | None:
     """Geocode a complete address through Google for the compatibility flow.
 
-    ``lat`` and ``lng`` remain accepted so the existing repair command and old
-    call sites keep their signatures. They are deliberately not sent as a bias:
+    The user's position is deliberately not sent as a bias:
     an entered address may be in another city or country than the user.
     """
 
-    del lat, lng
     api_key = getattr(settings, "GOOGLE_MAPS_SERVER_API_KEY", "") or ""
     if not api_key:
         raise GoogleGeocodingUnavailableError(

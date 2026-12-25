@@ -4,7 +4,7 @@ Tests for the AI beer-menu scan endpoint (POST /v1/pub-menu-scan).
 Network policy
 --------------
 The suite NEVER hits the live network. The OpenRouter HTTP call is replaced by a
-mock ``requests`` adapter (same pattern as test_mapy.py) wired into a real
+mock ``requests`` adapter wired into a real
 ``OpenRouterVisionSource``, and ``pubs.menu_scan._build_vision_source`` is
 monkeypatched to return it — so the view exercises the real image pipeline,
 parsing, and canonicalization, just not the network.
@@ -96,7 +96,7 @@ def _upload(content: bytes | None = None, *, content_type: str = "image/jpeg") -
 
 
 # ---------------------------------------------------------------------------
-# Mock OpenRouter session (mirror test_mapy._MockAdapter)
+# Mock OpenRouter session
 # ---------------------------------------------------------------------------
 
 

@@ -112,10 +112,9 @@ from pubs.beer_catalog import (
     beer_menu_identity,
     dedupe_beer_menu,
     match_beer,
-    match_beer_brand,
     match_beer_identity,
     normalize_beer_text,
-    suggest_beer_brands,
+    suggest_beers,
     sync_pub_beer_indexes_for_menu,
     upsert_pub_beer_brand,
 )
@@ -523,19 +522,6 @@ def _log_account_bootstrap_failure(reason: str, *, device_id_already_existed: bo
     )
 
 
-def _log_account_bootstrap_recovery(reason: str) -> None:
-    auth_logger.warning(
-        "account bootstrap recovered",
-        extra={
-            "event": "account_bootstrap_recovered",
-            "observability": {
-                "reason": reason,
-                "device_id_already_existed": True,
-            },
-        },
-    )
-
-
 def _upsert_price_index_from_row(
     row,
     *,
@@ -560,7 +546,7 @@ def _coded_error(exc) -> Response:
     return Response({"detail": exc.message, "code": exc.code}, status=exc.http_status)
 
 
-def _idempotent_delete(queryset, *, scope: str, key_label: str, key_value) -> Response:
+def _idempotent_delete(queryset, *, scope: str, key_label: str) -> Response:
     """Delete account-scoped rows → {"deleted": <bool>}.
 
     A foreign / missing / already-deleted key matches nothing → deleted: false,
@@ -860,25 +846,15 @@ def _friend_activity_context(request: Request, blocked_ids: set[int] | None = No
     return {"request": request, "account": request.user, "blocked_ids": blocked_ids}
 
 
-def _friend_activity_responses_prefetch() -> Prefetch:
-    """Prefetch RSVP rows in the shape FriendPubActivitySerializer expects."""
-    return Prefetch(
-        "responses",
-        queryset=FriendActivityResponse.objects.select_related("account"),
-    )
-
-
-def _friend_activity_reactions_prefetch() -> Prefetch:
-    """Prefetch reaction rows so ``reactions`` / ``my_reaction`` stay N+1-free."""
-    return Prefetch(
-        "reactions",
-        queryset=FriendActivityReaction.objects.all(),
-    )
-
-
-def _friend_activity_prefetches() -> tuple[Prefetch, Prefetch]:
+def _friend_activity_prefetches() -> tuple[Prefetch, str]:
     """The RSVP + reaction prefetches every FriendPubActivity read path needs."""
-    return _friend_activity_responses_prefetch(), _friend_activity_reactions_prefetch()
+    return (
+        Prefetch(
+            "responses",
+            queryset=FriendActivityResponse.objects.select_related("account"),
+        ),
+        "reactions",
+    )
 
 
 # Who besides the author may see a check-in: friends see both, public adds the beer page.
@@ -889,13 +865,9 @@ def _beer_checkin_context(request: Request) -> dict:
     return {"request": request, "account": request.user}
 
 
-def _beer_checkin_reactions_prefetch() -> Prefetch:
-    return Prefetch("reactions", queryset=BeerCheckInReaction.objects.all())
-
-
 def _beer_checkin_queryset():
     return BeerCheckIn.objects.select_related("account", "beer_product__brand").prefetch_related(
-        _beer_checkin_reactions_prefetch()
+        "reactions"
     )
 
 
@@ -1865,8 +1837,6 @@ class UserAddedPubView(APIView):
                         name=data["name"],
                         address=address,
                         city=city,
-                        lat=lat,
-                        lng=lng,
                     )
                 except Exception as exc:  # noqa: BLE001
                     logger.warning(
@@ -1892,8 +1862,6 @@ class UserAddedPubView(APIView):
                     name=data["name"],
                     address=address,
                     city=city,
-                    lat=data.get("lat"),
-                    lng=data.get("lng"),
                 )
             except Exception as exc:  # noqa: BLE001
                 logger.warning(
@@ -2003,8 +1971,6 @@ class UserAddedPubView(APIView):
                     name=data.get("name", owned_pub.name),
                     address=data["address"],
                     city=data["city"],
-                    lat=data["lat"],
-                    lng=data["lng"],
                 )
             except Exception as exc:  # noqa: BLE001
                 logger.warning(
@@ -2015,10 +1981,7 @@ class UserAddedPubView(APIView):
             if resolved is None:
                 return _user_added_pub_location_error(not_found=True)
 
-            verify_max_km = max(
-                0.05,
-                float(getattr(settings, "USER_ADDED_PUB_LOCATION_VERIFY_MAX_METERS", 500)) / 1000,
-            )
+            verify_max_km = 0.5
             if _haversine_km(data["lat"], data["lng"], resolved.lat, resolved.lng) > verify_max_km:
                 return Response(
                     {
@@ -2303,8 +2266,6 @@ class PubCommunityView(APIView):
                 # Drink writes lock the account and then the menu: same order
                 # here, so the two never wait on each other in a circle.
                 Account.objects.select_for_update().filter(pk=request.user.pk).first()
-                alias_rows: list[PubCommunityData] = []
-                created_for_change = False
                 if change is not None:
                     already_done = PubContributionLog.objects.filter(
                         account=request.user,
@@ -2433,11 +2394,8 @@ class PubCommunityView(APIView):
                     if "beer_menu_rotates" in data:
                         defaults["beer_menu_rotates"] = data["beer_menu_rotates"]
 
-                if not has_hours and not has_beers:
-                    # Nothing to save: report the menu as it is.
-                    record = previous
-                else:
-                    record = previous
+                record = previous
+                if has_hours or has_beers:
                     if record is None:
                         record, _ = _community_row_for_update(
                             cache_key, identity.name, create_with=defaults
@@ -2593,7 +2551,7 @@ class BeerBrandSuggestView(APIView):
 
         data = query.validated_data
         limit = data["limit"]
-        brands = suggest_beer_brands(
+        brands = suggest_beers(
             data.get("q") or "",
             brewery=data.get("brewery") or "",
             limit=limit,
@@ -2903,31 +2861,6 @@ def _locked_party_evening_for_entry(
     )
 
 
-def _party_evening_for_drink(
-    account: Account,
-    code: str | None,
-    *,
-    drank_at: datetime,
-) -> PartyEvening | None:
-    """
-    The evening a drink belongs to, or None — never an error.
-
-    A drink is written once, into the diary, and an evening is a lens over those
-    rows. This resolves the lens, and every way it can fail is silent on purpose:
-    the offline queue flushes whenever the signal comes back, and a night that
-    ended in the meantime must not jam it. Nothing here can stop a beer being
-    logged.
-
-    Silent when the code cannot be safely resolved for the time the drink was
-    logged, or when the account has turned off the automatic drink feed. That
-    last one is the toggle honouring what it says on the tin: joining a table
-    shares that you are there, not what is in your glass.
-    """
-    if not account.share_drinks_with_parta:
-        return None
-    return _party_evening_for_entry(account, code, occurred_at=drank_at)
-
-
 # Stable explicit reason for a drink that hit the anti-abuse daily hard cap.
 # The row is still persisted as the account's private diary entry; only public
 # side effects (XP, community menu, shared evening) are withheld.
@@ -3138,7 +3071,7 @@ class DrinksView(APIView):
         beer = data["beer"]
         drink_type = data["drink_type"]
         is_beer = drink_type == DrinkLog.DrinkType.BEER
-        brand_match = match_beer_brand(beer["name"], match_cache=match_cache) if is_beer else None
+        brand_match = match_beer(beer["name"], match_cache=match_cache) if is_beer else None
         drank_at = data.get("drank_at") or dj_timezone.now()
         # The private DrinkLog is offline core and is never consent-gated; only
         # the public side effects below are. Headerless legacy clients pass.
@@ -3404,7 +3337,7 @@ class DrinksView(APIView):
                 volume_ml = shot_volume(drink_type, update.get("volume_ml", drink.volume_ml))
 
                 brand_match = (
-                    match_beer_brand(beer_name, match_cache=match_cache)
+                    match_beer(beer_name, match_cache=match_cache)
                     if drink_type == DrinkLog.DrinkType.BEER
                     else None
                 )
@@ -3626,7 +3559,7 @@ class DrinksView(APIView):
         indexes it guards are kept per cell."""
         menus = PubCommunityData.objects.filter(cache_key=cache_key).values_list("beers", flat=True)
         for beer in (beer for beers in menus for beer in beers or []):
-            match = match_beer_brand(str(beer.get("name") or ""), match_cache=match_cache)
+            match = match_beer(str(beer.get("name") or ""), match_cache=match_cache)
             if match is None:
                 continue
             if brand_key is not None and match.brand.key == brand_key:
@@ -6610,14 +6543,10 @@ def _leaderboard_countable_beer_drinks(
     return qs
 
 
-def _leaderboard_drink_scores(
-    period_start_utc: datetime | None, blocked_ids: set[int] | None = None
-) -> dict[int, int]:
+def _leaderboard_drink_scores(period_start_utc: datetime | None) -> dict[int, int]:
     qs = _leaderboard_countable_beer_drinks(period_start_utc).filter(
         account__in=_leaderboard_account_queryset(),
     )
-    if blocked_ids:
-        qs = qs.exclude(account_id__in=blocked_ids)
     rows = (
         qs.values("account_id")
         .annotate(score=Count("id"))
@@ -6667,10 +6596,8 @@ def _leaderboard_pub_scores_cte(
     )
 
 
-def _leaderboard_pub_scores(
-    period_start_utc: datetime | None, blocked_ids: set[int] | None = None
-) -> dict[int, int]:
-    cte, params = _leaderboard_pub_scores_cte(period_start_utc, blocked_ids)
+def _leaderboard_pub_scores(period_start_utc: datetime | None) -> dict[int, int]:
+    cte, params = _leaderboard_pub_scores_cte(period_start_utc)
     with connection.cursor() as cursor:
         cursor.execute(
             cte + " SELECT account_id, score FROM scores "
@@ -6680,13 +6607,11 @@ def _leaderboard_pub_scores(
         return {int(account_id): int(score) for account_id, score in cursor.fetchall()}
 
 
-def _leaderboard_mapper_scores(blocked_ids: set[int] | None = None) -> dict[int, int]:
+def _leaderboard_mapper_scores() -> dict[int, int]:
     qs = AccountUsageStats.objects.filter(
         account__in=_leaderboard_account_queryset(),
         mapper_xp__gt=0,
     )
-    if blocked_ids:
-        qs = qs.exclude(account_id__in=blocked_ids)
     return {
         account_id: int(score)
         for account_id, score in qs.order_by(
@@ -6715,13 +6640,12 @@ def _leaderboard_total_ranked(category: str, period_start_utc: datetime | None) 
 def _leaderboard_score_map(
     category: str,
     period_start_utc: datetime | None,
-    blocked_ids: set[int] | None = None,
 ) -> dict[int, int]:
     if category == "beers":
-        return _leaderboard_drink_scores(period_start_utc, blocked_ids)
+        return _leaderboard_drink_scores(period_start_utc)
     if category == "pubs":
-        return _leaderboard_pub_scores(period_start_utc, blocked_ids)
-    return _leaderboard_mapper_scores(blocked_ids)
+        return _leaderboard_pub_scores(period_start_utc)
+    return _leaderboard_mapper_scores()
 
 
 def _leaderboard_account_score(
@@ -7655,7 +7579,7 @@ def _duel_month_starts(today: date, count: int) -> list[date]:
 def _duel_evening_rows(account_ids: list[int], since):
     """One grouped row per (account, drinking day, pub).
 
-    That triple is the app's definition of an evening (``statsModel.ts``), and
+    That triple is the app's definition of an evening, and
     the 04:00 roll matches it. Two things here deliberately do NOT match the
     Výkon screen, so the numbers can differ and that is not a bug:
 
@@ -8598,7 +8522,6 @@ class BeerCheckInView(APIView):
             BeerCheckIn.objects.filter(account=request.user, client_id=client_id),
             scope="beer_checkins",
             key_label="client_id",
-            key_value=client_id,
         )
 
 
@@ -8904,7 +8827,6 @@ class PublishedNightView(APIView):
             ),
             scope="nights",
             key_label="client_id",
-            key_value=client_id,
         )
 
 
@@ -9151,13 +9073,10 @@ class PublishedNightReactView(APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "friends"
 
-    def _load_visible_night(self, request: Request, night_id) -> PublishedNight | None:
-        return _visible_published_night(request.user, night_id)
-
     def _validate_target(
         self, request: Request, night_id
     ) -> tuple[PublishedNight | None, Response | None]:
-        night = self._load_visible_night(request, night_id)
+        night = _visible_published_night(request.user, night_id)
         if night is None:
             return None, Response(
                 {"detail": gettext("Tenhle večer nevidím."), "code": "night_not_found"},
@@ -9970,8 +9889,8 @@ class PhotoContestEntryView(APIView):
     Entering is an EXPLICIT visibility opt-in: the entered photo is shown to
     every contest viewer for that round regardless of the photo's own
     ``visibility`` setting (the entry itself is what grants that visibility).
-    One entry per account per round — re-entering replaces the previous entry
-    and drops its collected votes.
+    A request without ``add`` replaces the account's previous entries of the
+    round and drops their collected votes.
     """
 
     authentication_classes = [AccountTokenAuthentication]
@@ -11326,24 +11245,8 @@ def _strong_item_external_id(item: dict) -> str | None:
     return external_id
 
 
-def _items_refer_to_same_pub(left: dict, right: dict) -> bool:
-    """Identity-safe provider/signal match.
-
-    Two present stable ids are authoritative: equality matches and inequality is
-    a hard mismatch. The coarser geohash+name fallback is only allowed when at
-    least one side lacks a stable id.
-    """
-    left_external_id = _strong_item_external_id(left)
-    right_external_id = _strong_item_external_id(right)
-    if left_external_id and right_external_id:
-        return left_external_id == right_external_id
-    return _item_cache_key(left) == _item_cache_key(right) and names_match(
-        str(left.get("name") or ""), str(right.get("name") or "")
-    )
-
-
 class _PubMatchIndex:
-    """Answer ``any(_items_refer_to_same_pub(item, other) for other in others)``
+    """Say whether an item is the same pub as any of ``others``
     without comparing ``item`` against every row.
 
     A match is either two equal stable ids, or (when at least one side lacks a
@@ -11412,7 +11315,7 @@ def _with_missing_pub_signal_items(
 def _pub_near_dedupe_key(item: dict) -> str:
     """Match key for deduping community vs Mapy items.
 
-    Mirrors enrichment.mapy._dedupe_key: casefolded name + (lat, lon) rounded to
+    Casefolded name + (lat, lon) rounded to
     5 decimals (~1 m). Community items carry position.lon (not lng), same as the
     trimmed Mapy suggest items, so both sides hash identically.
     """
@@ -11701,7 +11604,7 @@ class PubsNearView(APIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-        def response_body(*, items: list[dict], cached: bool, fetched_at: str) -> dict:
+        def response_body(*, items: list[dict], fetched_at: str) -> dict:
             detail_inputs: list[dict] = []
             detail_indexes: list[int] = []
             for index, item in enumerate(items):
@@ -11776,7 +11679,7 @@ class PubsNearView(APIView):
 
             body = {
                 "items": response_items,
-                "cached": cached,
+                "cached": True,
                 "fetched_at": fetched_at,
             }
             if beer_brand_keys or beer_name or beer_kind or amenity_keys or include_other_places:
@@ -11850,7 +11753,6 @@ class PubsNearView(APIView):
                 return Response(
                     response_body(
                         items=[],
-                        cached=True,
                         fetched_at=dj_timezone.now().isoformat(),
                     ),
                     status=status.HTTP_200_OK,
@@ -11874,7 +11776,6 @@ class PubsNearView(APIView):
                 return Response(
                     response_body(
                         items=[],
-                        cached=True,
                         fetched_at=dj_timezone.now().isoformat(),
                     ),
                     status=status.HTTP_200_OK,
@@ -11909,7 +11810,6 @@ class PubsNearView(APIView):
                 return Response(
                     response_body(
                         items=final_items(directory_items),
-                        cached=True,
                         fetched_at=dj_timezone.now().isoformat(),
                     ),
                     status=status.HTTP_200_OK,
@@ -11935,7 +11835,6 @@ class PubsNearView(APIView):
             return Response(
                 response_body(
                     items=final_items(row.items),
-                    cached=True,
                     fetched_at=row.fetched_at.isoformat(),
                 ),
                 status=status.HTTP_200_OK,
@@ -11948,7 +11847,6 @@ class PubsNearView(APIView):
         return Response(
             response_body(
                 items=final_items([]),
-                cached=True,
                 fetched_at=now.isoformat(),
             ),
             status=status.HTTP_200_OK,
@@ -12043,16 +11941,6 @@ class _PubLocationLookupBaseView(APIView):
             if len(items) >= limit:
                 break
         return items
-
-    def _lookup_response(self, data: dict) -> Response:
-        items = self._local_items(
-            data["query"],
-            data.get("lat"),
-            data.get("lng"),
-            self.max_items,
-            pub_search=data["pub_search"],
-        )
-        return Response({"items": items}, status=status.HTTP_200_OK)
 
     def _handle(self, payload) -> Response:
         serializer = PubLocationLookupQuerySerializer(data=payload)
@@ -14718,13 +14606,12 @@ def _account_completed_pub(account: Account, pub_identity_key: str, active_keys:
 
 
 def _first_touched_pub_count_today(account: Account, now) -> int:
-    """Distinct cache_keys this account FIRST cast a vote on since UTC midnight.
+    """Distinct pubs this account FIRST cast a vote on since UTC midnight.
 
     The daily soft cap (AMENITY_MAX_PUBS_PER_DAY) is on distinct pubs first
-    touched today, to blunt first-mapper farming. Counts the account's own vote
-    rows created today (created_at is the server time the row first appeared);
-    a flip/re-vote updates the row but does not move created_at, so it never
-    re-counts an already-mapped pub.
+    touched today, to blunt first-mapper farming. Counts the account's
+    AccountMappedPub rows created today; a flip/re-vote never re-counts an
+    already-mapped pub.
     """
     start_of_day = now.replace(hour=0, minute=0, second=0, microsecond=0)
     return AccountMappedPub.objects.filter(
@@ -14806,13 +14693,13 @@ def _award_mapper_xp(
     NOT on PubAmenityVote.awarded_xp — a retraction HARD-deletes the vote row, so
     a per-row gate would be reset and let a retract-then-revote re-farm:
       * base per-fact XP and the distinct-pub / first-fact counters are gated on
-        the per-(account, cache_key, amenity_key) :class:`AmenityXpLedger` row,
+        the per-(account, pub_identity_key, amenity_key) :class:`AmenityXpLedger` row,
         which is created on first pay and never deleted;
-      * the pub-complete bonus is gated on the per-(account, cache_key)
+      * the pub-complete bonus is gated on the per-(account, pub_identity_key)
         :class:`AccountPubCompletion` row, paid at most once per (account, pub).
 
     Award rules (§7.3):
-      * base per-fact XP is paid AT MOST ONCE per (account, cache_key,
+      * base per-fact XP is paid AT MOST ONCE per (account, pub_identity_key,
         amenity_key) — a flip/re-vote/retract-then-revote pays 0;
       * the base is ``first_fact`` (this account created the aggregate) or
         ``confirm`` (someone already answered it);
@@ -14906,7 +14793,7 @@ class PubAmenityKindsView(APIView):
 
     Public (AllowAny, like PubsNearView) and cacheable: the client GETs this to
     render the mapping sheet. Only active kinds are returned, ordered by
-    (order, key). ``version`` is the full ISO-8601 max(updated_at) across active
+    (rank, key). ``version`` is the full ISO-8601 max(updated_at) across active
     kinds so two same-day edits produce distinct versions. Throttled per-IP
     (scope "amenity_kinds").
     """

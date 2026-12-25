@@ -8,7 +8,7 @@ parsed list of beers to review before contributing. The extraction itself is don
 by a multimodal LLM reached through OpenRouter's OpenAI-compatible
 chat-completions API. This module is the thin, testable client for that call.
 
-It is structurally modelled on :mod:`pubs.enrichment.mapy`:
+It has:
 * a ``requests.Session`` (injectable for tests),
 * a process-wide thread-safe daily request cap that resets at UTC midnight,
 * one retry on a 429/5xx then give up,
@@ -52,7 +52,7 @@ _DEFAULT_TIMEOUT = 30
 # Default process-wide daily request cap (cost guard).
 _DEFAULT_DAILY_CAP = 2000
 
-# Hard cap on output tokens per call. A <=12-beer JSON list is tiny, and the
+# Hard cap on output tokens per call. The
 # daily cap counts REQUESTS, not tokens — so this bounds the per-call cost a
 # looping/verbose model (or default Gemini "thinking") would otherwise run up.
 _MAX_OUTPUT_TOKENS = 2048
@@ -60,7 +60,6 @@ _MAX_OUTPUT_TOKENS = 2048
 # A scan can include the beer list plus a small secondary selection of soft
 # drinks, shots, and wine. The public beer menu still keeps its existing 12-row cap.
 MAX_DRINKS = 24
-MAX_BEERS = 12
 
 # Optional ranking/attribution headers OpenRouter surfaces in its dashboard.
 _APP_URL = "https://napivo.app"
@@ -93,7 +92,7 @@ _PROMPT = (
 
 
 # ---------------------------------------------------------------------------
-# Public exceptions (mirror mapy.py:111-121)
+# Public exceptions
 # ---------------------------------------------------------------------------
 
 
@@ -227,10 +226,6 @@ class OpenRouterVisionSource:
         else:
             self._session = requests.Session()
             self._owns_session = True
-
-    @property
-    def model(self) -> str:
-        return self._model
 
     # ------------------------------------------------------------------
     # Internals
