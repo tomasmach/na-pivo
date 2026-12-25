@@ -825,6 +825,16 @@ def test_friend_request_and_accept_queue_push_without_waiting(client, monkeypatc
     assert len(queued) == 2
     assert FriendNotification.objects.filter(recipient=account_a).exists()
 
+    here_resp = client.post(
+        "/v1/friends/pub-activity",
+        data={"client_id": str(uuid.uuid4()), "name": "U Tygra", "lat": 50.0876, "lng": 14.4189},
+        format="json",
+        **_auth(token_a),
+    )
+    assert here_resp.status_code == status.HTTP_201_CREATED
+    assert here_resp.json()["notified_count"] == 1
+    assert len(queued) == 3
+
 
 @pytest.mark.django_db
 def test_accepted_private_friend_is_visible_even_when_not_public(client):

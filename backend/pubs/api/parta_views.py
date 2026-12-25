@@ -66,6 +66,7 @@ from .views import (
     _blocked_account_ids,
     _bulk_create_friend_notifications,
     _create_friend_notification,
+    _dispatch_friend_push,
     _friend_activity_context,
     _friend_activity_prefetches,
     _friend_activity_visible_to,
@@ -74,7 +75,6 @@ from .views import (
     _internal_error,
     _requested_activity_recipient_ids,
     _resolve_pub_input,
-    _send_friend_push,
 )
 
 logger = logging.getLogger("pubs.friends")
@@ -300,7 +300,7 @@ def _notify(activity: FriendPubActivity, recipient_ids: list[int], title, body) 
         pub_name=activity.name[:200],
     )
     # Released apps open Parta for friend_plan, so taps land in the right place.
-    _send_friend_push(
+    _dispatch_friend_push(
         recipient_ids,
         title,
         body,
@@ -905,7 +905,7 @@ class FriendPingView(APIView):
             title=title,
             body=body,
         )
-        _send_friend_push(
+        _dispatch_friend_push(
             [friend.id],
             title,
             body,
@@ -1029,7 +1029,7 @@ class FriendCheerView(APIView):
                 pub_cache_key=visit.cache_key,
                 pub_name=visit.name[:200],
             )
-            _send_friend_push(
+            _dispatch_friend_push(
                 [friend.id],
                 title,
                 body,

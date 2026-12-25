@@ -8063,7 +8063,7 @@ class FriendActivityView(APIView):
                 pub_cache_key=activity.cache_key,
                 pub_name=activity.name[:200],
             )
-            _send_friend_push(
+            _dispatch_friend_push(
                 notify_ids,
                 title,
                 body,
@@ -8212,7 +8212,7 @@ class FriendActivityRespondView(APIView):
                 pub_cache_key=activity.cache_key,
                 pub_name=activity.name[:200],
             )
-            _send_friend_push(
+            _dispatch_friend_push(
                 [activity.account_id],
                 title,
                 body,
@@ -8351,7 +8351,7 @@ class FriendActivityReactView(APIView):
                     pub_cache_key=activity.cache_key,
                     pub_name=activity.name[:200],
                 )
-                _send_friend_push(
+                _dispatch_friend_push(
                     [activity.account_id],
                     title,
                     body,
