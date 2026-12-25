@@ -175,6 +175,20 @@ describe('computeOpenState — basic open/closed', () => {
   });
 });
 
+describe('computeOpenState — nonstop', () => {
+  it.each(['24/7', 'Mo-Su 00:00-24:00', 'Mo,Tu,We,Th,Fr,Sa,Su'])('has no closing time for %s', (text) => {
+    const hours = parseOsmOpeningHoursToWeeklyHours(text)!;
+    expect(computeOpenState(hours, MON_12_00)).toEqual({ isOpenNow: true, nextChange: null });
+  });
+
+  it('keeps the closing time of a Sunday evening that runs into Monday', () => {
+    const hours: WeeklyHours = { ...emptyWeeklyHours(), su: [['16:00', '02:00']] };
+    const state = computeOpenState(hours, new Date(2026, 5, 8, 1, 0));
+    expect(state.isOpenNow).toBe(true);
+    expect(state.nextChange?.slice(11, 16)).toBe('02:00');
+  });
+});
+
 describe('computeOpenState — closed day', () => {
   it('treats an empty interval list as closed all day', () => {
     const hours: WeeklyHours = { ...emptyWeeklyHours(), tu: [['11:00', '23:00']] };
