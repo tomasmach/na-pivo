@@ -1,9 +1,10 @@
 
 import { t, plural } from '@/i18n';
+import type { TourError } from '@/tours/model';
 export function pubCount(n: number) {
   return `${n} ${plural(n, { cs: { one: 'hospoda', few: 'hospody', many: 'hospod' }, en: { one: 'pub', other: 'pubs' } })}`;
 }
-export function tourError(code: string | null | undefined) {
+export function tourError(code: TourError | null | undefined) {
   if (!code) return null;
   const e = t.tours.errors;
   const publicErrors: Record<string, string> = {
@@ -12,9 +13,7 @@ export function tourError(code: string | null | undefined) {
   };
   if (publicErrors[code]) return publicErrors[code];
   if (/storage|persist|corrupt/.test(code)) return e.storage;
-  if (/date|time/.test(code)) return e.date;
   if (/duplicate/.test(code)) return e.duplicate;
-  if (/stop.*limit|max_stops/.test(code)) return e.stopLimit;
   if (/limit/.test(code)) return e.limit;
   if (/session|owner|account_changed/.test(code)) return e.session;
   if (/auth|401/.test(code)) return e.auth;
