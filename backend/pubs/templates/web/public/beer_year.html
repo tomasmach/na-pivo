@@ -9,7 +9,7 @@
   <h1 class="np-h1 by-head__title">{{ h1 }}</h1>
   {% if data %}
   <p class="by-head__summary">{{ summary }}</p>
-  <p class="np-small np-muted">{% translate "Čísla klidně cituj, jen odkaž na tuhle stránku." %}</p>
+  <p class="np-small np-muted">{% translate "Čísla klidně cituj, jen odkaž na tuhle stránku." %}{% if not final %} {% blocktranslate %}Zatím jsou průběžná, konečná tu budou {{ final_day }}.{% endblocktranslate %}{% endif %}</p>
   {% endif %}
 </header>
 
@@ -112,9 +112,9 @@
 <section class="by-method" aria-labelledby="by-method">
   <h2 class="np-title" id="by-method">{% translate "Jak počítám" %}</h2>
   <p>{% translate "Počítám každé pivo, které si lidi zapsali v appce Na pivo. Den na pivu začíná ve 4 ráno, takže pivo po půlnoci patří k večeru, kdy začal. Výprava na pivo je den, kdy si jeden člověk zapsal aspoň jedno pivo, takže dva lidi v jeden den jsou dvě výpravy." %}</p>
-  <p>{% translate "Nepočítám zápisy, které appka označila jako podezřelé, ani piva z účtů smazaných před výpočtem." %}</p>
+  <p>{% if final %}{% translate "Nepočítám zápisy, které appka označila jako podezřelé, ani piva z účtů smazaných před posledním průběžným přepočtem." %}{% else %}{% translate "Nepočítám zápisy, které appka označila jako podezřelé, ani piva z účtů smazaných před výpočtem." %}{% endif %}</p>
   <p>{% blocktranslate %}Číslo o pivu, hospodě, městě, měsíci nebo dni ukážu, jen když za ním je aspoň {{ min_people }} lidí a nikdo z nich nezapsal víc než třetinu. Nikoho podle něj nepoznáš.{% endblocktranslate %}</p>
-  <p>{% if final %}{% blocktranslate %}Rok skončil. Čísla jsem spočítal naposledy {{ computed }} a už se nemění.{% endblocktranslate %}{% else %}{% blocktranslate %}Do konce roku přepočítávám čísla každé 3 hodiny, potom se už nemění. Naposledy {{ computed }}.{% endblocktranslate %}{% endif %}</p>
+  <p>{% if final %}{% blocktranslate %}Rok skončil. Čísla jsem spočítal naposledy {{ computed }} a už se nemění.{% endblocktranslate %}{% else %}{% blocktranslate %}Do konce roku přepočítávám čísla každé 3 hodiny, naposledy {{ computed }}. Konečná spočítám {{ final_day }}, aby v nich byla i silvestrovská piva, která telefon pošle až druhý den. Potom se už nezmění.{% endblocktranslate %}{% endif %}</p>
 </section>
 {% endif %}
 {% endblock %}

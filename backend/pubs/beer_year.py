@@ -1,7 +1,9 @@
 """Everyone's year of beers behind na-pivo.cz/pivni-rok-2026, stored by the worker at most every 3 hours.
 
-Once the year is over, a stored year with numbers stays as it is: a count after the end would show exactly what
-an account deleted since the last count took away.
+The last count waits a drinking day after the year ends (``FINAL_AT``), because a phone sends the beers it wrote
+offline only once someone opens the app. After it the stored year stays as it is: another count would show
+exactly what an account deleted since then took away. So that the last count does not show it either, it still
+counts the accounts deleted since the count before it, whose beers the page has already shown.
 
 A beer counts the way the app's own Pivní rok counts it (``pubs.api.wrapped``): a non-suspect ``beer``
 row of an active account whose 04:00 Europe/Prague drinking day falls in the year. The page reads the
@@ -17,7 +19,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.db.models.functions import ExtractHour, TruncDate
 from django.utils import timezone
 
@@ -36,6 +38,7 @@ TOP_CITIES = 10
 TOP_PUBS = 10
 PRICE_CITIES = 3
 REFRESH_EVERY = timedelta(hours=3)
+FINAL_AT = _year_bounds(YEAR)[1] + timedelta(days=1)
 
 
 def shown(per_person: Counter) -> int | None:
@@ -275,11 +278,19 @@ def _prices(year: int) -> dict | None:
     }
 
 
-def build_beer_year(year: int = YEAR, now: datetime | None = None) -> dict | None:
-    """Everything the page shows, or None while the year has too few people to show anything."""
+def build_beer_year(
+    year: int = YEAR, now: datetime | None = None, keep_deleted_since: datetime | None = None
+) -> dict | None:
+    """Everything the page shows, or None while the year has too few people to show anything.
+
+    Accounts deleted after ``keep_deleted_since`` count as if they were still here.
+    """
 
     now = now or timezone.now()
-    counted = _counted_beers(DrinkLog.objects.filter(account__status=Account.Status.ACTIVE), *_year_bounds(year))
+    accounts = Q(account__status=Account.Status.ACTIVE)
+    if keep_deleted_since:
+        accounts |= Q(account__status=Account.Status.PENDING_DELETION, account__deleted_at__gt=keep_deleted_since)
+    counted = _counted_beers(DrinkLog.objects.filter(accounts), *_year_bounds(year))
     days = _drinking_days(counted)
     people = len({account_id for account_id, _, _ in days})
     if people < YEAR_MIN_PEOPLE:
@@ -312,17 +323,29 @@ def is_over(at: datetime) -> bool:
     return at >= _year_bounds(YEAR)[1]
 
 
+def is_final(computed_at: datetime) -> bool:
+    """Whether a year stored at ``computed_at`` is the last count."""
+
+    return computed_at >= FINAL_AT
+
+
+def _is_due(now: datetime, computed_at: datetime | None) -> bool:
+    if is_over(now):
+        return is_final(now) and (computed_at is None or not is_final(computed_at))
+    return computed_at is None or computed_at <= now - REFRESH_EVERY
+
+
 def refresh_beer_year(now: datetime | None = None, *, force: bool = False) -> bool:
-    """Store the year again when it is older than ``REFRESH_EVERY``; once the year is over, keep the stored one.
+    """Store the year again when it is older than ``REFRESH_EVERY``, and once more from ``FINAL_AT`` on.
 
     Returns whether it stored the year.
     """
 
     now = now or timezone.now()
     stored = BeerYear.objects.filter(year=YEAR).values("computed_at", "data").first()
-    if not force and stored is not None and (
-        (is_over(now) and stored["data"] is not None) or stored["computed_at"] > now - REFRESH_EVERY
-    ):
+    if not force and not _is_due(now, stored["computed_at"] if stored else None):
         return False
-    BeerYear.objects.update_or_create(year=YEAR, defaults={"computed_at": now, "data": build_beer_year(YEAR, now)})
+    shown_at = stored["computed_at"] if stored and stored["data"] and is_over(now) else None
+    data = build_beer_year(YEAR, now, keep_deleted_since=shown_at)
+    BeerYear.objects.update_or_create(year=YEAR, defaults={"computed_at": now, "data": data})
     return True
