@@ -79,7 +79,6 @@ class FakeApple:
 
 @pytest.fixture(autouse=True)
 def apple(settings, monkeypatch):
-    cache.clear()
     key = ec.generate_private_key(ec.SECP256R1())
     settings.APPLE_PRIVATE_KEY = key.private_bytes(
         serialization.Encoding.PEM,

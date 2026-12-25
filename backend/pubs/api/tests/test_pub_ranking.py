@@ -7,7 +7,6 @@ from datetime import datetime, timedelta
 from io import StringIO
 
 import pytest
-from django.core.cache import cache
 from django.core.management import call_command
 from django.utils import timezone
 from rest_framework import status
@@ -25,13 +24,6 @@ FLEKU = {"name": "U Fleků", "lat": 50.0786, "lng": 14.4176, "city": "Praha 2"}
 @pytest.fixture
 def client():
     return APIClient()
-
-
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    cache.clear()
-    yield
-    cache.clear()
 
 
 def _register(client: APIClient) -> tuple[str, Account]:

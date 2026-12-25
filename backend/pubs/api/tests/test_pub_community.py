@@ -11,7 +11,6 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from django.conf import settings
-from django.core.cache import cache
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils.timezone import now as dj_now
@@ -59,15 +58,6 @@ _BEERS = [
 @pytest.fixture
 def client():
     return APIClient()
-
-
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    # Community submissions are per-IP throttled. Isolate the shared localhost
-    # counter so adding endpoint tests cannot make later cases order-dependent.
-    cache.clear()
-    yield
-    cache.clear()
 
 
 def _register(client: APIClient, device_id: str = _DEVICE_ID) -> str:

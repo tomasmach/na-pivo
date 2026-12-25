@@ -28,7 +28,6 @@ from unittest.mock import patch
 
 import pytest
 from django.conf import settings
-from django.core.cache import cache
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -62,13 +61,6 @@ _KEY2 = geohash8(_LAT2, _LNG2)
 @pytest.fixture
 def client():
     return APIClient()
-
-
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    cache.clear()
-    yield
-    cache.clear()
 
 
 def _register(client: APIClient, device_id: str = _DEVICE_A) -> str:

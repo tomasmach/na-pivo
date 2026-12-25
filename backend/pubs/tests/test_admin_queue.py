@@ -2,7 +2,6 @@ import uuid
 
 import pytest
 from django.contrib.auth.models import Permission, User
-from django.core.cache import cache
 from django.test import Client
 from django.utils import timezone
 from rest_framework import status
@@ -15,13 +14,6 @@ from pubs.models import ContentReport, FeedbackReport, PublishedNight, Published
 from pubs.pub_events import PubEvent
 
 QUEUE = "/admin/fronta/"
-
-
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    cache.clear()
-    yield
-    cache.clear()
 
 
 @pytest.fixture

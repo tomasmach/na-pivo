@@ -30,20 +30,6 @@ def client():
     return APIClient()
 
 
-@pytest.fixture(autouse=True)
-def _generous_throttle(settings):
-    settings.REST_FRAMEWORK = {
-        **settings.REST_FRAMEWORK,
-        "DEFAULT_THROTTLE_RATES": {
-            **settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"],
-            "account": "10000/min",
-            "drinks": "10000/min",
-            "pub_visits": "10000/min",
-            "friends": "10000/min",
-        },
-    }
-
-
 def _auth(token: str) -> dict[str, str]:
     return {"HTTP_AUTHORIZATION": f"Bearer {token}"}
 

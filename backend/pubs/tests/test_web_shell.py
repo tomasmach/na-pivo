@@ -18,11 +18,6 @@ from pubs.web.pages import server_error
 pytestmark = pytest.mark.django_db
 
 
-@pytest.fixture(autouse=True)
-def fresh_cache():
-    cache.clear()
-
-
 def test_unknown_address_gets_the_shell_404_in_its_language(client):
     cs = client.get("/tohle-neni")
     en = client.get("/en/nothing-here")

@@ -19,13 +19,6 @@ pytestmark = pytest.mark.django_db
 TILES = "connect-src 'self' https://tiles.openfreemap.org;"
 
 
-@pytest.fixture(autouse=True)
-def _fresh_cache():
-    cache.clear()
-    yield
-    cache.clear()
-
-
 def _maps(page: str) -> list[dict]:
     return [json.loads(html.unescape(raw)) for raw in re.findall(r'data-map="([^"]*)"', page)]
 

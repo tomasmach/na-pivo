@@ -21,11 +21,6 @@ from pubs.tests.test_price_map import BRNO, _catalog, _price
 pytestmark = pytest.mark.django_db
 
 
-@pytest.fixture(autouse=True)
-def fresh_cache():
-    cache.clear()
-
-
 @pytest.mark.parametrize("name", ["ExtraBold", "SemiBold"])
 def test_share_images_draw_czech_text_with_the_web_fonts(name):
     image = Image.new("L", (900, 120))

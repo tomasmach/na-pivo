@@ -14,7 +14,6 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from django.core.cache import cache
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -27,16 +26,6 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def client():
     return APIClient()
-
-
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    # Account endpoints are scope-throttled on a per-IP/per-account counter in
-    # the default (LocMem) cache; clear it around every test so counters never
-    # bleed across tests.
-    cache.clear()
-    yield
-    cache.clear()
 
 
 def _auth(token: str) -> dict:

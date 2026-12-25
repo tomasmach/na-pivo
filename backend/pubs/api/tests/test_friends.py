@@ -6,7 +6,6 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from django.conf import settings
-from django.core.cache import cache
 from django.core.management import call_command
 from django.db import connection, transaction
 from django.db.models import Q
@@ -91,13 +90,10 @@ def client():
 
 
 @pytest.fixture(autouse=True)
-def _clear_throttle_cache(settings):
+def _synchronous_push(settings):
     # Endpoint tests assert exact push payloads. Keep delivery deterministic;
     # async dispatch itself has a focused test below.
     settings.FRIEND_PUSH_ASYNC = False
-    cache.clear()
-    yield
-    cache.clear()
 
 
 def _register(client: APIClient, nickname: str, *, is_public: bool = True) -> tuple[str, Account]:

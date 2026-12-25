@@ -42,8 +42,6 @@ LOUNY = (50.357, 13.797)
 @pytest.fixture(autouse=True)
 def _fresh(settings):
     settings.PUBLIC_WEB_ORIGIN = "https://na-pivo.cz"
-    cache.clear()
-    pubs_data._built.update(stamp=None, data=None)
 
 
 def _graph(html: str) -> list[dict]:

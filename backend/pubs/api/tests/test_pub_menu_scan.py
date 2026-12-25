@@ -19,7 +19,6 @@ from collections.abc import Callable
 
 import pytest
 import requests
-from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from PIL import Image
 from requests.adapters import HTTPAdapter
@@ -43,16 +42,6 @@ from pubs.models import ExternalApiDailyUsage
 @pytest.fixture
 def client():
     return APIClient()
-
-
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    # MenuScanView is per-IP throttled (scope "menu_scan"); DRF stores the
-    # request history in the default cache. Clear it around every test so the
-    # shared 127.0.0.1 counter never bleeds across tests.
-    cache.clear()
-    yield
-    cache.clear()
 
 
 @pytest.fixture(autouse=True)

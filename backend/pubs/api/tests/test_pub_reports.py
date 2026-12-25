@@ -30,15 +30,6 @@ def client():
     return APIClient()
 
 
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    from django.core.cache import cache
-
-    cache.clear()
-    yield
-    cache.clear()
-
-
 def _register(client: APIClient, device_id: str = _DEVICE_ID) -> str:
     resp = client.post("/v1/account", data={"device_id": device_id}, format="json")
     assert resp.status_code == status.HTTP_201_CREATED

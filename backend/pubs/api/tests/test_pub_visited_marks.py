@@ -5,7 +5,6 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from django.core.cache import cache
 from django.db import transaction
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -38,13 +37,6 @@ _ITEM = {
 @pytest.fixture
 def client():
     return APIClient()
-
-
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    cache.clear()
-    yield
-    cache.clear()
 
 
 def _register(client: APIClient, device_id: str | None = None) -> dict[str, str]:

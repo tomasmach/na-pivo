@@ -5,20 +5,12 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from django.core.cache import cache
 from rest_framework.test import APIClient
 
 from pubs.enrichment.matcher import geohash8
 from pubs.models import PubCommunityData
 
 LAT, LNG = 50.0870, 14.4210
-
-
-@pytest.fixture(autouse=True)
-def _clear_cache():
-    cache.clear()
-    yield
-    cache.clear()
 
 
 def _token(client: APIClient) -> str:

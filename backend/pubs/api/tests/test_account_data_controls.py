@@ -8,7 +8,6 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
 import pytest
-from django.core.cache import cache
 from django.db import close_old_connections, connection, connections, transaction
 from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
@@ -78,11 +77,8 @@ def client():
 
 
 @pytest.fixture(autouse=True)
-def _clear_throttle_cache(settings):
+def _synchronous_export(settings):
     settings.ACCOUNT_EXPORT_ASYNC = False
-    cache.clear()
-    yield
-    cache.clear()
 
 
 def _bootstrap(client) -> tuple[str, str]:

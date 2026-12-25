@@ -6,7 +6,6 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
-from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.db import connection, transaction
@@ -28,14 +27,11 @@ def client():
 
 @pytest.fixture(autouse=True)
 def _isolated_runtime(tmp_path, settings):
-    cache.clear()
     settings.MEDIA_ROOT = str(tmp_path / "media")
     settings.DRINK_BACKDATE_FLAG_DAYS = 3650
     settings.DRINK_FUTURE_GRACE_MINUTES = 999999999
     settings.DRINK_DAILY_FLAG_CAP = 100
     settings.DRINK_BURST_LIMIT = 100
-    yield
-    cache.clear()
 
 
 def _register(client: APIClient) -> tuple[str, Account]:

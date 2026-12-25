@@ -25,18 +25,6 @@ def client():
     return APIClient()
 
 
-@pytest.fixture(autouse=True)
-def _generous_throttle(settings):
-    settings.REST_FRAMEWORK = {
-        **settings.REST_FRAMEWORK,
-        "DEFAULT_THROTTLE_RATES": {
-            **settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"],
-            "account": "10000/min",
-            "pub_reports": "10000/min",
-        },
-    }
-
-
 def _register(client: APIClient, device_id: str = _DEVICE_ID) -> str:
     resp = client.post("/v1/account", data={"device_id": device_id}, format="json")
     assert resp.status_code == status.HTTP_201_CREATED

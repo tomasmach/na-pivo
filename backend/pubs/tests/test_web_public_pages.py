@@ -26,13 +26,6 @@ from pubs.web import beer_index, news, rankings, tours
 pytestmark = pytest.mark.django_db
 
 
-@pytest.fixture(autouse=True)
-def _fresh_cache():
-    cache.clear()
-    yield
-    cache.clear()
-
-
 def _page(client, path: str) -> str:
     response = client.get(path)
     assert response.status_code == 200, response.content[:400]

@@ -6,7 +6,6 @@ import uuid
 from datetime import timedelta
 
 import pytest
-from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
 from PIL import Image
@@ -29,15 +28,6 @@ from pubs.models import (
 @pytest.fixture
 def client():
     return APIClient()
-
-
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    # DRF's account-scoped cache outlives pytest's rolled-back account rows, so
-    # reused primary keys must not inherit a previous test's request budget.
-    cache.clear()
-    yield
-    cache.clear()
 
 
 @pytest.fixture

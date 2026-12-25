@@ -29,7 +29,6 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from django.conf import settings
-from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.db import IntegrityError
@@ -54,16 +53,6 @@ from pubs.models import Account, DrinkLog, PubRating, PubVisit
 @pytest.fixture
 def client():
     return APIClient()
-
-
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    # The account/auth/nickname-check/avatar endpoints share a per-IP
-    # (127.0.0.1) ScopedRateThrottle counter in the default cache; clear it
-    # around every test so the count never bleeds as this file grows.
-    cache.clear()
-    yield
-    cache.clear()
 
 
 @pytest.fixture

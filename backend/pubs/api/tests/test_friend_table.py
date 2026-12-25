@@ -4,7 +4,6 @@ import uuid
 from datetime import timedelta
 
 import pytest
-from django.core.cache import cache
 from django.db.models import F
 from django.utils import timezone
 from rest_framework import status
@@ -20,13 +19,6 @@ _OTHER_CACHE_KEY = "u2fkbn1z"
 @pytest.fixture
 def client():
     return APIClient()
-
-
-@pytest.fixture(autouse=True)
-def _clear_throttle_cache():
-    cache.clear()
-    yield
-    cache.clear()
 
 
 def _register(client: APIClient, nickname: str | None) -> tuple[str, Account]:
