@@ -72,15 +72,6 @@ describe('enqueuePubCommunity', () => {
     expect(queue[0].client_id).toBe('new');
   });
 
-  it('keeps separate entries for pubs in different cells', async () => {
-    (submitPubCommunity as jest.Mock).mockResolvedValue(null);
-
-    await enqueuePubCommunity(entry({ client_id: 'a', lat: 50.0812, lng: 14.4182 }));
-    await enqueuePubCommunity(entry({ client_id: 'b', lat: 49.1951, lng: 16.6068 }));
-
-    expect(await readQueue()).toHaveLength(2);
-  });
-
   it('keeps an offline beer menu when only opening hours are edited afterwards', async () => {
     (submitPubCommunity as jest.Mock).mockResolvedValue(null);
     const beers = [

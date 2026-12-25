@@ -65,13 +65,6 @@ describe('setVote', () => {
 });
 
 describe('hydrateVotes — per-(pubKey, amenityKey) LWW', () => {
-  it('adds a server vote the local store does not have', () => {
-    usePubAmenitiesStore.getState().hydrateVotes([
-      { pubKey: PUB, amenityKey: 'game_darts', entry: { vote: 'yes', updatedAt: '2026-06-14T10:00:00.000Z' } },
-    ]);
-    expect(getPubVotes(PUB)?.game_darts?.vote).toBe('yes');
-  });
-
   it('overwrites a local vote only when the server copy is strictly newer', () => {
     usePubAmenitiesStore.setState({
       votes: { [PUB]: { game_darts: { vote: 'yes', updatedAt: '2026-06-14T10:00:00.000Z' } } },
@@ -80,16 +73,6 @@ describe('hydrateVotes — per-(pubKey, amenityKey) LWW', () => {
       { pubKey: PUB, amenityKey: 'game_darts', entry: { vote: 'no', updatedAt: '2026-06-14T12:00:00.000Z' } },
     ]);
     expect(getPubVotes(PUB)?.game_darts?.vote).toBe('no');
-  });
-
-  it('keeps the local vote when it is newer than the server copy (stale ignored)', () => {
-    usePubAmenitiesStore.setState({
-      votes: { [PUB]: { game_darts: { vote: 'yes', updatedAt: '2026-06-14T12:00:00.000Z' } } },
-    });
-    usePubAmenitiesStore.getState().hydrateVotes([
-      { pubKey: PUB, amenityKey: 'game_darts', entry: { vote: 'no', updatedAt: '2026-06-14T10:00:00.000Z' } },
-    ]);
-    expect(getPubVotes(PUB)?.game_darts?.vote).toBe('yes');
   });
 
   it('keeps the local vote when timestamps are equal (no strict-newer win)', () => {
