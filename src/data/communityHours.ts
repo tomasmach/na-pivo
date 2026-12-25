@@ -504,6 +504,16 @@ export function isOnPragueTime(now: Date): boolean {
   return now.getTimezoneOffset() === (isSummerTime ? -120 : -60);
 }
 
+/** Open state at `now` from the hours saved with a pub; null when only the server can tell. */
+export function openStateFromSavedHours(
+  pub: { hoursStatus?: string; isOpenNow?: boolean | null; openingHours?: string | null },
+  now: Date = new Date(),
+): OpenState | null {
+  if (pub.hoursStatus !== 'ok' || typeof pub.isOpenNow !== 'boolean' || !isOnPragueTime(now)) return null;
+  const hours = parseOsmOpeningHoursToWeeklyHours(pub.openingHours);
+  return hours && computeOpenState(hours, now);
+}
+
 /** Checks whether opening hours say open at `now`; null for hours the parser cannot read. */
 export function openAt(now: Date): (openingHours: string | null | undefined) => boolean | null {
   const verdicts = new Map<string, boolean | null>();

@@ -4,7 +4,7 @@ import { nvBack } from '@/newlook/navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { suggestBeerBrands, type BeerBrandSuggestion } from '@/data/beerSuggestionsClient';
-import { normalizeBeerName } from '@/data/communityHours';
+import { normalizeBeerName, openStateFromSavedHours } from '@/data/communityHours';
 import { fetchLiveFriends } from '@/data/friendsClient';
 import { geohash8 } from '@/data/geohash';
 import type { PlaceKind, Pub } from '@/data/pubs';
@@ -37,9 +37,9 @@ function Distance({ meters }: { meters: number | null | undefined }) {
   );
 }
 
-function areaLine(pub: { city?: string; address?: string; hoursStatus?: string; isOpenNow?: boolean | null; nextChange?: string | null }): string | undefined {
+function areaLine(pub: { city?: string; address?: string; openingHours?: string | null; hoursStatus?: string; isOpenNow?: boolean | null; nextChange?: string | null }): string | undefined {
   const area = pub.city || pub.address || '';
-  const hours = hoursNow(pub);
+  const hours = hoursNow({ ...pub, ...openStateFromSavedHours(pub) });
   if (hours.tone === 'open' && hours.until) return area ? L().areaOpenUntil(area, hours.until) : L().openUntil(hours.until);
   return area || undefined;
 }

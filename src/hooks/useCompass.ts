@@ -22,7 +22,7 @@ import {
   computeOpenState,
   isOnPragueTime,
   openAt,
-  parseOsmOpeningHoursToWeeklyHours,
+  openStateFromSavedHours,
 } from '@/data/communityHours';
 import { recordWalkingSample } from '@/data/walkingTelemetry';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -110,13 +110,6 @@ function hoursStateFromResult(result: PubHoursResult, status: HoursStatus): PubH
     hasGarden: result.hasGarden,
     venueKind: result.venueKind,
   };
-}
-
-function openStateFromSavedHours(pub: Pub): Pick<Pub, 'isOpenNow' | 'nextChange'> | null {
-  const now = new Date();
-  if (pub.hoursStatus !== 'ok' || typeof pub.isOpenNow !== 'boolean' || !isOnPragueTime(now)) return null;
-  const hours = parseOsmOpeningHoursToWeeklyHours(pub.openingHours);
-  return hours && computeOpenState(hours, now);
 }
 
 function hasMovedEnoughForRetarget(current: TargetPosition, previous: TargetPosition): boolean {

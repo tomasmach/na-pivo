@@ -4,7 +4,7 @@ import * as Location from 'expo-location';
 
 import { checkLocationPermission } from '@/compass/permissions';
 import { pubInfoFromPub, usePubInfoFacts } from '@/components/amenities/pubInfoContext';
-import { DAY_KEYS, computeOpenState, parseOsmOpeningHoursToWeeklyHours } from '@/data/communityHours';
+import { DAY_KEYS, computeOpenState, openStateFromSavedHours, parseOsmOpeningHoursToWeeklyHours } from '@/data/communityHours';
 import { decodeGeohash8, geohash8 } from '@/data/geohash';
 import { fetchPubHours } from '@/data/hoursClient';
 import { fetchPubAmenities, type WireAmenityAggregate, type WireAmenityCompleteness } from '@/data/pubAmenitiesClient';
@@ -94,6 +94,7 @@ export function useRecentPosition(): { lat: number; lng: number } | null {
 export function usePubDetails(initial: Pub | null, key: string) {
   const [pub, setPub] = useState<Pub | null>(initial);
   const [hoursLoaded, setHoursLoaded] = useState(false);
+  const [hasServerHours, setHasServerHours] = useState(false);
   const [events, setEvents] = useState<PubEvent[]>([]);
   const [beersLastWeek, setBeersLastWeek] = useState<number | null>(null);
   const [aggregates, setAggregates] = useState<WireAmenityAggregate[] | undefined>(undefined);
@@ -104,6 +105,7 @@ export function usePubDetails(initial: Pub | null, key: string) {
   if (openedFor !== initial) {
     setOpenedFor(initial);
     setPub(initial);
+    setHasServerHours(false);
   }
 
   const pubId = pub?.id ?? '';
@@ -121,6 +123,7 @@ export function usePubDetails(initial: Pub | null, key: string) {
         setHoursLoaded(true);
         const d = response.get(opened.id);
         if (!d) return;
+        setHasServerHours(true);
         const retryIn = HOURS_RETRY_DELAYS_MS[attempts - 1];
         if (d.status === 'pending' && retryIn !== undefined) timer = setTimeout(load, retryIn);
         setPub((current) =>
@@ -212,8 +215,9 @@ export function usePubDetails(initial: Pub | null, key: string) {
       const open = computeOpenState(localHours, now);
       return hoursNow({ hoursStatus: 'ok', isOpenNow: open.isOpenNow, nextChange: open.nextChange });
     }
-    return hoursNow(pub ?? {});
-  }, [localHours, now, pub]);
+    const saved = pub && !hasServerHours ? openStateFromSavedHours(pub, now) : null;
+    return hoursNow({ ...pub, ...saved });
+  }, [hasServerHours, localHours, now, pub]);
   // A week with no open day says nothing, the same as in the editor.
   const week = useMemo(
     () =>
