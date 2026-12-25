@@ -1,41 +1,18 @@
 /** @type {import('jest').Config} */
 module.exports = {
   testEnvironment: 'node',
+  maxWorkers: 4,
   transform: {
-    '^.+\\.tsx?$': [
+    '^.+\\.(tsx?|m?js)$': [
       'ts-jest',
       {
-        tsconfig: {
-          module: 'commonjs',
-          moduleResolution: 'node',
-          esModuleInterop: true,
-          allowJs: true,
-          strict: true,
-          resolveJsonModule: true,
-          baseUrl: '.',
-          paths: {
-            '@/*': ['src/*'],
-            // moduleResolution "node" ignores package exports; point per-icon imports at their types.
-            'lucide-react-native/icons/*': ['node_modules/lucide-react-native/dist/types/icons/*'],
-            // react-native 0.88 publishes its types only through package exports.
-            'react-native': ['node_modules/react-native/types_generated/index.d.ts'],
-            'expo-router/native-tabs': ['node_modules/expo-router/build/native-tabs/index.d.ts'],
-            'expo-router/js-tabs': ['node_modules/expo-router/build/layouts/Tabs.d.ts'],
-          },
-          types: ['jest', 'node'],
-        },
-      },
-    ],
-    // Transform ESM-only packages (kdbush, geokdbush)
-    '^.+\\.m?js$': [
-      'ts-jest',
-      {
-        tsconfig: {
-          module: 'commonjs',
-          allowJs: true,
-          esModuleInterop: true,
-        },
         diagnostics: false,
+        tsconfig: {
+          module: 'commonjs',
+          allowJs: true,
+          esModuleInterop: true,
+          isolatedModules: true,
+        },
       },
     ],
   },
