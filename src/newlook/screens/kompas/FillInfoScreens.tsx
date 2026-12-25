@@ -124,16 +124,11 @@ export function DoplnitInfoScreen() {
       emptyWeeklyHours(),
     [override, pub?.hoursUpdatedAt, pub?.communityHours, pub?.openingHours],
   );
-  const draft = useKompasState((st) => (st.hoursDraft?.key === key ? st.hoursDraft.hours : null));
-  const hours = draft ?? startHours;
-  // The draft starts once the server answered, so later answers never wipe the user's edits.
-  useEffect(() => {
-    if (!details.hoursLoaded || useKompasState.getState().hoursDraft?.key === key) return;
-    useKompasState.getState().set({ hoursDraft: { key, hours: startHours } });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [details.hoursLoaded, key]);
+  const draft = useKompasState((st) => (st.hoursDraft?.key === key ? st.hoursDraft : null));
+  const hours = draft?.hours ?? startHours;
+  const hoursBase = draft?.base ?? startHours;
   useEffect(() => () => useKompasState.getState().set({ hoursDraft: null, menuScan: null }), []);
-  const setHours = (next: WeeklyHours) => useKompasState.getState().set({ hoursDraft: { key, hours: next } });
+  const setHours = (next: WeeklyHours) => useKompasState.getState().set({ hoursDraft: { key, hours: next, base: hoursBase } });
 
   const [rotating, setRotating] = useState<boolean | null>(null);
   const [beers, setBeers] = useState<CommunityBeer[] | null>(null);
@@ -141,7 +136,7 @@ export function DoplnitInfoScreen() {
   const currentBeers = details.taps;
   const shownBeers = beers ?? currentBeers;
   const menuRotates = rotating ?? pub?.beerMenuRotates ?? false;
-  const hoursTouched = !sameHours(hours, startHours);
+  const hoursTouched = !sameHours(hours, hoursBase);
   const beersTouched = beers !== null || rotating !== null;
   const history = (pub?.historicalBeers ?? []).filter((h) => !shownBeers.some((b) => isSameBeerIdentity(b, h))).slice(0, 6);
 
@@ -249,7 +244,7 @@ export function DoplnitInfoScreen() {
         lng: pub.lng,
         city: pub.city,
         hours: sendHours,
-        hoursBase: startHours,
+        hoursBase,
         beers: sendBeers,
         beersBase: currentBeers,
         beerMenuRotates: sendBeers && rotating !== null ? rotating : undefined,
@@ -584,7 +579,7 @@ export function OtevirackaDenSheet() {
   const done = () => {
     if (!draft || !valid) return;
     const next = { ...draft.hours, [day]: intervals.map((x) => normalizeEditableHoursInterval(x) ?? x) };
-    useKompasState.getState().set({ hoursDraft: { key: draft.key, hours: next } });
+    useKompasState.getState().set({ hoursDraft: { ...draft, hours: next } });
     nvBack(router);
   };
   return (

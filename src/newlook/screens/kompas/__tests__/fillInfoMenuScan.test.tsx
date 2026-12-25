@@ -1,6 +1,6 @@
 import React from 'react';
 import { t } from '@/i18n';
-import type { CommunityBeer } from '@/data/communityHours';
+import type { CommunityBeer, WeeklyHours } from '@/data/communityHours';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -51,11 +51,12 @@ jest.mock('@/newlook/screens/stamgast/pubMenu', () => ({
 
 const PUB = { id: 'osm:node:1', name: 'U Zlatého tygra', lat: 50.087, lng: 14.421, city: 'Praha' };
 const TAPS: CommunityBeer[] = [{ name: 'Pilsner Urquell', volumeMl: 500, priceCzk: 69 }];
+const mockAnswer: { current: { communityHours?: WeeklyHours } } = { current: {} };
 jest.mock('@/newlook/screens/piva/model', () => ({ myRating: () => null }));
 jest.mock('@/newlook/screens/piva/useMyRatings', () => ({ useMyRatings: () => new Map() }));
 jest.mock('@/newlook/screens/kompas/usePubPage', () => ({
   useParamPub: () => ({ key: 'u2fkbnhu', pub: PUB }),
-  usePubDetails: () => ({ pub: { ...PUB, beers: TAPS }, hoursLoaded: true, taps: TAPS, identityKey: 'pub:osm:node:1' }),
+  usePubDetails: () => ({ pub: { ...PUB, beers: TAPS, ...mockAnswer.current }, hoursLoaded: true, taps: TAPS, identityKey: 'pub:osm:node:1' }),
 }));
 
 const TestRenderer = require('react-test-renderer');
@@ -67,6 +68,8 @@ const { nvBack } = require('@/newlook/navigation');
 const { dialog } = require('@/newlook/ui/store');
 const { useKompasState } = require('@/newlook/screens/kompas/state');
 const { useCommunityStore } = require('@/stores/communityStore');
+const { rebaseCommunityEntry } = require('@/data/communityClient');
+const { DAY_KEYS, emptyWeeklyHours } = require('@/data/communityHours');
 const { VyfotScreen } = require('@/newlook/screens/stamgast/ZapisSheets');
 const { DoplnitInfoScreen } = require('@/newlook/screens/kompas/FillInfoScreens');
 
@@ -293,5 +296,66 @@ describe('beers on tap in "Doplnit info"', () => {
     act(() => pressText(renderer, k.save));
 
     expect(savedBeers()).toEqual([{ name: 'Pilsner Urquell', volumeMl: 568, priceCzk: 69 }]);
+  });
+});
+
+describe('opening hours that arrive while "Doplnit info" is open', () => {
+  const k = t.nv.kompas;
+  const REAL: WeeklyHours = Object.fromEntries(DAY_KEYS.map((day: string) => [day, [['11:00', '23:00']]])) as WeeklyHours;
+  let renderer: any;
+
+  async function hoursArrive() {
+    mockAnswer.current = { communityHours: REAL };
+    await act(async () => renderer.update(React.createElement(DoplnitInfoScreen)));
+  }
+
+  async function addBeerAndSave() {
+    act(() => pressText(renderer, k.tabBeers));
+    act(() => pressText(renderer, k.addBeer));
+    act(() => renderer.root.findAll((n: any) => n.type === 'TextInput')[0].props.onChangeText('Kozel 11'));
+    act(() => pressText(renderer, k.save));
+    return (enqueuePubCommunity as jest.Mock).mock.calls[0][0];
+  }
+
+  beforeEach(async () => {
+    mockAnswer.current = {};
+    mockParams.current = { tab: 'oteviracka' };
+    act(() => {
+      useCommunityStore.setState({ overrides: {} });
+      useKompasState.getState().set({ hoursDraft: null });
+    });
+    await act(async () => {
+      renderer = TestRenderer.create(React.createElement(DoplnitInfoScreen));
+    });
+  });
+
+  afterEach(() => {
+    act(() => renderer.unmount());
+    mockAnswer.current = {};
+  });
+
+  it('are not wiped by saving only a beer', async () => {
+    await hoursArrive();
+    const entry = await addBeerAndSave();
+    expect(entry.beers).toHaveLength(2);
+    expect(entry.hours).toBeUndefined();
+  });
+
+  it('are not wiped when a day was opened but not changed', async () => {
+    act(() => pressText(renderer, k.days.mo));
+    await hoursArrive();
+    expect((await addBeerAndSave()).hours).toBeUndefined();
+  });
+
+  it('keep every day the user did not change', async () => {
+    act(() => pressText(renderer, k.days.mo));
+    const draft = useKompasState.getState().hoursDraft;
+    act(() => useKompasState.getState().set({ hoursDraft: { ...draft, hours: { ...emptyWeeklyHours(), mo: [['16:00', '22:00']] } } }));
+    await hoursArrive();
+    act(() => pressText(renderer, k.save));
+
+    const entry = (enqueuePubCommunity as jest.Mock).mock.calls[0][0];
+    const sent = rebaseCommunityEntry(entry, { beers: [], communityHours: REAL });
+    expect(sent.hours).toEqual({ ...REAL, mo: [['16:00', '22:00']] });
   });
 });
