@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { haversineMeters } from '@/compass/distance';
 import { useArrivalDetector } from '@/compass/useArrivalDetector';
+import { openStateFromSavedHours } from '@/data/communityHours';
 import { geohash8 } from '@/data/geohash';
 import { fetchPubBeersLastWeek, type PubBeersByKey } from '@/data/pubBeersClient';
 import { findNearbyPubs, findNearestPub, isRestaurant, type Pub } from '@/data/pubs';
@@ -100,7 +101,7 @@ export function useKompas() {
       };
     }
     if (picked) {
-      return { kind: 'pub', key: geohash8(picked.lat, picked.lng), name: picked.name, lat: picked.lat, lng: picked.lng, pub: picked, distance: at(picked.lat, picked.lng) };
+      return { kind: 'pub', key: geohash8(picked.lat, picked.lng), name: picked.name, lat: picked.lat, lng: picked.lng, pub: { ...picked, ...openStateFromSavedHours(picked) }, distance: at(picked.lat, picked.lng) };
     }
     if (focused) {
       return { kind: 'friend', key: focused.cacheKey, name: focused.name, lat: focused.lat, lng: focused.lng, pub: null, distance: at(focused.lat, focused.lng) };

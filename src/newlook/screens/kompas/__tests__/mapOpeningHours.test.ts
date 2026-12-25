@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import type { Pub } from '@/data/pubs';
 import { useSettingsStore } from '@/stores/settingsStore';
 
+import { useKompasState } from '../state';
 import { useKompas } from '../useKompas';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -30,6 +31,17 @@ const pub = (id: string, lat: number, openingHours: string, isOpenNow: boolean):
 });
 const pubs = [pub('day', 50.08, 'Mo-Su 08:00-14:00', true), pub('evening', 50.09, 'Mo-Su 16:00-23:00', false)];
 const mockMap = { pubs, loadedPubs: pubs, visitedPubs: [], position: null };
+
+it('shows a pub picked on the map open by its hours now, not by the list saved in the morning', async () => {
+  jest.useFakeTimers({ now: new Date(2026, 11, 23, 19) });
+  jest.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-60);
+  useKompasState.setState({ picked: pubs[1] });
+  const { result } = await renderHook(() => useKompas());
+  expect(result.current.target?.pub?.isOpenNow).toBe(true);
+  useKompasState.setState({ picked: null });
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
 
 describe('open pubs on a map that stays on screen', () => {
   beforeEach(() => {
