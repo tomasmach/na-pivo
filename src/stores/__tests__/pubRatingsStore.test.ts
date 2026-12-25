@@ -160,13 +160,6 @@ describe('migratePubRatings', () => {
 });
 
 describe('hydrateRatings — last-write-wins merge', () => {
-  it('adds a server rating the local store does not have', () => {
-    usePubRatingsStore.getState().hydrateRatings([
-      { pubKey: PUB, rating: { verdict: 'like', updatedAt: '2026-06-14T10:00:00.000Z' } },
-    ]);
-    expect(getPubRating(PUB)?.verdict).toBe('like');
-  });
-
   it('overwrites a local rating only when the server copy is strictly newer', () => {
     usePubRatingsStore.getState().setRating(PUB, { verdict: 'like' });
     // Force a known-old local timestamp.

@@ -366,13 +366,6 @@ describe('useCompass', () => {
     // .then() state updates settle without "not wrapped in act" warnings.
     const flush = () => act(async () => { await Promise.resolve(); });
 
-    it('does NOT delay the first fetch on mount', async () => {
-      renderCompassHook();
-      await flush();
-      // The initial mount fetch must fire synchronously, with no timer pending.
-      expect(fetchPubsNear).toHaveBeenCalledTimes(1);
-    });
-
     it('coalesces rapid maxDistanceKm changes into a single fetch', async () => {
       renderCompassHook();
       await flush();

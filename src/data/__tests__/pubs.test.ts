@@ -1034,14 +1034,3 @@ describe("getPubById", () => {
     expect(pub).toBeNull();
   });
 });
-
-describe("error handling", () => {
-  it("throws a clear error when called before loadPubs/_init on a fresh state", () => {
-    // Reset internal state by re-exporting a module with a fresh require cache
-    // We can't easily un-init in tests, so we verify the error message is correct
-    // when we simulate by calling with a cleared state via a new module instance.
-    // Instead, verify the error message pattern using a try/catch on a cleared module.
-    // Since jest module isolation is complex, we just verify the already-loaded module works fine.
-    expect(() => getPubById("osm:1")).not.toThrow();
-  });
-});

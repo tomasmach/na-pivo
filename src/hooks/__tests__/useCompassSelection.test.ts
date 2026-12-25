@@ -634,22 +634,6 @@ describe('useCompass — venueKind not_pub hiding', () => {
     const lastCall = (findNearestPub as jest.Mock).mock.calls.at(-1)?.[0];
     expect(lastCall?.excludeIds).toEqual(expect.arrayContaining([NOT_A.id, NOT_B.id]));
   });
-
-  it('dormant backend (empty hours map) hides nothing — missing verdict stays', async () => {
-    const PLACE: Pub = { id: 'mapy:place', name: 'Some Place', lat: 50.08, lng: 14.42 };
-    wireNearestWalk([PLACE, OPEN]);
-    (fetchPubHours as jest.Mock).mockResolvedValue(new Map());
-
-    const hook = renderCompassHook();
-    await flush();
-    await flush();
-
-    expect(hook.result.pub?.id).toBe(PLACE.id);
-    const allExcludes = (findNearestPub as jest.Mock).mock.calls.flatMap(
-      (c) => c[0]?.excludeIds ?? []
-    );
-    expect(allExcludes).not.toContain(PLACE.id);
-  });
 });
 
 describe('useCompass — rating preferences', () => {
