@@ -51,7 +51,7 @@ function handleAppState(state: AppStateStatus): void {
   }
 }
 
-function subscribe(listener: () => void): () => void {
+export function subscribeNowTick(listener: () => void): () => void {
   const wasIdle = listeners.size === 0;
   listeners.add(listener);
 
@@ -81,5 +81,5 @@ function getSnapshot(): number {
  * re-renders the calling component each tick.
  */
 export function useNowTick(): number {
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  return useSyncExternalStore(subscribeNowTick, getSnapshot, getSnapshot);
 }

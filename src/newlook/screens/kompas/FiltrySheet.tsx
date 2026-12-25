@@ -10,7 +10,7 @@ import { getAllLoadedPubs, isRestaurant } from '@/data/pubs';
 import { MAX_AMENITY_FILTERS, backendPubSearchFilterKey, pubMatchesPriceFilter } from '@/data/pubSearchFilters';
 import { trackUiInteraction } from '@/data/uxTelemetry';
 import { t } from '@/i18n';
-import { pubOpeningVerdict } from '@/map/mapModel';
+import { pubOpeningVerdictAt } from '@/map/mapModel';
 import { usePubStore } from '@/stores/pubStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { openHomeInMaps } from '@/utils/maps';
@@ -67,6 +67,7 @@ export function FiltrySheet() {
   const countKnown = backendPubSearchFilterKey(filters) === openedWithKey;
   const count = useMemo(() => {
     if (!countKnown) return null;
+    const openingVerdict = pubOpeningVerdictAt(new Date());
     return getAllLoadedPubs().filter(
       (pub) =>
         pub.venueKind !== 'not_pub' &&
@@ -74,7 +75,7 @@ export function FiltrySheet() {
         !reportedKeys.includes(geohash8(pub.lat, pub.lng)) &&
         (filters.includeOtherPlaces || pub.discoveryKind === undefined || pub.discoveryKind === 'pub') &&
         (filters.includeRestaurants || !isRestaurant(pub)) &&
-        !(openOnly && pubOpeningVerdict(pub) === false) &&
+        !(openOnly && openingVerdict(pub) === false) &&
         pubMatchesPriceFilter(pub, filters.priceMinCzk, filters.priceMaxCzk),
     ).length;
   }, [countKnown, filters, openOnly, reportedIds, reportedKeys]);

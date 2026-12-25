@@ -19,9 +19,9 @@ import { geohash8 } from '@/data/geohash';
 import { pubMatchesPriceFilter } from '@/data/pubSearchFilters';
 import type { CommunityBeer, WeeklyHours } from '@/data/communityClient';
 import {
-  closedAt,
   computeOpenState,
   isOnPragueTime,
+  openAt,
   parseOsmOpeningHoursToWeeklyHours,
 } from '@/data/communityHours';
 import { recordWalkingSample } from '@/data/walkingTelemetry';
@@ -541,12 +541,12 @@ export function useCompass(
       const excludeCacheKeys = reportedCacheKeys;
 
       const now = new Date();
-      const saysClosed = closedAt(now);
+      const isOpenByHours = openAt(now);
       const trustsSavedHours = hideClosedPubs && isOnPragueTime(now);
       const isKnownClosed = (candidate: Pub) => {
         const serverReadHours =
           candidate.hoursStatus === 'ok' && typeof candidate.isOpenNow === 'boolean';
-        if (!trustsSavedHours || !serverReadHours || !saysClosed(candidate.openingHours)) return false;
+        if (!trustsSavedHours || !serverReadHours || isOpenByHours(candidate.openingHours) !== false) return false;
         const cell = geohash8(candidate.lat, candidate.lng);
         return !useCommunityStore.getState().overrides[cell]?.hours;
       };

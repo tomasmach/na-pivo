@@ -29,7 +29,7 @@ jest.mock('@/newlook/components/overlays', () => {
   };
 });
 jest.mock('@/data/account', () => ({ updateAccountPreferences: jest.fn() }));
-jest.mock('@/map/mapModel', () => ({ pubOpeningVerdict: () => null }));
+jest.mock('@/map/mapModel', () => ({ pubOpeningVerdictAt: () => () => null }));
 
 const TestRenderer = require('react-test-renderer');
 const { act } = TestRenderer;
