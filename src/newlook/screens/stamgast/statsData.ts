@@ -13,7 +13,7 @@ import type { TallySession } from '@/stores/tallyStore';
 
 import { isBeer, nightsOf, pad2, type Night } from './eveningData';
 
-export interface StatsRecord {
+interface StatsRecord {
   value: number;
   /** Drinking day `YYYY-MM-DD`, when known. */
   day: string | null;

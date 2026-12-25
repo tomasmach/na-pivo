@@ -4,20 +4,12 @@ import * as Location from 'expo-location';
 import MapView, { PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { nvBack } from '@/newlook/navigation';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ensureLocationPermission } from '@/compass/permissions';
-import { formatClock } from '@/counter/useAlcoholEstimate';
-import { useNowTick } from '@/friends/useNowTick';
-import { intlLocale, t } from '@/i18n';
+import { t } from '@/i18n';
 import { enablePubReminderNotifications, type PubReminderEnableResult } from '@/notifications/pubReminderNotifications';
-import { useHomeTransitStore } from '@/stores/homeTransitStore';
 import { useSettingsStore, type HomePoint } from '@/stores/settingsStore';
-import { sessionCount, sessionTotalCzk, useTallyStore } from '@/stores/tallyStore';
-import { formatDepartureTime, isUpcomingDeparture } from '@/transit/homeTransit';
 import { geocodeHomeAddress } from '@/transit/homeGeocode';
-import { homeTransitForCurrentEvening } from '@/transit/homeTransitSync';
-import { formatPrice } from '@/utils/currency';
 
 import { BackHeader, Screen } from '../../components/chrome';
 import { Input, PageTitle } from '../../components/forms';
@@ -253,126 +245,5 @@ export function PripominkySheet() {
         </T>
       </Press>
     </Sheet>
-  );
-}
-
-/** What the app shows outside itself: lock screen, Live Activity and notifications, from the live evening. */
-export function NotifPreviewScreen() {
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const copy = t.nv.stamgast;
-  const { kind } = useLocalSearchParams<{ kind?: string }>();
-  const current = useTallyStore((st) => st.current);
-  const currency = useSettingsStore((st) => st.priceCurrency);
-  useHomeTransitStore((st) => st.departure);
-  const now = useNowTick();
-  const departure = homeTransitForCurrentEvening();
-  const upcoming = isUpcomingDeparture(departure, now) ? departure : null;
-  const count = sessionCount(current);
-  const lastBeer = [...(current?.drinks ?? [])].reverse().find((d) => (d.drinkType ?? 'beer') === 'beer');
-  const pubName = current && !current.pubKey.startsWith('ctx:') ? current.pubName : null;
-  const date = new Date(now);
-  const n =
-    kind === 'hospoda'
-      ? pubName
-        ? { title: t.notifications.pubReminderTitle(pubName), body: t.notifications.pubReminderBody }
-        : null
-      : kind === 'cep'
-        ? null
-        : upcoming
-          ? { title: t.notifications.homeTransitTitle, body: t.notifications.homeTransitBody(upcoming.line ?? '', formatDepartureTime(upcoming.departsAtMs), upcoming.fromStopName) }
-          : null;
-  const live = kind !== 'hospoda' && kind !== 'cep' && count > 0 && current;
-  return (
-    <Press
-      onPress={() => router.replace(kind === 'cep' ? '/nv/hlidana-piva' : '/nv/stamgast')}
-      style={{ flex: 1, paddingTop: insets.top + 6, paddingHorizontal: 16, paddingBottom: insets.bottom + 10, experimental_backgroundImage: 'linear-gradient(180deg, #33405F 0%, #1A1F33 100%)' }}
-    >
-      <View style={{ alignItems: 'center' }}>
-        <T s={20} w={700} c="#F2F2F7">
-          {date.toLocaleDateString(intlLocale, { weekday: 'long', day: 'numeric', month: 'long' })}
-        </T>
-        <T s={96} w={800} c="#F2F2F7" style={{ fontFamily: undefined, fontWeight: '700', lineHeight: 104 }}>
-          {formatClock(date)}
-        </T>
-      </View>
-      <View style={{ flex: 1 }} />
-      {live ? (
-        <View style={[s.row, { padding: 14, gap: 14, borderRadius: 26, backgroundColor: '#0A0A0AF2', marginBottom: 14 }]}>
-          <View style={{ alignItems: 'center', width: 60 }}>
-            <D s={84} lh={0.95} c={C.yellow}>
-              {String(count)}
-            </D>
-            <T s={13} w={700}>
-              {copy.liveBeers(count)}
-            </T>
-          </View>
-          <View style={[s.fill, { gap: 8 }]}>
-            <View style={[s.row, { justifyContent: 'space-between', gap: 8 }]}>
-              <T s={17} w={700} numberOfLines={1} style={s.fill}>
-                {current.pubName}
-              </T>
-              <T s={15} w={700}>
-                {formatPrice(sessionTotalCzk(current), currency)}
-              </T>
-            </View>
-            {lastBeer ? (
-              <T s={12} c={C.muted} numberOfLines={1}>
-                {copy.liveLogged(lastBeer.beerName, formatClock(new Date(lastBeer.at)))}
-              </T>
-            ) : null}
-            <View style={[s.row, { height: 38, borderRadius: 19, justifyContent: 'center', gap: 6, backgroundColor: C.yellow }]}>
-              <Icon name="plus" size={16} color={C.black} />
-              <T s={15} w={800} c={C.black}>
-                {copy.oneMore}
-              </T>
-            </View>
-            {upcoming ? (
-              <View style={[s.row, { gap: 6 }]}>
-                <Icon name="tram-front" size={12} color={C.muted} />
-                <T s={11} c={C.muted} style={s.fill} numberOfLines={1}>
-                  {copy.liveHome(formatDepartureTime(upcoming.departsAtMs), upcoming.fromStopName)}
-                </T>
-                <T s={11} c={C.muted}>
-                  {copy.liveIn}
-                </T>
-                <T s={12} w={800}>
-                  {t.homeTransit.leavesIn(Math.ceil((upcoming.departsAtMs - now) / 60000)).replace(/^\S+\s/, '')}
-                </T>
-              </View>
-            ) : null}
-          </View>
-        </View>
-      ) : null}
-      <View style={[s.row, { padding: 14, gap: 12, borderRadius: 24, backgroundColor: '#5A5F6E99', alignItems: 'flex-start' }]}>
-        <View style={[{ width: 38, height: 38, borderRadius: 9, backgroundColor: C.black }, s.center]}>
-          <Icon name="beer" size={20} color={C.yellow} />
-        </View>
-        <View style={[s.fill, { gap: 2 }]}>
-          <View style={[s.row, { justifyContent: 'space-between' }]}>
-            <T s={12} w={500} c="#FFFFFFB3">
-              {copy.appName}
-            </T>
-            <T s={12} c="#FFFFFF99">
-              {copy.now}
-            </T>
-          </View>
-          {n ? (
-            <>
-              <T s={15} w={700} c="#FFFFFF">
-                {n.title}
-              </T>
-              <T s={14} c="#FFFFFFE6" lh={1.35}>
-                {n.body}
-              </T>
-            </>
-          ) : (
-            <T s={14} c="#FFFFFFE6" lh={1.35}>
-              {copy.notifNothing}
-            </T>
-          )}
-        </View>
-      </View>
-    </Press>
   );
 }

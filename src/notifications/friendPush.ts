@@ -111,9 +111,7 @@ export function registerFriendPush(): Promise<FriendPushResult> {
     await waitForSettingsHydration();
     const isCurrent = () => version === choiceVersion;
     if (!isCurrent()) return { ok: false, reason: 'cancelled' };
-    const { setFriendPushEnabled, setFriendPushPrompted, setFriendPushOptedOut } =
-      useSettingsStore.getState();
-    setFriendPushPrompted(true);
+    const { setFriendPushEnabled, setFriendPushOptedOut } = useSettingsStore.getState();
 
     const outcome = await requestAndRegister(isCurrent, true);
     if (outcome === 'cancelled' || !isCurrent()) return { ok: false, reason: 'cancelled' };

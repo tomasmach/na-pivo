@@ -305,15 +305,14 @@ export function tabBarBottom(insetBottom: number) {
 }
 
 /**
- * A scrolling screen on the app ground. `tab` leaves room for the floating
- * tab bar; `footer` pins content (usually the main action) above it.
+ * A scrolling screen on the app ground. `footer` pins content
+ * (usually the main action) above its bottom edge.
  */
 // Roughly one label and input of the next field, so moving through a form never ends on a cut-off field.
 const NEXT_FIELD_REVEAL = 96;
 
 export function Screen({
   children,
-  tab,
   footer,
   header,
   gap = 20,
@@ -325,7 +324,6 @@ export function Screen({
   fixedHeader = false,
 }: {
   children: React.ReactNode;
-  tab?: boolean;
   footer?: React.ReactNode;
   header?: React.ReactNode;
   gap?: number;
@@ -341,13 +339,12 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const headerTop = modal && Platform.OS === 'ios' ? 16 : insets.top + 8;
   const floatHeader = !!header && scroll && !modal && !fixedHeader;
-  const tabSpace = useTabBarSpace();
-  const bottomBase = tab ? tabSpace : Math.max(insets.bottom, 16);
+  const bottomBase = Math.max(insets.bottom, 16);
   const [footerH, setFooterH] = useState(52);
   const [headerH, setHeaderH] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const keyboard = useKeyboardLift();
-  const footerBottom = bottomBase + (tab ? 14 : 0);
+  const footerBottom = bottomBase;
   const footerLift = useAnimatedStyle(() => ({
     transform: [{ translateY: -Math.max(0, keyboard.value + 12 - footerBottom) }],
   }));
@@ -402,7 +399,7 @@ export function Screen({
       )}
       {floatHeader ? <TopFade /> : scroll && scrolled && headerH > 0 ? <TopFade below={headerH} /> : null}
       {floatHeader ? headerView : null}
-      <BottomFade height={(tab ? tabSpace : 0) + (footer ? footerH + 68 : 40)} denseFrom={footer ? footerBottom + footerH : undefined} />
+      <BottomFade height={footer ? footerH + 68 : 40} denseFrom={footer ? footerBottom + footerH : undefined} />
       {footer ? (
         <Animated.View
           onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}

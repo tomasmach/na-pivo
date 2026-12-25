@@ -18,13 +18,6 @@ export const sdileniEn: typeof sdileniCs = {
   linkCopied: 'Link copied.',
   shareError: "The sticker couldn't be prepared. Try again.",
 
-  inviteTitle: 'Invite your crew',
-  stickerToInstagram: 'Sticker to Instagram',
-  sendInvite: 'Send an invite',
-  sendInviteSub: 'Friends get the invite in the app',
-  publicLink: 'Share a public link',
-  publicLinkSub: 'For anyone, even without the app',
-
   stickersTitle: 'Story sticker',
   kindTacek: 'Coaster',
   kindCedule: 'Sign',
@@ -51,13 +44,10 @@ export const sdileniEn: typeof sdileniCs = {
   stickerPivo: 'BEER',
   stickerKdoJde: "WHO'S UP",
   stickerNaPivo: 'FOR A BEER?',
-  stickerBrand: 'NA PIVO',
   stickerSite: 'na-pivo.cz',
   stickerCount: (n: number) => `${n} ${englishPlural(n, BEERS)}`,
   stickerCountNoun: (n: number) => englishPlural(n, BEERS),
   stickerSince: (time: string) => `SINCE ${time}`,
   stickerToday: 'TODAY',
   stickerSitting: "TONIGHT I'M AT",
-  stickerTotal: 'TOTAL',
-  stickerTimes: (n: number) => `${n}×`,
 };

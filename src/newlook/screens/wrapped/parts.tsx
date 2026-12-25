@@ -22,7 +22,6 @@ export const W = {
 
 export type Surface = 'yellow' | 'ink' | 'board';
 
-export const onSurface = (surface: Surface) => (surface === 'yellow' ? W.ink : W.paper);
 export const accentOn = (surface: Surface) => (surface === 'yellow' ? W.ink : W.yellow);
 
 /** Fades in and rises `dy` points inside `[start, start + duration]`. */
@@ -80,7 +79,6 @@ export function SlotReveal({ t, start, duration = 460, style, children }: { t: S
 const TYPE_AT = 60;
 const TYPE_MS = 22;
 
-/** The card heading, typed out letter by letter behind a block caret. */
 /** Each word comes up out of its own slot, one after another. */
 export function WordsUp({ t, start, text, style, gap, stagger = 70, duration = 460 }: { t: SharedValue<number>; start: number; text: string; style: TextStyle; gap: number; stagger?: number; duration?: number }) {
   const words = text.split(' ');
@@ -95,6 +93,7 @@ export function WordsUp({ t, start, text, style, gap, stagger = 70, duration = 4
   );
 }
 
+/** The card heading, typed out letter by letter behind a block caret. */
 export function Kicker({ t, surface, children }: { t: SharedValue<number>; surface: Surface; children: string }) {
   const [width, setWidth] = useState(0);
   const color = accentOn(surface);
@@ -206,11 +205,7 @@ export function Rule({ t, start, color, height = 3, duration = 360 }: { t: Share
   return <Animated.View style={[{ height, backgroundColor: color, transformOrigin: 'left' }, animated]} />;
 }
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-const AnimatedLine = Animated.createAnimatedComponent(Line);
 const AnimatedG = Animated.createAnimatedComponent(G);
-
-export { AnimatedCircle, AnimatedG, AnimatedLine };
 
 /**
  * The print halftone under the drawings: rows of dots that grow towards the bottom,

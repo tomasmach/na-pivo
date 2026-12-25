@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import type * as ExpoNotifications from 'expo-notifications';
 
-import { intlLocale, t } from '@/i18n';
+import { t } from '@/i18n';
 import { ensureNotificationPermissionForBeerFeatures } from '@/notifications/beerCountReminder';
 import { useSettingsStore, waitForSettingsHydration } from '@/stores/settingsStore';
 import { useToursStore } from '@/stores/toursStore';
@@ -108,18 +108,6 @@ export function tourReminderFor(
       ? t.tourReminders.bodyAt(t.tourReminders.at(plan.scheduledTime), pub)
       : t.tourReminders.bodyToday(pub),
   };
-}
-
-/** „Mám ti v pátek v 17:00 připomenout sraz?“ in the plan's own wall clock; the time is when the reminder comes, not the meetup. */
-export function tourReminderAskText(plan: TourPlan, fireAtMs: number, now = Date.now()): string {
-  const date = zonedDate(fireAtMs, plan.timezone);
-  const p = zonedParts(fireAtMs, plan.timezone);
-  const days = Math.round((Date.parse(`${date}T12:00:00Z`) - Date.parse(`${zonedDate(now, plan.timezone)}T12:00:00Z`)) / (24 * HOUR_MS));
-  const weekday = t.tourReminders.onDay[(new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7];
-  const when = days <= 0 ? t.tourReminders.today
-    : days <= 6 ? weekday
-      : `${weekday} ${new Date(`${date}T12:00:00Z`).toLocaleDateString(intlLocale, { day: 'numeric', month: 'numeric', timeZone: 'UTC' })}`;
-  return t.tourReminders.ask(when, t.tourReminders.at(`${p.hour}:${p.minute}`));
 }
 
 function desiredReminders(now: number): TourReminder[] {
@@ -266,7 +254,7 @@ export async function syncTourReminders(): Promise<void> {
   await reconcileTourReminders();
 }
 
-/** 'undetermined' means the phone never asked; only then may the tour detail offer to. */
+/** 'undetermined' means the phone never asked. */
 export async function notificationPermissionStatus(): Promise<'granted' | 'denied' | 'undetermined' | null> {
   if (!Notifications) return null;
   try {

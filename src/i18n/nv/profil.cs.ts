@@ -265,7 +265,6 @@ export const profilCs = {
     emailPlaceholder: 'tvuj@email.cz',
     send: 'Odeslat',
     version: (version: string) => `Odesílám i verzi aplikace: ${version}`,
-    cancel: 'Zrušit',
   },
   about: {
     name: 'Na pivo',

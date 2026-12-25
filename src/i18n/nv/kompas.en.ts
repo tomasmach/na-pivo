@@ -197,7 +197,6 @@ export const kompasEn: Strings['nv']['kompas'] = {
   rating: (value, count) => `${value} from ${count} ratings`,
   visits: (count, date) => `Visited ${count}× · last on ${date}`,
   showOnCompass: 'Show on compass',
-  pubLoading: 'Loading the pub…',
   pubMissingTitle: "I don't know this pub.",
   pubMissingBody: "Maybe the link didn't load fully. Try finding it in search.",
 
@@ -375,7 +374,6 @@ export const kompasEn: Strings['nv']['kompas'] = {
   reject: 'Decline',
   approve: 'Approve',
   approved: 'Approved, I sent the address.',
-  rejected: 'Declined.',
   meetCancel: 'Cancel meetup',
   meetCancelTitle: 'Cancel the meetup?',
   meetCancelBody: "I'll let everyone invited know it's off.",

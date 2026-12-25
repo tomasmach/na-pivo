@@ -1,25 +1,19 @@
 import React from 'react';
 import type { LucideProps } from 'lucide-react-native';
 import { C } from '../theme';
-import PaletteIcon from 'lucide-react-native/icons/palette';
 import TypeIcon from 'lucide-react-native/icons/type';
 import HopIcon from 'lucide-react-native/icons/hop';
 import CircleUserIcon from 'lucide-react-native/icons/circle-user';
-import PointerIcon from 'lucide-react-native/icons/pointer';
-import TicketIcon from 'lucide-react-native/icons/ticket';
 import ReceiptTextIcon from 'lucide-react-native/icons/receipt-text';
 import Volume2Icon from 'lucide-react-native/icons/volume-2';
 import VolumeXIcon from 'lucide-react-native/icons/volume-x';
 import EyeIcon from 'lucide-react-native/icons/eye';
 import MapIcon from 'lucide-react-native/icons/map';
-import ToggleRightIcon from 'lucide-react-native/icons/toggle-right';
-import SmartphoneIcon from 'lucide-react-native/icons/smartphone';
 import GlobeIcon from 'lucide-react-native/icons/globe';
 import RouteIcon from 'lucide-react-native/icons/route';
 import MegaphoneIcon from 'lucide-react-native/icons/megaphone';
 import StickerIcon from 'lucide-react-native/icons/sticker';
 import BeerIcon from 'lucide-react-native/icons/beer';
-import ListOrderedIcon from 'lucide-react-native/icons/list-ordered';
 import MapPinIcon from 'lucide-react-native/icons/map-pin';
 import HandPlatterIcon from 'lucide-react-native/icons/hand-platter';
 import UtensilsIcon from 'lucide-react-native/icons/utensils';
@@ -68,7 +62,6 @@ import TvIcon from 'lucide-react-native/icons/tv';
 import TentIcon from 'lucide-react-native/icons/tent';
 import Undo2Icon from 'lucide-react-native/icons/undo-2';
 import FootprintsIcon from 'lucide-react-native/icons/footprints';
-import BanknoteIcon from 'lucide-react-native/icons/banknote';
 import MapPinnedIcon from 'lucide-react-native/icons/map-pinned';
 import PencilLineIcon from 'lucide-react-native/icons/pencil-line';
 import CircleCheckIcon from 'lucide-react-native/icons/circle-check';
@@ -92,14 +85,10 @@ import PencilIcon from 'lucide-react-native/icons/pencil';
 import DoorClosedIcon from 'lucide-react-native/icons/door-closed';
 import FlagIcon from 'lucide-react-native/icons/flag';
 import ZapIcon from 'lucide-react-native/icons/zap';
-import SignpostIcon from 'lucide-react-native/icons/signpost';
-import ArrowRightIcon from 'lucide-react-native/icons/arrow-right';
 import ChevronDownIcon from 'lucide-react-native/icons/chevron-down';
-import RotateCcwClockIcon from 'lucide-react-native/icons/rotate-ccw-clock';
 import TriangleAlertIcon from 'lucide-react-native/icons/triangle-exclamation-point';
 import TrendingUpIcon from 'lucide-react-native/icons/trending-up';
 import MoonIcon from 'lucide-react-native/icons/moon';
-import SunriseIcon from 'lucide-react-native/icons/sunrise';
 import TramFrontIcon from 'lucide-react-native/icons/tram-front';
 import ArrowUpRightIcon from 'lucide-react-native/icons/arrow-up-right';
 import BellRingIcon from 'lucide-react-native/icons/bell-ring';
@@ -138,37 +127,27 @@ import LinkIcon from 'lucide-react-native/icons/link';
 import ImagePlusIcon from 'lucide-react-native/icons/image-plus';
 import Clock3Icon from 'lucide-react-native/icons/clock-3';
 import DownloadIcon from 'lucide-react-native/icons/download';
-import MoonStarIcon from 'lucide-react-native/icons/moon-star';
-import TimerIcon from 'lucide-react-native/icons/timer';
-import SignalIcon from 'lucide-react-native/icons/signal';
 import WifiIcon from 'lucide-react-native/icons/wifi';
 import CreditCardIcon from 'lucide-react-native/icons/credit-card';
 import AccessibilityIcon from 'lucide-react-native/icons/accessibility';
 import CarIcon from 'lucide-react-native/icons/car';
 import WindIcon from 'lucide-react-native/icons/wind';
-import BatteryFullIcon from 'lucide-react-native/icons/battery-full';
 
 // Deep imports: the package root would evaluate all ~1,850 icons at startup.
 const ICONS = {
-  'palette': PaletteIcon,
   'type': TypeIcon,
   'hop': HopIcon,
   'circle-user': CircleUserIcon,
-  'pointer': PointerIcon,
-  'ticket': TicketIcon,
   'receipt-text': ReceiptTextIcon,
   'volume-2': Volume2Icon,
   'volume-x': VolumeXIcon,
   'eye': EyeIcon,
   'map': MapIcon,
-  'toggle-right': ToggleRightIcon,
-  'smartphone': SmartphoneIcon,
   'globe': GlobeIcon,
   'route': RouteIcon,
   'megaphone': MegaphoneIcon,
   'sticker': StickerIcon,
   'beer': BeerIcon,
-  'list-ordered': ListOrderedIcon,
   'map-pin': MapPinIcon,
   'hand-platter': HandPlatterIcon,
   'utensils': UtensilsIcon,
@@ -217,7 +196,6 @@ const ICONS = {
   'tent': TentIcon,
   'undo-2': Undo2Icon,
   'footprints': FootprintsIcon,
-  'banknote': BanknoteIcon,
   'map-pinned': MapPinnedIcon,
   'pencil-line': PencilLineIcon,
   'circle-check': CircleCheckIcon,
@@ -241,14 +219,10 @@ const ICONS = {
   'door-closed': DoorClosedIcon,
   'flag': FlagIcon,
   'zap': ZapIcon,
-  'signpost': SignpostIcon,
-  'arrow-right': ArrowRightIcon,
   'chevron-down': ChevronDownIcon,
-  'rotate-ccw-clock': RotateCcwClockIcon,
   'triangle-alert': TriangleAlertIcon,
   'trending-up': TrendingUpIcon,
   'moon': MoonIcon,
-  'sunrise': SunriseIcon,
   'tram-front': TramFrontIcon,
   'arrow-up-right': ArrowUpRightIcon,
   'bell-ring': BellRingIcon,
@@ -287,16 +261,11 @@ const ICONS = {
   'image-plus': ImagePlusIcon,
   'clock-3': Clock3Icon,
   'download': DownloadIcon,
-  'moon-star': MoonStarIcon,
-  'timer': TimerIcon,
-  'signal': SignalIcon,
   'wifi': WifiIcon,
   'credit-card': CreditCardIcon,
   'accessibility': AccessibilityIcon,
   'car': CarIcon,
   'wind': WindIcon,
-  'battery-full': BatteryFullIcon,
-  history: RotateCcwClockIcon,
   'trash-2': TrashIcon,
 } as const;
 

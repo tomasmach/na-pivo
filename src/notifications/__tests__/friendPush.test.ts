@@ -40,7 +40,6 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   useSettingsStore.setState({
     friendPushEnabled: false,
-    friendPushPrompted: false,
     friendPushOptedOut: false,
   });
 });
@@ -167,7 +166,6 @@ describe('requestPushRegistration (beer watch)', () => {
     expect(mockEnsurePushTokenRegistered).toHaveBeenCalledWith('granted', undefined);
     expect(useSettingsStore.getState().friendPushOptedOut).toBe(true);
     expect(useSettingsStore.getState().friendPushEnabled).toBe(false);
-    expect(useSettingsStore.getState().friendPushPrompted).toBe(false);
   });
 
   it('does not prompt again after a denial and reports it', async () => {

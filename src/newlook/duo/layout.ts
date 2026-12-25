@@ -46,9 +46,9 @@ export function useRailSide(): RailSide | null {
  * The window split on the fold. iOS gives apps no hinge position, but the fold
  * of the inner display is its middle. `foldX` is in window coordinates.
  */
-export function useBook(): { book: boolean; foldX: number; width: number; height: number } {
+export function useBook(): { book: boolean; foldX: number; width: number } {
   const { width, height } = useWindowDimensions();
-  return { book: isBook(width, height), foldX: width / 2, width, height };
+  return { book: isBook(width, height), foldX: width / 2, width };
 }
 
 /** The iPhone Duo in any pose: open as a book, or with the side column folded. */
@@ -71,15 +71,15 @@ export const useLastHalf = create<{ half: Half; setHalf: (half: Half) => void }>
 }));
 
 /** The frame of a window-wide overlay: the window beside the side column, or on a book the half last touched. */
-export function useOverlayFrame(fixedHalf?: Half): { left: number; width: number; book: boolean } {
+export function useOverlayFrame(fixedHalf?: Half): { left: number; width: number } {
   const { book, foldX, width } = useBook();
   const insets = useWindowInsets();
   const lastHalf = useLastHalf((st) => st.half);
   const half = fixedHalf ?? lastHalf;
   if (book) {
     return half === 'left'
-      ? { left: insets.left, width: foldX - insets.left, book }
-      : { left: foldX, width: width - foldX - insets.right, book };
+      ? { left: insets.left, width: foldX - insets.left }
+      : { left: foldX, width: width - foldX - insets.right };
   }
-  return { left: insets.left, width: width - insets.left - insets.right, book };
+  return { left: insets.left, width: width - insets.left - insets.right };
 }

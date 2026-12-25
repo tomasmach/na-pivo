@@ -11,7 +11,7 @@ import { tourError } from '@/tours/TourChrome';
 import { NO_VALUE } from '../../format';
 import { toast } from '../../ui/store';
 import type { TourPlan, TourRun, TourStop } from '@/tours/model';
-import { formatWalkDistance, hoursOnDay, planDay, type StopFacts, walkingDistance, walkingLeg } from '@/tours/stopFacts';
+import { formatWalkDistance, hoursOnDay, planDay, type StopFacts, walkingDistance } from '@/tours/stopFacts';
 import { whenLabel } from '@/tours/when';
 import { openPubInMaps } from '@/utils/maps';
 
@@ -48,9 +48,6 @@ export function ticketDay(plan: Pick<TourPlan, 'scheduledDate' | 'scheduledTime'
 export function planSummary(stops: readonly TourStop[]): string {
   return t.nv.tour.summary(stops.length, formatWalkDistance(walkingDistance(stops)));
 }
-
-/** Minutes on foot from one stop to the next, a straight line with a detour factor. */
-export const legMinutes = (from: TourStop, to: TourStop) => walkingLeg(from, to).minutes;
 
 export type FactsLine = { hours?: string; closed?: boolean; beers?: string };
 

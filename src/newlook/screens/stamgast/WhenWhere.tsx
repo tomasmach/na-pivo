@@ -20,8 +20,8 @@ import { useNvPlaceStore } from './placeStore';
 import { dateOfDay, dayString } from './eveningData';
 import { nightDayLabel } from './stamgastFormat';
 
-export const BACKFILL_DAYS = 60;
-export const STEP_MS = 15 * 60000;
+const BACKFILL_DAYS = 60;
+const STEP_MS = 15 * 60000;
 const DAY_START_HOUR = 4;
 
 /** 04:00 of the drinking day up to 03:59 the next morning. */
@@ -48,7 +48,7 @@ export function clamp(ms: number, min: number, max: number): number {
   return Math.min(Math.max(ms, min), Math.max(min, max));
 }
 
-export function backfillDays(today: string): string[] {
+function backfillDays(today: string): string[] {
   const d = dateOfDay(today);
   return Array.from({ length: BACKFILL_DAYS + 1 }, (_, i) => dayString(new Date(d.getFullYear(), d.getMonth(), d.getDate() - i, 12)));
 }

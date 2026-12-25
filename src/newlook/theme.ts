@@ -26,7 +26,6 @@ export const C = {
   tint: '#FFFFFF14',
   tintSoft: '#FFFFFF12',
   open: '#FFD54F',
-  glass: '#2A2A2A61',
   glassFallback: '#2A2A2AF2',
   glassText: '#FFFFFFE6',
   ring: '#FFFFFF24',
@@ -59,7 +58,7 @@ const TEXT_FONT: Record<Weight, string> = {
   900: 'SofiaSans-Black',
 };
 
-export const DISPLAY_FONT = 'SofiaSansExtraCondensed-ExtraBold';
+const DISPLAY_FONT = 'SofiaSansExtraCondensed-ExtraBold';
 export const HAND_FONT = 'CaveatRoman-Bold';
 
 /** Sofia Sans at a size and weight. */
@@ -92,5 +91,4 @@ export const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   center: { alignItems: 'center', justifyContent: 'center' },
   fill: { flex: 1 },
-  hairline: { height: StyleSheet.hairlineWidth, backgroundColor: C.hairline },
 });

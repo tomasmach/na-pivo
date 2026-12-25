@@ -128,7 +128,6 @@ export default function NewLookLayout() {
         <Stack.Screen name="hledani" options={{ animation: 'fade' }} />
         <Stack.Screen name="hledat-pivo" options={{ animation: 'fade' }} />
         <Stack.Screen name="vyfot" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="notifikace" options={{ animation: 'fade' }} />
         <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="verejne-noci" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="vzkaz" options={{ animation: 'fade', gestureEnabled: false }} />

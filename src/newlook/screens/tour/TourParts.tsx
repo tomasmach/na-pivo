@@ -14,7 +14,7 @@ import { C, s } from '../../theme';
 import { GRAY_MAP } from '../kompas/NvMap';
 import type { FactsLine, StopState } from './tourView';
 
-export function StopPin({ n, state, next, size = 26 }: { n: number; state: StopState; next?: boolean; size?: number }) {
+function StopPin({ n, state, next, size = 26 }: { n: number; state: StopState; next?: boolean; size?: number }) {
   if (state === 'visited') {
     return (
       <View style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.white, borderWidth: 2, borderColor: C.black }, s.center]}>

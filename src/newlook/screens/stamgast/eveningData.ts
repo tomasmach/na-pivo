@@ -7,7 +7,7 @@
 import { normalizeDrinkType } from '@/drinks/drinkTypes';
 import { drinkingDayKey, sessionDayKey, type TallyDrink, type TallySession } from '@/stores/tallyStore';
 
-export interface NightPub {
+interface NightPub {
   name: string;
   pubKey: string;
   firstAt: string;

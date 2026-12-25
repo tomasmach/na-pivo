@@ -35,7 +35,7 @@ function useNightToPublish(day?: string): NightSummary | null {
 function useMe() {
   const profile = useAccountStore((st) => st.profile);
   const handle = profile?.nickname ? `@${profile.nickname}` : profile?.displayName || t.nv.vycep.me;
-  return { handle, initial: handle.replace('@', '').charAt(0).toUpperCase(), nickname: profile?.nickname ?? null };
+  return { handle, nickname: profile?.nickname ?? null };
 }
 
 function photoUri(photo: BeerPhotoLocal): string | null {
