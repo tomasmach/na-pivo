@@ -80,13 +80,14 @@ export function countDrink(
   const tally = useTallyStore.getState();
   const cell = placeKey(place);
   const pub = place.kind === 'pub' ? place.pub : null;
+  const pubExternalId = pub?.id && !pub.id.startsWith('tally:') ? pub.id : undefined;
   const id = generateUuidV4();
   const at = options.at ?? new Date().toISOString();
   const drinkType = beer.drinkType ?? 'beer';
   const startsSession = tally.current?.pubKey !== cell || (tally.current?.drinks.length ?? 0) === 0;
 
   const tallyPlace = pub
-    ? { pubKey: cell, pubName: pub.name, pubCity: pub.city, pubExternalId: pub.id }
+    ? { pubKey: cell, pubName: pub.name, pubCity: pub.city, pubExternalId }
     : { pubKey: cell, pubName: placeLabel(place), placeContext: (place as { context: OutsidePlaceContext }).context };
   const tallyBeer = {
     id,
@@ -140,7 +141,7 @@ export function countDrink(
   const entry = buildDrinkEntry(
     {
       ...(pub
-        ? { externalId: pub.id || null, name: pub.name, lat: pub.lat, lng: pub.lng, city: pub.city }
+        ? { externalId: pubExternalId ?? null, name: pub.name, lat: pub.lat, lng: pub.lng, city: pub.city }
         : { placeContext: (place as { context: OutsidePlaceContext }).context }),
       drinkType,
       beer: { name: beer.name, priceCzk: beer.priceCzk, volumeMl: beer.volumeMl, servingType: beer.servingType },

@@ -97,6 +97,17 @@ it('files a backdated drink from an earlier day into history, never into the liv
   expect(state.history[0].drinks[0].at).toBe(twoDaysAgo);
 });
 
+it('keeps the real pub of the evening when a beer is logged at its stand-in', () => {
+  countDrink(PUB, { name: 'Kozel 11°' });
+  const pubKey = useTallyStore.getState().current!.pubKey;
+  enqueueDrink.mockClear();
+  countDrink({ kind: 'pub', pub: { id: `tally:${pubKey}`, name: 'U Tygra', lat: 50.0855, lng: 14.4195 } }, { name: 'Kozel 11°' });
+
+  expect(useTallyStore.getState().current).toMatchObject({ pubExternalId: 'p1', pubCity: 'Praha' });
+  expect(useTallyStore.getState().current!.drinks).toHaveLength(2);
+  expect(JSON.stringify(enqueueDrink.mock.calls)).not.toContain('tally:');
+});
+
 describe('a backfill on the same night', () => {
   const OTHER: CountPlace = { kind: 'pub', pub: { id: 'p2', name: 'Lokál', lat: 50.09, lng: 14.43, city: 'Praha' } };
   const at = (h: number) => new Date(2026, 11, 9, h).toISOString();

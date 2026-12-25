@@ -27,7 +27,7 @@ import type { PermissionState } from '@/compass/permissions';
 import { fetchPubsNear, findNearbyPubs, type Pub } from '@/data/pubs';
 import { decodeGeohash8, geohash8 } from '@/data/geohash';
 import { recordWalkingSample } from '@/data/walkingTelemetry';
-import { useTallyStore } from '@/stores/tallyStore';
+import { IDLE_TIMEOUT_MS, sessionLastActivityMs, useTallyStore, type TallySession } from '@/stores/tallyStore';
 import { isContextPubKey } from '@/drinks/drinkTypes';
 
 /** Auto-detect the pub when the nearest is within this many metres. GPS indoors
@@ -50,12 +50,12 @@ export interface NearbyCandidate {
  * from the pub). The geohash-8 cell centre re-encodes to the same `pubKey`
  * (round-trip identity of geohash8/decodeGeohash8), so anything that re-derives
  * the cell from lat/lng downstream — including the tally counter — keeps
- * counting at the right physical place. We only have the session's key + name,
- * so the stand-in is intentionally sparse (no address / hours / rating).
+ * counting at the right physical place. The stand-in carries only what the
+ * session knows (no address / hours / rating).
  */
-function sessionStandInPub(pubKey: string, name: string): Pub {
-  const { lat, lng } = decodeGeohash8(pubKey);
-  return { id: `tally:${pubKey}`, name, lat, lng };
+function sessionStandInPub(session: Pick<TallySession, 'pubKey' | 'pubName' | 'pubExternalId' | 'pubCity'>): Pub {
+  const { lat, lng } = decodeGeohash8(session.pubKey);
+  return { id: session.pubExternalId ?? `tally:${session.pubKey}`, name: session.pubName, lat, lng, city: session.pubCity };
 }
 
 export interface UseNearbyPubResult {
@@ -81,11 +81,20 @@ export interface UseNearbyPubOptions {
   pauseWhenPinned?: boolean;
 }
 
+/** The pub of the evening under way at launch; null for one nobody touched since before the idle cutoff. */
+function openEveningPub(): Pub | null {
+  const { current } = useTallyStore.getState();
+  if (!current || current.drinks.length === 0 || isContextPubKey(current.pubKey)) return null;
+  if (Date.now() - sessionLastActivityMs(current) >= IDLE_TIMEOUT_MS) return null;
+  return sessionStandInPub(current);
+}
+
 export function useNearbyPub({ pauseWhenPinned = false }: UseNearbyPubOptions = {}): UseNearbyPubResult {
   const [permissionState, setPermissionState] = useState<PermissionState>('undetermined');
   const [focused, setFocused] = useState(false);
   const [candidates, setCandidates] = useState<NearbyCandidate[]>([]);
-  const [selected, setSelected] = useState<Pub | null>(null);
+  const [eveningAtLaunch] = useState(openEveningPub);
+  const [selected, setSelected] = useState<Pub | null>(eveningAtLaunch);
   const [hasFix, setHasFix] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
   // Outside ("ctx:*") sessions are not pubs: their key is no geohash, so the
@@ -225,11 +234,11 @@ export function useNearbyPub({ pauseWhenPinned = false }: UseNearbyPubOptions = 
               // the session pub, otherwise surface a stand-in derived from the
               // session key + name. Left unpinned so we upgrade to the real Pub
               // the moment it reappears in candidates.
-              const sessionName = useTallyStore.getState().current?.pubName ?? '';
+              const session = useTallyStore.getState().current;
               setSelected((prev) =>
                 prev && geohash8(prev.lat, prev.lng) === activeSessionPubKey
                   ? prev
-                  : sessionStandInPub(activeSessionPubKey, sessionName),
+                  : session && sessionStandInPub(session),
               );
             }
           } else if (nearest && nearest.distanceMeters <= AUTO_PICK_METERS) {
@@ -289,10 +298,16 @@ export function useNearbyPub({ pauseWhenPinned = false }: UseNearbyPubOptions = 
   // Loading: we have permission but no GPS fix / candidate list yet.
   const loading = permissionState === 'granted' && !hasFix;
 
+  const hasEveningAtLaunchEnded =
+    eveningAtLaunch !== null &&
+    selected === eveningAtLaunch &&
+    activeSessionPubKey !== geohash8(eveningAtLaunch.lat, eveningAtLaunch.lng);
+  const shownPub = hasEveningAtLaunchEnded ? null : selected;
+
   return useMemo(
     () => ({
       candidates,
-      selected,
+      selected: shownPub,
       selectPub,
       permissionState,
       requestPermission,
@@ -301,6 +316,6 @@ export function useNearbyPub({ pauseWhenPinned = false }: UseNearbyPubOptions = 
       setPicking,
       release,
     }),
-    [candidates, selected, selectPub, permissionState, requestPermission, loading, retry, setPicking, release],
+    [candidates, shownPub, selectPub, permissionState, requestPermission, loading, retry, setPicking, release],
   );
 }

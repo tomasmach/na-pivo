@@ -366,6 +366,33 @@ describe('useNearbyPub', () => {
     hook.unmount();
   });
 
+  it('starts at the pub of the open evening without location, and forgets it once the evening has no beer', async () => {
+    (checkLocationPermission as jest.Mock).mockResolvedValue('denied');
+    const at = new Date(Date.now() - 60 * 60_000).toISOString();
+    const evening = {
+      clientId: 'evening', pubKey: geohash8(PUB_A.lat, PUB_A.lng), pubName: PUB_A.name, pubExternalId: 'google:a', pubCity: 'Praha',
+      startedAt: at, drinks: [{ id: 'd1', beerName: 'Pivo', at }],
+    };
+    useTallyStore.setState({ current: evening });
+    const hook = renderNearbyHook();
+    expect(hook.result.selected).toMatchObject({ id: 'google:a', name: PUB_A.name, city: 'Praha' });
+
+    act(() => {
+      useTallyStore.setState({ current: { ...evening, drinks: [] } });
+    });
+    expect(hook.result.selected).toBeNull();
+    hook.unmount();
+  });
+
+  it('does not start at the pub of an evening left open since yesterday', () => {
+    const pubKey = geohash8(PUB_A.lat, PUB_A.lng);
+    const at = new Date(Date.now() - 12 * 60 * 60_000).toISOString();
+    useTallyStore.setState({ current: { clientId: 'evening', pubKey, pubName: PUB_A.name, startedAt: at, drinks: [{ id: 'd1', beerName: 'Pivo', at }] } });
+    const hook = renderNearbyHook();
+    expect(hook.result.selected).toBeNull();
+    hook.unmount();
+  });
+
   it('keeps a manual selection sticky while moving without an active session', async () => {
     setNearby(PUB_A);
     const hook = renderNearbyHook();
