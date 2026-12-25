@@ -1,5 +1,6 @@
 import { intlLocale, t } from '@/i18n';
 import type { FriendProfile, FriendPubActivity, FriendsDashboard } from '@/data/friendsClient';
+import { PRESENCE_WINDOW_MS } from '@/data/friendsSnapshot';
 import { geohash8 } from '@/data/geohash';
 import type { PartaPlan } from '@/data/partaPlansClient';
 
@@ -117,9 +118,6 @@ export function lastTogetherLabel(lastSharedAt: string | null, pubName: string, 
 export function joinNames(profiles: FriendProfile[]): string {
   return profiles.map(personName).join(', ');
 }
-
-/** The server's "Teď venku" window; a saved dashboard older than that says nothing about tonight. */
-const PRESENCE_WINDOW_MS = 180 * 60_000;
 
 /**
  * Friends the server sees in the pub I count in right now. My own row has to be

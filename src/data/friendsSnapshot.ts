@@ -15,7 +15,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import type { FriendsDashboard } from './friendsClient';
+import type { FriendPresence, FriendsDashboard } from './friendsClient';
 import type { PartaPlan } from './partaPlansClient';
 
 export const FRIENDS_DASHBOARD_SNAPSHOT_KEY = 'na-pivo-friends-dashboard';
@@ -73,8 +73,11 @@ export async function saveFriendsDashboardSnapshot(
   }
 }
 
-/** Load the last persisted dashboard, or null when absent / unreadable. */
-export async function loadFriendsDashboardSnapshot(): Promise<FriendsDashboardSnapshot | null> {
+/** The server's "Teď venku" window; a sitting last seen before it says nothing about tonight. */
+export const PRESENCE_WINDOW_MS = 180 * 60_000;
+
+/** Load the last persisted dashboard without sittings that have ended since, or null when absent / unreadable. */
+export async function loadFriendsDashboardSnapshot(now = Date.now()): Promise<FriendsDashboardSnapshot | null> {
   try {
     const raw = await AsyncStorage.getItem(FRIENDS_DASHBOARD_SNAPSHOT_KEY);
     if (!raw) return null;
@@ -88,6 +91,7 @@ export async function loadFriendsDashboardSnapshot(): Promise<FriendsDashboardSn
       return null;
     }
     const dashboard = parsed.dashboard as FriendsDashboard;
+    const isRecent = (row: FriendPresence) => now - Date.parse(row.lastSeenAt) < PRESENCE_WINDOW_MS;
     return {
       savedAt: parsed.savedAt,
       dashboard: {
@@ -95,8 +99,8 @@ export async function loadFriendsDashboardSnapshot(): Promise<FriendsDashboardSn
         // the screen reads them unconditionally. Backfill rather than reject —
         // a cold start offline should still show the last-known graph.
         ...dashboard,
-        presence: Array.isArray(dashboard.presence) ? dashboard.presence : [],
-        myPresence: dashboard.myPresence ?? null,
+        presence: Array.isArray(dashboard.presence) ? dashboard.presence.filter(isRecent) : [],
+        myPresence: dashboard.myPresence && isRecent(dashboard.myPresence) ? dashboard.myPresence : null,
       },
     };
   } catch {
