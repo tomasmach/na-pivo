@@ -78,6 +78,7 @@ import { BackHeader, Screen } from '../../components/chrome';
 import { Field, Input, PageTitle } from '../../components/forms';
 import { Icon, type IconName } from '../../components/Icon';
 import { Sheet } from '../../components/overlays';
+import { StatusCard } from '../../components/StatusCard';
 import { Button, Card, Chip, ChipWrap, D, IconButton, Kicker, Person, Press, ProgressRing, Row, Segmented, Spinner, T, Tile, Toggle } from '../../components/ui';
 import { dialog, toast } from '../../ui/store';
 import { photoPermissionDialog } from '../../ui/photoPermission';
@@ -1190,14 +1191,24 @@ function nicknameError(code: string, detail: string): string {
 export function UpravitProfilScreen() {
   const isProfileLoaded = useAccountStore((st) => st.profile !== null);
   const refreshProfile = useAccountStore((st) => st.refreshProfile);
+  const [isLoading, setIsLoading] = useState(true);
+  const load = useCallback(() => refreshProfile().finally(() => setIsLoading(false)), [refreshProfile]);
+  const retry = () => {
+    setIsLoading(true);
+    void load();
+  };
   useEffect(() => {
-    if (!isProfileLoaded) void refreshProfile();
-  }, [isProfileLoaded, refreshProfile]);
+    if (!isProfileLoaded) void load();
+  }, [isProfileLoaded, load]);
   if (isProfileLoaded) return <ProfileForm />;
   return (
     <Screen header={<BackHeader />} gap={16}>
       <PageTitle title={P().editProfile.title} />
-      <Spinner />
+      {isLoading ? (
+        <Spinner />
+      ) : (
+        <StatusCard text={P().editProfile.loadFailed} action={P().editProfile.retry} onAction={retry} />
+      )}
     </Screen>
   );
 }

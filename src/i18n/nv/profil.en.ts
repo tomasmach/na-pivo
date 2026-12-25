@@ -116,6 +116,8 @@ export const profilEn: Strings['nv']['profil'] = {
     regularsNote: "On the page of a pub where you're among the top, others will see your nickname and beer count. Today's beers count from tomorrow.",
     save: 'Save',
     saved: 'Profile saved.',
+    loadFailed: "I couldn't load your profile. Check your connection and try again.",
+    retry: 'Try again',
   },
   finishAccount: {
     kicker: 'Finish your account',
