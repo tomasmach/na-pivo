@@ -18,7 +18,7 @@ import { fetchPubHours, type PubHoursResult } from '@/data/hoursClient';
 import { geohash8 } from '@/data/geohash';
 import { pubMatchesPriceFilter } from '@/data/pubSearchFilters';
 import type { CommunityBeer, WeeklyHours } from '@/data/communityClient';
-import { computeOpenState } from '@/data/communityHours';
+import { closedAt, computeOpenState, isOnPragueTime } from '@/data/communityHours';
 import { recordWalkingSample } from '@/data/walkingTelemetry';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { usePubStore } from '@/stores/pubStore';
@@ -524,9 +524,21 @@ export function useCompass(
       // derived Mapy.cz ids change between fetches, the cell does not.
       const excludeCacheKeys = reportedCacheKeys;
 
+      const now = new Date();
+      const saysClosed = closedAt(now);
+      const trustsSavedHours = hideClosedPubs && isOnPragueTime(now);
+      const isKnownClosed = (candidate: Pub) => {
+        const serverReadHours =
+          candidate.hoursStatus === 'ok' && typeof candidate.isOpenNow === 'boolean';
+        if (!trustsSavedHours || !serverReadHours || !saysClosed(candidate.openingHours)) return false;
+        const cell = geohash8(candidate.lat, candidate.lng);
+        return !useCommunityStore.getState().overrides[cell]?.hours;
+      };
+
       const filterPub = (candidate: Pub) =>
         (includeRestaurants || !isRestaurant(candidate)) &&
-        pubMatchesPriceFilter(candidate, priceMinCzk, priceMaxCzk);
+        pubMatchesPriceFilter(candidate, priceMinCzk, priceMaxCzk) &&
+        !isKnownClosed(candidate);
 
       const pub =
         mode === 'nearest'
@@ -571,6 +583,7 @@ export function useCompass(
     includeRestaurants,
     priceMinCzk,
     priceMaxCzk,
+    hideClosedPubs,
     activeFilterKey,
     fetchedFilterKey,
     resetExclusions,

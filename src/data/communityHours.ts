@@ -490,3 +490,28 @@ export function computeOpenState(hours: WeeklyHours, now: Date = new Date()): Op
   // No segments at all (always closed) → no upcoming change.
   return { isOpenNow: false, nextChange: null };
 }
+
+/** Whether the device clock runs on the same UTC offset as Prague at `now`. */
+export function isOnPragueTime(now: Date): boolean {
+  const lastSundayAtOneUtc = (month: number) => {
+    const lastDay = new Date(Date.UTC(now.getUTCFullYear(), month + 1, 0, 1));
+    return lastDay.getTime() - lastDay.getUTCDay() * 86_400_000;
+  };
+  const isSummerTime = now.getTime() >= lastSundayAtOneUtc(2) && now.getTime() < lastSundayAtOneUtc(9);
+  return now.getTimezoneOffset() === (isSummerTime ? -120 : -60);
+}
+
+/** Checks whether opening hours say closed at `now`; hours the parser cannot read never do. */
+export function closedAt(now: Date): (openingHours: string | null | undefined) => boolean {
+  const verdicts = new Map<string, boolean>();
+  return (openingHours) => {
+    if (!openingHours) return false;
+    let closed = verdicts.get(openingHours);
+    if (closed === undefined) {
+      const hours = parseOsmOpeningHoursToWeeklyHours(openingHours);
+      closed = hours !== null && !computeOpenState(hours, now).isOpenNow;
+      verdicts.set(openingHours, closed);
+    }
+    return closed;
+  };
+}
