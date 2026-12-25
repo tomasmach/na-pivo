@@ -41,7 +41,6 @@ def _sit(
     cache_key: str = _CACHE_KEY,
     minutes_ago: int = 30,
     started_minutes_ago: int | None = None,
-    closed: bool = False,
 ) -> PubVisit:
     now = timezone.now()
     started_at = now - timedelta(minutes=minutes_ago if started_minutes_ago is None else started_minutes_ago)
@@ -53,7 +52,7 @@ def _sit(
         lat=50.08,
         lng=14.42,
         started_at=started_at,
-        closed_at=now if closed else None,
+        closed_at=None,
         client_updated_at=started_at,
     )
     # created_at is auto_now_add; the server-side clock is what the 15 min rule reads.

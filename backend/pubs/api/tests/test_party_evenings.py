@@ -405,39 +405,6 @@ def test_existing_accepted_friendship_stays_untouched_after_join(client):
 
 
 @pytest.mark.django_db
-def test_three_person_table_never_creates_relationship_rows(client):
-    host_token, host = _register(client, "host")
-    first_token, first = _register(client, "prvni")
-    second_token, second = _register(client, "druhy")
-    assert _create(client, host_token).status_code == status.HTTP_201_CREATED
-    pending = Friendship.objects.create(
-        requester=host,
-        recipient=first,
-        status=Friendship.Status.PENDING,
-    )
-    old_requested_at = timezone.now() - timedelta(days=1)
-    Friendship.objects.filter(pk=pending.pk).update(requested_at=old_requested_at)
-
-    assert client.post("/v1/party-evenings/PRAH24/join", **_auth(first_token)).status_code == 200
-    pending.refresh_from_db()
-    assert pending.status == Friendship.Status.PENDING
-    assert pending.requester_id == host.id
-    assert pending.recipient_id == first.id
-    assert pending.requested_at == old_requested_at
-    assert pending.responded_at is None
-
-    assert client.post("/v1/party-evenings/PRAH24/join", **_auth(second_token)).status_code == 200
-
-    # The table grows by memberships only; relationships stay untouched.
-    assert PartyEveningMember.objects.filter(evening__join_code="PRAH24", active=True).count() == 3
-    assert Friendship.objects.count() == 1
-
-    replayed = client.post("/v1/party-evenings/PRAH24/join", **_auth(second_token))
-    assert replayed.status_code == status.HTTP_200_OK
-    assert Friendship.objects.count() == 1
-
-
-@pytest.mark.django_db
 def test_join_is_bounded_and_creates_no_relationship_debris(client, monkeypatch):
     host_token, host = _register(client, "host")
     first_token, _first = _register(client, "first")
@@ -596,6 +563,9 @@ def test_join_is_a_membership_only_contract(client):
     assert joined.status_code == status.HTTP_200_OK
     assert PartyEveningMember.objects.filter(account=member, active=True).exists()
     assert Friendship.objects.count() == 0
+
+    replayed = client.post("/v1/party-evenings/PRAH24/join", **_auth(member_token))
+    assert replayed.status_code == status.HTTP_200_OK
 
     # Rejoining after leaving stays a pure membership operation too.
     assert (

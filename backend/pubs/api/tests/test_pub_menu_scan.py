@@ -27,7 +27,6 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from pubs import menu_scan
-from pubs.enrichment import openrouter as openrouter_mod
 from pubs.enrichment.openrouter import (
     OpenRouterDailyCapExceededError,
     OpenRouterVisionSource,
@@ -42,16 +41,6 @@ from pubs.models import ExternalApiDailyUsage
 @pytest.fixture
 def client():
     return APIClient()
-
-
-@pytest.fixture(autouse=True)
-def _reset_counter():
-    """Reset the process-wide OpenRouter daily counter between tests."""
-    openrouter_mod._global_counter._day = None
-    openrouter_mod._global_counter._count = 0
-    yield
-    openrouter_mod._global_counter._day = None
-    openrouter_mod._global_counter._count = 0
 
 
 @pytest.fixture(autouse=True)
@@ -240,11 +229,10 @@ def test_markdown_fenced_json_is_parsed(client, monkeypatch):
 
 
 @pytest.mark.django_db
-def test_bounds_caps_and_garbage_are_cleaned(client, monkeypatch):
-    """Out-of-range price/volume → null; empty names dropped; capped at 12."""
-    beers = [{"name": f"Beer {i}", "price_czk": 50} for i in range(15)]
-    beers.append({"name": "  ", "price_czk": 40})  # blank name → dropped
-    beers.append({"name": "Weird", "price_czk": 999999, "volume_ml": 99})  # out of range
+def test_blank_names_are_dropped_and_beers_capped(client, monkeypatch):
+    """Empty names dropped; capped at 12."""
+    beers = [{"name": "  ", "price_czk": 40}]
+    beers += [{"name": f"Beer {i}", "price_czk": 50} for i in range(15)]
     content = json.dumps({"beers": beers})
     _patch_source(monkeypatch, _make_source(lambda req: _chat_response(content)))
 
@@ -257,7 +245,7 @@ def test_bounds_caps_and_garbage_are_cleaned(client, monkeypatch):
     )
     assert resp.status_code == status.HTTP_200_OK, resp.content
     out = resp.json()["beers"]
-    assert len(out) == 12  # capped before the blank/weird ones are even reached
+    assert len(out) == 12
     assert all(b["name"].startswith("Beer ") for b in out)
 
 

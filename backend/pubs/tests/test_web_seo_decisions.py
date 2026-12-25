@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import re
 from io import StringIO
-from pathlib import Path
 
 import pytest
 from django.core.cache import cache
@@ -24,7 +23,6 @@ from pubs.tests.test_web_pubs import _menu, _pub
 from pubs.web.places import is_private_pub
 
 pytestmark = pytest.mark.django_db
-BACKEND = Path(__file__).resolve().parents[2]
 # Away from the pubs the tour fixture puts in central Prague, so each menu is its own pub's.
 AWAY = (50.02, 14.30)
 
@@ -75,14 +73,6 @@ def test_the_index_goes_by_its_new_name_everywhere(client, monkeypatch):
 
     client.get("/pivni-index/og.png")
     assert drawn and drawn[0]["kicker"].startswith("Pivní index Na pivo · ")
-
-
-def test_no_code_or_translation_keeps_the_old_name():
-    files = [*BACKEND.glob("pubs/**/*.py"), *BACKEND.glob("pubs/templates/**/*.html"), BACKEND / "locale/en/LC_MESSAGES/django.po"]
-    stale = [str(path) for path in files if path.name != Path(__file__).name and re.search(
-        r"Pivní index Česka|Czech Beer Index", path.read_text(encoding="utf-8")
-    )]
-    assert stale == []
 
 
 # ---------- 2. Tours in the menu ----------

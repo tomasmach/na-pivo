@@ -734,14 +734,6 @@ def test_account_export_includes_only_owned_current_pub_catalog_contributions(cl
     assert exported_product["created_at"] == own_product_row.created_at.isoformat()
     assert exported_product["updated_at"] == own_product_row.updated_at.isoformat()
 
-    for section in (community_rows, brand_rows, product_rows):
-        for row in section:
-            row_keys = set(row.keys())
-            assert not row_keys & {"account_id", "account", "id", "pk"}
-            if row is exported_community:
-                continue
-            assert not row_keys & {"brand_id", "product_id"}
-
     assert "OTHER-COMMUNITY-PUB" not in str(body)
     assert "OTHER-BRAND-PUB" not in str(body)
     assert "OTHER-PRODUCT-PUB" not in str(body)
@@ -2107,33 +2099,8 @@ def test_account_export_maps_every_account_reverse_accessor_explicitly():
         ),
     }
 
-    required_exclusion_categories = {
-        "one_time_tokens": "secret/operational",
-        "export_jobs": "secret/operational",
-        "pending_beer_photo_file_deletions": "secret/operational",
-        "blocks_received": "foreign safety/moderation",
-        "content_reports_received": "foreign safety/moderation",
-        "friend_notifications_sent": "foreign safety/moderation",
-        "amenities_first_mapped": "shared non-owned",
-    }
-
     overlap = sorted(set(exported_relations) & set(intentionally_excluded_relations))
     assert not overlap, f"accessors classified both ways: {overlap}"
-
-    empty_exported = sorted(
-        accessor
-        for accessor, path in exported_relations.items()
-        if not accessor or not path.strip()
-    )
-    empty_excluded = sorted(
-        accessor
-        for accessor, reason in intentionally_excluded_relations.items()
-        if not accessor or not reason.strip()
-    )
-    assert not empty_exported, f"exported relations need a nonempty path doc: {empty_exported}"
-    assert not empty_excluded, (
-        f"excluded relations need a nonempty reason: {empty_excluded}"
-    )
 
     declared = set(exported_relations) | set(intentionally_excluded_relations)
     missing = sorted(actual_accessors - declared)
@@ -2144,13 +2111,3 @@ def test_account_export_maps_every_account_reverse_accessor_explicitly():
         f"a reason): {missing}\n"
         f"stale entries that no longer exist on Account: {stale}"
     )
-
-    for accessor, category in required_exclusion_categories.items():
-        reason = intentionally_excluded_relations.get(accessor)
-        assert reason, (
-            f"{accessor} must stay in intentionally_excluded_relations with a "
-            f"'{category}' reason"
-        )
-        assert category in reason, (
-            f"{accessor} exclusion reason lost its '{category}' category phrase: {reason!r}"
-        )

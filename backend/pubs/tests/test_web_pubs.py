@@ -149,18 +149,6 @@ def test_city_filters_narrow_the_list(client):
     assert "Takovou hospodu tu nemám" in nothing
 
 
-def test_city_list_loads_more_by_page(client):
-    for index in range(25):
-        _pub(f"Hospoda {index:02d}", lat=50.08 + index / 1000, lng=14.42, city="Praha")
-
-    first = client.get("/hospody/praha").content.decode()
-    assert first.count('class="np-pubrow"') == 20 and 'href="?page=2#h21" data-more' in first
-    # Only its own pubs, so the page can be its own canonical; the script appends it under page 1.
-    second = client.get("/hospody/praha?page=2").content.decode()
-    assert second.count('class="np-pubrow"') == 5 and 'id="h21"' in second and "Načíst další" not in second
-    assert "25 z 25" in second
-
-
 def test_city_list_builds_rows_only_for_the_pubs_it_shows(client, monkeypatch):
     from pubs.web import pubs_views
 

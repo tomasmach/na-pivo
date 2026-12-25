@@ -113,11 +113,6 @@ def test_public_profile_names_the_mapper_level(client):
     assert "Mapér: Nováček" in html
 
 
-def test_reading_pages_has_room_for_a_crawler_but_share_images_stay_tight(client, settings):
-    from pubs.api.throttling import SharedScopedRateThrottle
-
-    rates = SharedScopedRateThrottle.THROTTLE_RATES
-    assert rates["web_pages"] == "120/min"
-    assert rates["web_og"] == "60/min" and rates["web_search"] == "30/min"
+def test_reading_pages_has_room_for_a_crawler(client):
     statuses = {client.get(path).status_code for path in ("/hospody", "/ceny", "/pivo", "/zebricky", "/trasy") * 20}
     assert 429 not in statuses

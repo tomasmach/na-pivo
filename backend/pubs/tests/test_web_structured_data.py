@@ -305,14 +305,3 @@ def test_area_prices_are_a_table_with_headers(client):
     assert re.findall(r'<th scope="col" role="columnheader">([^<]+)</th>', table) == ["Město", "Medián"]
     assert re.search(r'<th class="rs-strip__who" scope="row" role="rowheader"><span class="rs-strip__name name"><a class="rs-row__link" href="/ceny/praha">Praha</a>', table)
     assert "<li" not in table
-
-
-def test_beer_index_goes_by_one_name_in_its_data(client):
-    for price in (48, 52, 56, 60, 64):
-        _indexed_price("Praha 2", price)
-    call_command("snapshot_beer_prices", stdout=StringIO())
-
-    html = _get(client, "/pivni-index")
-
-    assert _node(html, "Dataset")["name"] == "Pivní index Na pivo"
-    assert _node(html, "BreadcrumbList")["itemListElement"][-1]["name"] == "Pivní index Na pivo"

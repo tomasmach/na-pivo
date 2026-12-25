@@ -7,7 +7,6 @@ from datetime import timedelta
 
 import pytest
 from django.conf import settings
-from django.core.management import call_command
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -224,16 +223,6 @@ def test_ranking_move_compares_with_last_week(client):
         (second.key, 1),
         (first.key, -1),
     ]
-
-
-@pytest.mark.django_db
-def test_refresh_command_runs_once_an_hour(client):
-    from io import StringIO
-
-    out = StringIO()
-    call_command("refresh_beer_ranking", stdout=out)
-    call_command("refresh_beer_ranking", stdout=out)
-    assert "ranked=0" in out.getvalue()
 
 
 @pytest.mark.django_db

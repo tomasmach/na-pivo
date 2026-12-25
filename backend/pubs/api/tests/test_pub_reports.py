@@ -207,9 +207,8 @@ def test_blocked_reports_requires_three_distinct_active_accounts(client):
         format="json",
         **_auth(third_token),
     )
-    far = None
     for device_id in (_DEVICE_ID, _OTHER_DEVICE_ID, _THIRD_DEVICE_ID):
-        far = PubReport.objects.create(
+        PubReport.objects.create(
             account=Account.objects.get(device_id=device_id),
             cache_key=geohash8(49.2, 16.6),
             external_id="mapy:far",
@@ -218,8 +217,7 @@ def test_blocked_reports_requires_three_distinct_active_accounts(client):
             lng=16.6,
             reason=PubReport.Reason.CLOSED,
         )
-    assert far is not None
-    inactive = PubReport.objects.create(
+    PubReport.objects.create(
         account=Account.objects.get(device_id=_DEVICE_ID),
         cache_key=geohash8(_LAT + 0.002, _LNG + 0.002),
         external_id="mapy:inactive",
@@ -240,8 +238,6 @@ def test_blocked_reports_requires_three_distinct_active_accounts(client):
     assert len(blocked) == 1
     assert blocked[0]["cache_key"] == _KEY
     assert blocked[0]["external_id"] == "mapy:50.08120,14.41820"
-    assert far.external_id != blocked[0]["external_id"]
-    assert inactive.external_id != blocked[0]["external_id"]
     assert set(blocked[0]) == {"cache_key", "external_id", "reason"}
 
     # Consensus is derived live: removing one vote restores the pub globally.

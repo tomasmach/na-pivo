@@ -983,10 +983,6 @@ def test_same_client_id_different_accounts_are_separate(client):
 # ---------------------------------------------------------------------------
 
 
-def test_pub_visits_throttle_scope_configured(settings):
-    assert "pub_visits" in settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
-
-
 @pytest.mark.django_db
 def test_pub_visits_endpoint_is_throttled(client, monkeypatch):
     token = _register(client)

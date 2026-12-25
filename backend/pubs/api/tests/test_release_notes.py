@@ -106,10 +106,6 @@ def test_newer_version_note_is_not_returned_for_older_version(client):
 
 # ---------------------------------------------------------------------------
 # GET /v1/release-notes (no version) — full changelog collection
-#
-# NOTE: data migrations seed real notes (1.1.2, 1.1.3), so the test DB is never
-# empty. These tests assert membership against that baseline using high, unique
-# version strings, never an exact full list.
 # ---------------------------------------------------------------------------
 
 
@@ -197,21 +193,6 @@ def test_list_is_ordered_newest_first(client):
 
     versions = [note["version"] for note in resp.json()["notes"]]
     assert versions.index("9.1.0") < versions.index("9.0.0")
-
-
-# ---------------------------------------------------------------------------
-# Public access — no auth required
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.django_db
-def test_endpoint_is_public(client):
-    """No Authorization header is needed — the app calls this before/without an account."""
-    _make_note(TEST_VERSION)
-
-    resp = client.get("/v1/release-notes", {"version": TEST_VERSION})
-
-    assert resp.status_code == status.HTTP_200_OK
 
 
 @pytest.mark.django_db

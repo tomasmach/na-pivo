@@ -130,7 +130,7 @@ def test_name_correction_validation(client):
 
 
 # ---------------------------------------------------------------------------
-# UGC consent gating (RED — writes are not gated yet)
+# UGC consent gating
 # ---------------------------------------------------------------------------
 
 

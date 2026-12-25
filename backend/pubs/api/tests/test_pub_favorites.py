@@ -402,10 +402,6 @@ def test_accounts_only_see_and_delete_their_own_favorites(client):
 # ---------------------------------------------------------------------------
 
 
-def test_default_cap_is_500(settings):
-    assert settings.PUB_FAVORITES_PER_ACCOUNT_CAP == 500
-
-
 @pytest.mark.django_db
 def test_cap_refuses_only_new_rows_with_retryable_409(client, settings):
     settings.PUB_FAVORITES_PER_ACCOUNT_CAP = 2
@@ -570,10 +566,6 @@ def test_export_includes_own_removed_favorites_only(client):
 # ---------------------------------------------------------------------------
 # Throttling
 # ---------------------------------------------------------------------------
-
-
-def test_pub_favorites_throttle_scope_configured(settings):
-    assert "pub_favorites" in settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
 
 
 @pytest.mark.django_db

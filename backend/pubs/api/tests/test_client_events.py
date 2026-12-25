@@ -502,75 +502,26 @@ def test_counter_session_lifecycle_events_are_accepted(client, event_name):
 
 
 @pytest.mark.django_db
-def test_beer_form_scan_opened_event_is_accepted(client):
+@pytest.mark.parametrize(
+    ("event_name", "context", "stored_context"),
+    [
+        ("beer_form_scan_opened", {"source": "counter_add_beer_form"}, {"source": "counter_add_beer_form"}),
+        ("leaderboards_opened", {"category": "beers", "period": "week"}, {}),
+        ("onboarding_started", {"slide": 2}, {"slide": 2}),
+        ("onboarding_auth_opened", {"slide": 2}, {"slide": 2}),
+    ],
+)
+def test_app_events_are_accepted_with_their_context(client, event_name, context, stored_context):
     resp = client.post(
         "/v1/client-events",
-        data={
-            "event": "beer_form_scan_opened",
-            "severity": "info",
-            "context": {"source": "counter_add_beer_form"},
-        },
+        data={"event": event_name, "severity": "info", "context": context},
         format="json",
     )
 
     assert resp.status_code == status.HTTP_202_ACCEPTED
     event = ClientEvent.objects.get()
-    assert event.event == ClientEvent.Event.BEER_FORM_SCAN_OPENED
-    assert event.context == {"source": "counter_add_beer_form"}
-
-
-@pytest.mark.django_db
-def test_leaderboards_opened_event_is_accepted(client):
-    resp = client.post(
-        "/v1/client-events",
-        data={
-            "event": "leaderboards_opened",
-            "severity": "info",
-            "context": {"category": "beers", "period": "week"},
-        },
-        format="json",
-    )
-
-    assert resp.status_code == status.HTTP_202_ACCEPTED
-    event = ClientEvent.objects.get()
-    assert event.event == ClientEvent.Event.LEADERBOARDS_OPENED
-    assert event.context == {}
-
-
-@pytest.mark.django_db
-def test_onboarding_event_is_accepted_with_slide_context(client):
-    resp = client.post(
-        "/v1/client-events",
-        data={
-            "event": "onboarding_started",
-            "severity": "info",
-            "context": {"slide": 2},
-        },
-        format="json",
-    )
-
-    assert resp.status_code == status.HTTP_202_ACCEPTED
-    event = ClientEvent.objects.get()
-    assert event.event == ClientEvent.Event.ONBOARDING_STARTED
-    assert event.context == {"slide": 2}
-
-
-@pytest.mark.django_db
-def test_onboarding_auth_opened_event_is_accepted_with_slide_context(client):
-    resp = client.post(
-        "/v1/client-events",
-        data={
-            "event": "onboarding_auth_opened",
-            "severity": "info",
-            "context": {"slide": 2},
-        },
-        format="json",
-    )
-
-    assert resp.status_code == status.HTTP_202_ACCEPTED
-    event = ClientEvent.objects.get()
-    assert event.event == ClientEvent.Event.ONBOARDING_AUTH_OPENED
-    assert event.context == {"slide": 2}
+    assert event.event == event_name
+    assert event.context == stored_context
 
 
 @pytest.mark.django_db

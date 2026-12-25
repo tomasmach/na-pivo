@@ -1,4 +1,4 @@
-"""Contract tests for versioned UGC consent (RED — endpoint not implemented yet).
+"""Contract tests for versioned UGC consent.
 
 Covers the /v1/account/me ``ugc_consent`` block (additive field on the existing
 ``me`` payload), the PUT /v1/account/me/ugc-consent acceptance flow (including

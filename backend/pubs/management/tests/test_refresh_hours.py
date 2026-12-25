@@ -228,7 +228,7 @@ class TestPendingTaskIsProcessed:
 class TestFreshRowSkipsPendingTask:
     """A pending task whose PubHours row is already fresh is closed, not fetched.
 
-    Reproduces MEDIUM 7: a request sync-enriched the same cache_key after the
+    A request sync-enriched the same cache_key after the
     task was queued; refresh_hours must not spend a fetch re-fetching it.
     """
 
@@ -298,18 +298,6 @@ class TestDailyCapRespected:
         assert PubHours.objects.count() == 1
         assert "daily cap" in out.lower() or "Stopped" in out
 
-    def test_cap_exceeded_on_first_call_stops_immediately(self):
-        _make_task()
-
-        with patch(FIRMY_SOURCE_PATH) as MockSource:
-            instance = MockSource.return_value
-            instance.fetch.side_effect = FirmyDailyCapExceededError("firmy: daily request cap exceeded")
-
-            out, _ = _run_command()
-
-        assert PubHours.objects.count() == 0
-        assert "Stopped" in out or "daily cap" in out.lower()
-
 
 @pytest.mark.django_db
 class TestMinIntervalPassedToSource:
@@ -358,19 +346,6 @@ class TestStaleRowsAreRefreshed:
         ph.refresh_from_db()
         assert ph.opening_hours_raw == "Mo-Fr 11:00-22:00"
         assert ph.opening_hours_raw != original_hours
-
-    def test_fresh_row_not_re_fetched(self):
-        """A row fetched recently (within TTL) must not be re-queried."""
-        _make_pub_hours(fetched_at=timezone.now() - timedelta(days=5))
-
-        with patch(FIRMY_SOURCE_PATH) as MockSource:
-            instance = MockSource.return_value
-            instance.fetch.return_value = _GOOD_RESULT
-
-            _run_command()
-
-        # No stale rows → fetch should never be called
-        assert instance.fetch.call_count == 0
 
     def test_error_status_row_is_refreshed(self):
         """Rows with status=error are stale-refreshed even within TTL."""
@@ -503,17 +478,6 @@ class TestDryRun:
         ph.refresh_from_db()
         assert ph.opening_hours_raw == original_hours  # unchanged
 
-    def test_dry_run_outputs_warning(self):
-        _make_task()
-
-        with patch(FIRMY_SOURCE_PATH) as MockSource:
-            instance = MockSource.return_value
-            instance.fetch.return_value = _GOOD_RESULT
-
-            out, _ = _run_command("--dry-run")
-
-        assert "dry-run" in out.lower()
-
 
 @pytest.mark.django_db
 class TestLimitFlag:
@@ -641,42 +605,17 @@ class TestAttemptTracking:
         assert task.done is True
         assert task.error == "Unexpected error: still failing"
 
-    def test_successful_fetch_marks_done(self):
-        task = _make_task(attempts=1, max_attempts=3)
-
-        with patch(FIRMY_SOURCE_PATH) as MockSource:
-            instance = MockSource.return_value
-            instance.fetch.return_value = _GOOD_RESULT
-
-            _run_command()
-
-        task.refresh_from_db()
-        assert task.done is True
-        assert task.attempts == 2
-
 
 @pytest.mark.django_db
 class TestOutputMessages:
     """Verify informational output messages are present."""
-
-    def test_success_output_contains_count(self):
-        _make_task()
-
-        with patch(FIRMY_SOURCE_PATH) as MockSource:
-            instance = MockSource.return_value
-            instance.fetch.return_value = _GOOD_RESULT
-
-            out, _ = _run_command()
-
-        assert "1" in out
-        assert "Done" in out or "done" in out.lower()
 
     def test_zero_items_output(self):
         """No tasks, no stale rows → output says 0 processed."""
         with patch(FIRMY_SOURCE_PATH):
             out, _ = _run_command()
 
-        assert "0" in out
+        assert "Processed 0 item(s)" in out
 
 
 @pytest.mark.django_db

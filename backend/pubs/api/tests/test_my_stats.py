@@ -2,8 +2,7 @@
 Tests for GET /v1/me/stats — the read-only personal beer-stats endpoint that
 aggregates an account's DrinkLog history into the mobile "Výkon" numbers.
 
-The rules mirror the device-local model in the app (src/stats/statsModel.ts):
-an "evening" = drinks at one pub (cache_key) on one drinking day, where the
+An "evening" = drinks at one pub (cache_key) on one drinking day, where the
 drinking day rolls at 04:00 Europe/Prague.
 """
 

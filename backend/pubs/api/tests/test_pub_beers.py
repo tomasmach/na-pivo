@@ -272,14 +272,16 @@ def test_city_name_merges_districts_only():
 
 @pytest.mark.django_db
 def test_accounts_pending_deletion_or_off_the_boards_are_not_counted(client):
-    token, _ = _register(client)
+    token, me = _register(client)
+    _, friend = _register(client)
     _, gone = _register(client)
     _, cheat = _register(client)
     Account.objects.filter(pk=gone.pk).update(status=Account.Status.PENDING_DELETION)
     Account.objects.filter(pk=cheat.pk).update(excluded_from_leaderboards=True)
-    _catalog("u2fkbn1z")
-    _beer(gone, datetime(2026, 9, 16, 20, 0, tzinfo=PRAGUE))
-    _beer(cheat, datetime(2026, 9, 16, 20, 0, tzinfo=PRAGUE))
+    _catalog("u2fkbn1z", "u2fkbq00")
+    for cache_key, not_counted in (("u2fkbn1z", gone), ("u2fkbq00", cheat)):
+        for account in (me, friend, not_counted):
+            _beer(account, datetime(2026, 9, 16, 20, 0, tzinfo=PRAGUE), cache_key=cache_key)
 
     assert _get(client, token).json()["pubs"] == {}
     assert _board(client, token, period="all")["entries"] == []

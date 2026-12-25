@@ -13,9 +13,8 @@ Phase A contract under test:
 - No proof path (claimed account, unverified email, plain login) implies trust
   by itself: a fresh account has ``quorum_trusted_at IS NULL``.
 
-These are RED tests: the module and the model field do not exist yet. Time is
-passed explicitly (or frozen via monkeypatching django.utils.timezone.now) so
-no new dependency is needed.
+Time is passed explicitly (or frozen via monkeypatching
+django.utils.timezone.now) so no new dependency is needed.
 """
 
 from __future__ import annotations

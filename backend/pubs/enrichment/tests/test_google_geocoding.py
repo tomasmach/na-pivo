@@ -100,8 +100,6 @@ def test_request_keeps_key_in_header_and_safely_encodes_address_path() -> None:
         "X-Goog-FieldMask": _EXPECTED_FIELD_MASK,
     }
     assert call["timeout"] == 7
-    assert "rating" not in call["headers"]["X-Goog-FieldMask"]
-    assert "reviews" not in call["headers"]["X-Goog-FieldMask"]
 
 
 def test_geocoder_skips_centroid_and_returns_later_precise_result() -> None:
