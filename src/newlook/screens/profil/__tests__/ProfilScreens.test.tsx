@@ -9,8 +9,8 @@ import { t } from '@/i18n';
 
 import { usePartaStore } from '../../parta/partaStore';
 import { useAccountStore } from '@/stores/accountStore';
-import { PrihlaseniScreen, SpravaPartyScreen, ViditelnostScreen } from '../ProfilScreens';
-import { legalUrl } from '../profilModel';
+import { PrihlaseniScreen, SpravaPartyScreen, UpravitProfilScreen, ViditelnostScreen } from '../ProfilScreens';
+import { legalUrl, useMe } from '../profilModel';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -61,7 +61,7 @@ jest.mock('@/notifications/homeTransitReminder', () => ({}));
 jest.mock('@/notifications/tourReminder', () => ({}));
 jest.mock('../profilModel', () => ({
   ...jest.requireActual('../profilModel'),
-  useMe: () => ({ isSignedIn: true, profile: { nickname: 'tomas' }, nick: 'tomas' }),
+  useMe: jest.fn(() => ({ isSignedIn: true, profile: { nickname: 'tomas' }, nick: 'tomas' })),
 }));
 jest.mock('@/data/friendsSnapshot', () => ({
   ...jest.requireActual('@/data/friendsSnapshot'),
@@ -179,6 +179,31 @@ describe('invite link in Správa party', () => {
       ['friend_invite_copy', 'share'],
     ]);
     share.mockRestore();
+  });
+});
+
+describe('profile edit opened before the profile arrives', () => {
+  it('fills the form from the loaded profile and saves only what the person changed', async () => {
+    (useMe as jest.Mock).mockImplementation(jest.requireActual('../profilModel').useMe);
+    const updateProfile = jest.fn(async () => ({ ok: true }));
+    const refreshProfile = jest.fn(async () => undefined);
+    act(() => useAccountStore.setState({ profile: null, refreshProfile, updateProfile } as any));
+    let renderer: any;
+    await act(async () => {
+      renderer = TestRenderer.create(<UpravitProfilScreen />);
+    });
+    const field = (testID: string) => renderer.root.findAll((n: any) => n.props.testID === testID)[0];
+    expect(refreshProfile).toHaveBeenCalledTimes(1);
+    expect(field('profile-save')).toBeUndefined();
+
+    await act(async () => useAccountStore.setState({ profile: { nickname: 'tomas', displayName: 'Tomáš', isPublic: false } } as any));
+    expect(field('profile-display-name').props.value).toBe('Tomáš');
+    expect(field('profile-public').props.value).toBe(false);
+
+    act(() => field('profile-nickname').props.onChangeText('@ tomas2'));
+    await act(async () => field('profile-save').props.onPress());
+    expect(updateProfile).toHaveBeenCalledWith({ nickname: 'tomas2' });
+    await act(async () => renderer.unmount());
   });
 });
 
