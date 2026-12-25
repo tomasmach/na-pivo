@@ -423,6 +423,33 @@ describe("fetchPubsNear — persistent snapshot cache", () => {
     expect(searchPubsNear).toHaveBeenCalledTimes(2);
   });
 
+  it("still loads a filter picked while the background refresh fails", async () => {
+    await writeSnapshot({
+      pubs: SNAPSHOT_PUBS,
+      centerLat: PRAGUE.lat,
+      centerLng: PRAGUE.lng,
+      radiusKm: 25,
+      savedAt: Date.now() - 25 * 60 * 60 * 1000,
+    });
+    let failRefresh: (error: Error) => void = () => undefined;
+    (searchPubsNear as jest.Mock)
+      .mockImplementationOnce(() => new Promise((_, reject) => { failRefresh = reject; }))
+      .mockResolvedValueOnce([
+        { id: "mapy:filtered", name: "S plzní", lat: 50.083, lng: 14.423 },
+      ]);
+
+    await fetchPubsNear(PRAGUE.lat, PRAGUE.lng, undefined, { radiusKm: 25 });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const filtered = fetchPubsNear(PRAGUE.lat, PRAGUE.lng, undefined, {
+      radiusKm: 25,
+      beerBrandKey: "pilsner-urquell",
+    });
+    failRefresh(new Error("offline"));
+    await filtered;
+
+    expect(getAllLoadedPubs().map((pub) => pub.id)).toEqual(["mapy:filtered"]);
+  });
+
   it("fetches when the request is outside the snapshot's move threshold", async () => {
     await writeSnapshot({
       pubs: SNAPSHOT_PUBS,

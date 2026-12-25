@@ -648,7 +648,7 @@ export async function fetchPubsNear(
   }
   if (_inflight) {
     if (!options.force && requestKey === _inflightRequestKey) return _inflight;
-    return _inflight.then(() => {
+    return _inflight.catch(() => undefined).then(() => {
       if (signal?.aborted) return;
       return fetchPubsNear(lat, lng, signal, options);
     });
