@@ -66,7 +66,7 @@ On macOS, start the local backend, Metro and the iOS simulator:
 npm run dev
 ```
 
-The runner reuses a verified, compatible simulator client for JavaScript and ordinary asset changes. Expo's native fingerprint detects configuration, plugin, dependency and native asset changes. Only a changed fingerprint, missing client or unknown installed build triggers clean prebuild, CocoaPods and a local Xcode build. The first run records the installed client; that record is shared across this repository's worktrees. Force a rebuild with `npm run dev -- --rebuild`. Check generated `ios/` for manual changes before rebuilding.
+The runner reuses a verified, compatible simulator client for JavaScript and ordinary asset changes. Expo's native fingerprint detects configuration, plugin, native dependency and native asset changes. The built client is saved in this clone's git directory, so another simulator or worktree with the same fingerprint installs it in seconds. Only a fingerprint without a saved client triggers clean prebuild, CocoaPods and a local Xcode build, one at a time and with `NA_PIVO_BUILD_JOBS` parallel jobs (4 by default). Force a rebuild with `npm run dev -- --rebuild`. Check generated `ios/` for manual changes before rebuilding.
 
 The API uses port `8012`, Metro uses `8081`. Override them with `EXPO_PUBLIC_BACKEND_PORT` and `EXPO_METRO_PORT`. Repeated starts reuse a healthy session only when the checkout, configuration and owning processes match. An occupied port from another or unverified session is an error; that process is left running. `EXPO_IOS_DEVICE` selects a simulator by UDID or name.
 
