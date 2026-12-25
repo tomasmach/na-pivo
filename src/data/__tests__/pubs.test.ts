@@ -9,6 +9,7 @@ import {
   findRandomPubInRadius,
   getAllLoadedPubs,
   getPubById,
+  hydratePubsSnapshot,
   isLoaded,
   isOutdatedPub,
   pubIdForCoords,
@@ -652,6 +653,38 @@ describe("the area around the person next to the map viewport", () => {
     expect(findNearestPub({ ...PERSON, maxKm: 100 })?.id).toBe("near-person");
     const saved = JSON.parse((await AsyncStorage.getItem(SNAPSHOT_KEY))!);
     expect(saved).toMatchObject({ centerLat: PERSON.lat, radiusKm: 100 });
+  });
+
+  it("keeps the wide saved area for the next start until the person is elsewhere", async () => {
+    const saved = async () => JSON.parse((await AsyncStorage.getItem(SNAPSHOT_KEY))!);
+    await mapFetch();
+    expect(await saved()).toMatchObject({ centerLat: PANNED.lat, radiusKm: 2.5 });
+    await compassFetch();
+    const wide = await saved();
+    await mapFetch();
+    await compassFetch({ radiusKm: 3 });
+    expect(await saved()).toEqual(wide);
+
+    _reset();
+    const firstRead = hydratePubsSnapshot();
+    await mapFetch();
+    await firstRead;
+    await flushMicrotasks();
+    expect(await saved()).toEqual(wide);
+
+    await fetchPubsNear(PANNED.lat, PANNED.lng, undefined, { radiusKm: 3 });
+    expect(await saved()).toMatchObject({ centerLat: PANNED.lat, radiusKm: 3 });
+  });
+
+  it("saves the viewport over a wide area too old for the map without location", async () => {
+    await compassFetch();
+    _reset();
+    jest.spyOn(Date, "now").mockReturnValue(Date.now() + 25 * 60 * 60 * 1000);
+    await hydratePubsSnapshot();
+    await mapFetch();
+
+    const saved = JSON.parse((await AsyncStorage.getItem(SNAPSHOT_KEY))!);
+    expect(saved).toMatchObject({ centerLat: PANNED.lat, radiusKm: 2.5 });
   });
 
   it("lets the map read its viewport when a position arrives during its download", async () => {
