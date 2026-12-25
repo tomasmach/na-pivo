@@ -20,6 +20,7 @@ import {
   fetchPubsNear,
   getAllLoadedPubs,
   hydratePubsSnapshot,
+  isOutdatedPub,
   isRestaurant,
   type Pub,
 } from '@/data/pubs';
@@ -107,7 +108,7 @@ function viewportCoverageKm(region: Region): number {
 }
 
 function mergePubs(previous: Pub[], incoming: Pub[]): Pub[] {
-  const map = new Map(previous.map((pub) => [pub.id, pub]));
+  const map = new Map(previous.filter((pub) => !isOutdatedPub(pub)).map((pub) => [pub.id, pub]));
   for (const pub of incoming) {
     map.delete(pub.id);
     map.set(pub.id, pub);
