@@ -175,6 +175,8 @@ let _inflight: Promise<void> | null = null;
 let _inflightRequestKey = "";
 let _lastPositionArea: FetchedArea | null = null;
 let _positionAreaVersion = 0;
+let _savedArea: SavedArea | null = null;
+let _positionIsKnown = false;
 /** Whether we have already attempted to hydrate from AsyncStorage this session.
  *  The persisted snapshot is only consulted once, on the first fetchPubsNear
  *  call — afterwards the in-memory state is authoritative. */
@@ -193,8 +195,11 @@ interface FetchedArea {
   beerBrandKey: string;
   amenityKey: string;
   includeOtherPlaces: boolean;
+  isViewport: boolean;
   fetchedAt: number;
 }
+
+type SavedArea = Pick<FetchedArea, "lat" | "lng" | "radiusKm" | "coveredKm" | "fetchedAt">;
 
 interface FetchPubsNearOptions {
   force?: boolean;
@@ -280,6 +285,8 @@ function forgetPositionArea(): void {
  * hide the server-side addition on this device. */
 export async function clearPubsSnapshot(): Promise<void> {
   forgetPositionArea();
+  if (_hydrating) await _hydrating;
+  _savedArea = null;
   try {
     await AsyncStorage.removeItem(SNAPSHOT_KEY);
   } catch {
@@ -305,6 +312,8 @@ async function loadSnapshot(maxAgeMs: number): Promise<PubsSnapshot | null> {
     ) {
       return null;
     }
+    const { centerLat: lat, centerLng: lng, radiusKm, coveredKm = radiusKm, savedAt: fetchedAt } = parsed;
+    _savedArea ??= { lat, lng, radiusKm, coveredKm, fetchedAt };
     if (Date.now() - parsed.savedAt > maxAgeMs) return null;
     return parsed;
   } catch {
@@ -466,6 +475,8 @@ export function _reset(): void {
   _inflightRequestKey = "";
   _hydrationAttempted = false;
   _indexIsStale = false;
+  _savedArea = null;
+  _positionIsKnown = false;
   forgetPositionArea();
 }
 
@@ -521,6 +532,27 @@ function cacheCovers(
     : gateCovers(cached.lat, cached.lng, cached.radiusKm, lat, lng, radiusKm);
 }
 
+function savedAreaIsBetter(area: FetchedArea): boolean {
+  if (!_savedArea || area.radiusKm >= _savedArea.radiusKm) return false;
+  const maxAgeMs = _positionIsKnown ? STALE_SNAPSHOT_MAX_AGE_MS : SNAPSHOT_TTL_MS;
+  if (Date.now() - _savedArea.fetchedAt > maxAgeMs) return false;
+  return area.isViewport || stillKnowsNearestPub(_savedArea, area.lat, area.lng);
+}
+
+async function saveArea(area: FetchedArea): Promise<void> {
+  if (_hydrating) await _hydrating;
+  if (savedAreaIsBetter(area)) return;
+  _savedArea = area.isViewport ? null : area;
+  await saveSnapshot({
+    pubs: area.pubs.map(stripAmenitySummary),
+    centerLat: area.lat,
+    centerLng: area.lng,
+    radiusKm: area.radiusKm,
+    coveredKm: area.coveredKm,
+    savedAt: area.fetchedAt,
+  });
+}
+
 function showArea(area: FetchedArea): void {
   const { pubs, lat, lng, radiusKm, coveredKm, beerBrandKey, amenityKey, includeOtherPlaces } = area;
   const isFiltered = Boolean(beerBrandKey || amenityKey);
@@ -537,21 +569,18 @@ function showArea(area: FetchedArea): void {
   _lastUnfilteredPubs = pubs.slice();
   _lastUnfilteredCenter = { lat, lng };
   _lastUnfilteredRadiusKm = radiusKm;
-  void saveSnapshot({
-    pubs: pubs.map(stripAmenitySummary),
-    centerLat: lat,
-    centerLng: lng,
-    radiusKm,
-    coveredKm,
-    savedAt: area.fetchedAt,
-  });
+  void saveArea(area);
 }
 
 /**
  * A result cut off at the backend cap ends at coveredKm, so in a dense city the
  * nearest pub of someone near that edge may be missing from it.
  */
-function stillKnowsNearestPub(area: FetchedArea, lat: number, lng: number): boolean {
+function stillKnowsNearestPub(
+  area: Pick<FetchedArea, "lat" | "lng" | "radiusKm" | "coveredKm">,
+  lat: number,
+  lng: number,
+): boolean {
   if (!gateCovers(area.lat, area.lng, area.radiusKm, lat, lng, area.radiusKm)) return false;
   return (
     area.coveredKm >= area.radiusKm ||
@@ -620,6 +649,7 @@ export async function fetchPubsNear(
   const coverageKm = Number.isFinite(options.coverageKm)
     ? Math.max(options.coverageKm ?? 0, 0)
     : undefined;
+  if (coverageKm === undefined) _positionIsKnown = true;
   const beerBrandKey = (options.beerBrandKey ?? "").trim();
   const amenityKeys = Array.from(new Set(options.amenityKeys ?? [])).sort();
   const amenityKey = amenityKeys.join(',');
@@ -776,6 +806,7 @@ export async function fetchPubsNear(
         beerBrandKey,
         amenityKey,
         includeOtherPlaces,
+        isViewport: coverageKm !== undefined && !options.force,
         fetchedAt: Date.now(),
       };
       showArea(area);
