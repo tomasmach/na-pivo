@@ -45,18 +45,18 @@ function remote(over: Partial<RemoteStats> = {}): RemoteStats {
     totalSpentCzk: 9870,
     firstDrinkAt: local(2025, 6, 3, 19),
     topPubs: [
-      { cacheKey: 'u2fkbn99', name: 'U Zlatého tygra', beers: 31, spentCzk: 1800, lastDrankAt: local(2026, 10, 1, 21), evenings: 12 },
-      { cacheKey: 'u2fkbn12', name: 'Lokál Dlouhá', beers: 24, spentCzk: 1400, lastDrankAt: local(2026, 10, 24, 20), evenings: null },
+      { cacheKey: 'u2fkbn99', name: 'U Zlatého tygra', beers: 31, spentCzk: 1800, evenings: 12 },
+      { cacheKey: 'u2fkbn12', name: 'Lokál Dlouhá', beers: 24, spentCzk: 1400, evenings: null },
     ],
-    records: { mostBeersInEvening: 9, mostBeersPubName: 'U Zlatého tygra', mostBeersDate: '2026-02-14', fastestBeerSeconds: 360, longestEveningSeconds: 20400 },
+    records: { mostBeersPubName: 'U Zlatého tygra', mostBeersDate: '2026-02-14', fastestBeerSeconds: 360 },
     nightRecords: { mostBeers: 9, mostBeersDate: '2026-02-14', mostBeersPubNames: ['U Zlatého tygra'], longestSeconds: 20400, longestDate: '2025-09-19', longestPubNames: ['A', 'B', 'C'] },
     nightMonths: [{ period: '2026-10', beers: 22, nights: 6 }],
     periods: {
       timezone: 'Europe/Prague',
       months: [],
       years: [
-        { period: '2025', beers: 41, evenings: 20, spentCzk: 0, averageBeersPerEvening: 2 },
-        { period: '2026', beers: 101, evenings: 50, spentCzk: 0, averageBeersPerEvening: 2 },
+        { period: '2025', beers: 41, evenings: 20, spentCzk: 0 },
+        { period: '2026', beers: 101, evenings: 50, spentCzk: 0 },
       ],
     },
     ...over,

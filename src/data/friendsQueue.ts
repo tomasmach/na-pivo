@@ -1,5 +1,5 @@
 /**
- * Persistent retry queue for Parta write actions (Parta 3.0 §H1).
+ * Persistent retry queue for Parta write actions.
  *
  * RSVP, "Na zdraví" reactions, live/plan broadcasts, broadcast-end and friend
  * requests are all best-effort POST/DELETEs. When one fails (offline bar wifi,
@@ -40,7 +40,6 @@ import {
   type TourPing,
 } from './friendsClient';
 import { checkInAtHome, createPartaPlan, leaveHome, type PlaceKind } from './partaPlansClient';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createQueueStorage, createQueueLock, createCoalescingFlush } from './createQueue';
 import type { QueueSyncResult } from './apiFetch';
 import type { Pub } from './pubs';
@@ -88,7 +87,7 @@ export type FriendQueueItem =
 /**
  * Composite dedup key: the SAME key means last-write-wins. `act:<clientId>` is
  * shared by `activity` and its `end` so ending supersedes a not-yet-synced
- * broadcast (contract §8.2).
+ * broadcast.
  */
 function dedupKey(item: FriendQueueItem): string {
   switch (item.op) {
@@ -249,9 +248,7 @@ async function deliver(item: FriendQueueItem): Promise<QueueSyncResult> {
         : item.payload.addRecipients === true
           ? await shareFriendPubActivity(pub, message, item.clientId, item.payload.recipientIds, item.payload.startedAt, item.payload.tour, true)
           : await shareFriendPubActivity(pub, message, item.clientId, item.payload.recipientIds, item.payload.startedAt, item.payload.tour);
-      const verdict = classify(result);
-      if (verdict === 'ok') await markDelivered(item.clientId);
-      return verdict;
+      return classify(result);
     }
     case 'end':
       // No server id means the broadcast never synced (its pending upsert was
@@ -349,32 +346,6 @@ export function dropQueuedTourPings(): Promise<void> {
   });
 }
 
-/** Broadcasts delivered from the queue, kept past a restart, so a screen can tell sent from dropped. */
-const DELIVERED_KEY = 'na-pivo-friends-delivered';
-const delivered = new Set<string>();
-
-async function readDelivered(): Promise<string[]> {
-  try {
-    const ids = JSON.parse((await AsyncStorage.getItem(DELIVERED_KEY)) ?? '[]') as unknown;
-    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-// Stored before the queue entry goes, so a restart in between still knows it went out.
-async function markDelivered(clientId: string): Promise<void> {
-  delivered.add(clientId);
-  const ids = (await readDelivered()).filter((id) => id !== clientId);
-  await AsyncStorage.setItem(DELIVERED_KEY, JSON.stringify([...ids, clientId].slice(-20))).catch(() => undefined);
-}
-
-/** Whether a queued broadcast still waits, reached the server, or was dropped (rejected, Dopito). */
-export async function friendActivityState(clientId: string): Promise<'queued' | 'sent' | 'gone'> {
-  if ((await loadQueue()).some((item) => item.op === 'activity' && item.clientId === clientId)) return 'queued';
-  return delivered.has(clientId) || (await readDelivered()).includes(clientId) ? 'sent' : 'gone';
-}
-
 export function cancelQueuedPubBroadcasts(pubKey: string, closedAt: string): Promise<number> {
   return runMutation(async () => {
     const queue = await loadQueue();
@@ -397,10 +368,8 @@ export function clearFriendsQueue(): Promise<void> {
   // so without this it could keep sending the previous account's ops under the
   // session that replaces this one.
   abortInFlight();
-  delivered.clear();
   return runMutation(async () => {
     await saveQueue([]);
-    await AsyncStorage.removeItem(DELIVERED_KEY).catch(() => undefined);
   });
 }
 

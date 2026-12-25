@@ -21,11 +21,7 @@
  * and returns plain rows + a completeness summary. No store/React access.
  */
 
-import {
-  AMENITIES,
-  type AmenityDef,
-  type AmenityGroup,
-} from './amenities';
+import { AMENITIES, type AmenityDef } from './amenities';
 import type { WireAmenityAggregate } from './pubAmenitiesClient';
 import type { AmenityVote, PubAmenityVotes } from '@/stores/pubAmenitiesStore';
 
@@ -41,28 +37,15 @@ import type { AmenityVote, PubAmenityVotes } from '@/stores/pubAmenitiesStore';
  */
 export type AmenitySignalState = 'loading' | 'known' | 'unmapped';
 
-/** The aggregated public verdict, mirrored from the wire. */
-export type AmenityStatus = 'yes' | 'no' | 'disputed' | 'unknown';
-
 /** One fully-merged render row for the sheet. */
 export interface AmenityRow {
   amenityKey: string;
-  label: string;
-  shortLabel: string;
-  /** IconGlyph export name (resolved to a component by the sheet). */
-  icon: string;
-  group: AmenityGroup;
   /**
    * The tapping user's own answer: 'yes' | 'no' (drives the pill state + the
    * leading-icon amber tint) or null when they have not voted. A local pending
    * vote wins over the server's `my_value`.
    */
   myValue: AmenityVote | null;
-  /** Crowd counts, verbatim from the aggregate (0 while loading). */
-  yesCount: number;
-  noCount: number;
-  /** The aggregated public verdict ('unknown' while loading). */
-  status: AmenityStatus;
   /** Whether the community signal is loading / known / genuinely unmapped. */
   signalState: AmenitySignalState;
 }
@@ -132,14 +115,7 @@ function buildRow(
 
   return {
     amenityKey: def.key,
-    label: def.label,
-    shortLabel: def.shortLabel,
-    icon: def.icon,
-    group: def.group,
     myValue,
-    yesCount: agg?.yes_count ?? 0,
-    noCount: agg?.no_count ?? 0,
-    status: agg?.status ?? 'unknown',
     signalState: deriveSignalState(agg, aggregatesResolved),
   };
 }
@@ -228,10 +204,8 @@ export interface PubInfoFacts {
  * It is the amenities community meter PLUS two extra fact slots. Hours/beers
  * presence is known locally and immediately (the override store / the enriched
  * pub), so those two slots count the moment the data exists — no aggregate
- * round-trip. The amenities part keeps its existing rule: the community-known
- * count, falling back to the user's own answered count before any aggregate
- * resolves (mirrors the trigger's pre-resolution fallback so the % never flashes
- * empty).
+ * round-trip. The amenities part is the community meter, which also counts
+ * the user's own votes.
  */
 export function selectPubInfoCompleteness(
   rows: AmenityRow[],
@@ -239,28 +213,12 @@ export function selectPubInfoCompleteness(
   serverCompleteness?: { mappedCount: number; totalKinds: number; pct: number } | null,
 ): AmenityCompletenessView {
   const community = selectCompleteness(rows, serverCompleteness);
-  const personal = selectPersonalProgress(rows);
-  const amenityMapped = Math.min(
-    community.mappedCount > 0 ? community.mappedCount : personal.answered,
-    rows.length,
-  );
+  const amenityMapped = Math.min(community.mappedCount, rows.length);
   const factsMapped = (facts.hasHours ? 1 : 0) + (facts.hasBeers ? 1 : 0);
   const totalKinds = rows.length + 2;
   const mappedCount = amenityMapped + factsMapped;
   const pct = totalKinds > 0 ? mappedCount / totalKinds : 0;
   return { mappedCount, totalKinds, pct };
-}
-
-/**
- * The user's PERSONAL progress (the "ty jsi zmapoval/a {n} z {total}" sub-line).
- * Counts how many active amenities the user themselves has answered.
- */
-export function selectPersonalProgress(rows: AmenityRow[]): { answered: number; total: number } {
-  let answered = 0;
-  for (const row of rows) {
-    if (row.myValue != null) answered += 1;
-  }
-  return { answered, total: rows.length };
 }
 
 function clamp01(value: number): number {

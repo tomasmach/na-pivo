@@ -69,7 +69,7 @@ describe('fetchXpEvents', () => {
       'http://localhost/v1/account/me/xp-events?since=2026-10-01T00%3A00%3A00.000Z',
     );
     expect(events).toEqual([
-      { reason: 'mapping', amount: 20, cacheKey: 'u2fk', pubName: 'U Zlatého tygra', createdAt: '2026-11-01T10:00:00Z' },
+      { reason: 'mapping', amount: 20, pubName: 'U Zlatého tygra', createdAt: '2026-11-01T10:00:00Z' },
     ]);
   });
 

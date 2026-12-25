@@ -1,11 +1,11 @@
 /**
- * Persisted snapshot of the last successful Parta dashboard (Parta 3.0 §H2).
+ * Persisted snapshot of the last successful Parta dashboard.
  *
  * The social graph (friends, shared evenings, live cards) is expensive to
  * refetch and useless when offline. On every successful `fetchFriendsDashboard`
- * we stash the already-parsed dashboard here; on mount FriendsScreen hydrates
+ * we stash the already-parsed dashboard here; on mount the Parta tab hydrates
  * from it BEFORE the network resolves, so an offline cold start shows the graph
- * behind the OfflineBanner instead of an empty tab.
+ * instead of an empty tab.
  *
  * The blob is the user's social graph → sensitive. The storage key is registered
  * in `PRIVATE_STORAGE_KEYS` (privateAccountData.ts) so logout / account-switch

@@ -7,7 +7,6 @@ import {
   normalizeEditableHoursInterval,
   emptyWeeklyHours,
   parseHhMm,
-  formatHhMm,
   parseOsmOpeningHoursToWeeklyHours,
   type WeeklyHours,
 } from '../communityHours';
@@ -32,7 +31,7 @@ const MON_23_30 = new Date('2026-06-08T23:30:00');
 const TUE_01_00 = new Date('2026-06-09T01:00:00');
 const TUE_00_00 = new Date('2026-06-09T00:00:00');
 
-describe('parseHhMm / formatHhMm', () => {
+describe('parseHhMm', () => {
   it('parses valid HH:MM to minutes', () => {
     expect(parseHhMm('00:00')).toBe(0);
     expect(parseHhMm('11:30')).toBe(690);
@@ -45,12 +44,6 @@ describe('parseHhMm / formatHhMm', () => {
     expect(parseHhMm('11:60')).toBeNull();
     expect(parseHhMm('1:00')).toBeNull();
     expect(parseHhMm('abc')).toBeNull();
-  });
-
-  it('formats minutes back to HH:MM, wrapping past 24h', () => {
-    expect(formatHhMm(0)).toBe('00:00');
-    expect(formatHhMm(690)).toBe('11:30');
-    expect(formatHhMm(1500)).toBe('01:00'); // 25:00 → 01:00
   });
 });
 

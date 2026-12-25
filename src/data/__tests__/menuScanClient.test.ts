@@ -80,14 +80,12 @@ describe('scanMenuPhoto', () => {
 
     expect(result.status).toBe('ok');
     if (result.status !== 'ok') throw new Error('expected ok');
-    expect(result.beers).toHaveLength(12);
     expect(result.drinks).toHaveLength(12);
     expect(result.drinks[0].drinkType).toBe('beer');
-    expect(result.model).toBe('gpt-vision-test');
     // First beer: even index → price present, index 0 → volume present.
-    expect(result.beers[0]).toEqual({ name: 'Pivo 1', priceCzk: 50, volumeMl: 500 });
+    expect(result.drinks[0]).toEqual({ drinkType: 'beer', name: 'Pivo 1', priceCzk: 50, volumeMl: 500 });
     // Second beer: odd index → null price dropped, index 1 → null volume dropped.
-    expect(result.beers[1]).toEqual({ name: 'Pivo 2' });
+    expect(result.drinks[1]).toEqual({ drinkType: 'beer', name: 'Pivo 2' });
 
     // File constructed from the local URI; upload targets the scan endpoint as a
     // multipart POST with field `image` and the current bearer token.
@@ -116,7 +114,6 @@ describe('scanMenuPhoto', () => {
 
     expect(result.status).toBe('ok');
     if (result.status !== 'ok') throw new Error('expected ok');
-    expect(result.beers).toEqual([{ name: 'Plzeň', priceCzk: 62, volumeMl: 500 }]);
     expect(result.drinks).toEqual([
       { drinkType: 'beer', name: 'Plzeň', priceCzk: 62, volumeMl: 500 },
       { drinkType: 'soft_drink', name: 'Kofola', priceCzk: 49, volumeMl: 400 },
@@ -165,12 +162,12 @@ describe('scanMenuPhoto', () => {
     expect(result).toEqual({ status: 'rate-limited' });
   });
 
-  it('maps 400 → bad-image and surfaces the code', async () => {
+  it('maps 400 → bad-image', async () => {
     uploadResolving(400, { detail: 'Špatný obrázek.', code: 'image_invalid' });
 
     const result = await scanMenuPhoto('file:///tmp/menu.jpg');
 
-    expect(result).toEqual({ status: 'bad-image', code: 'image_invalid' });
+    expect(result).toEqual({ status: 'bad-image' });
   });
 
   it('maps an unexpected non-2xx status → error', async () => {

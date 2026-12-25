@@ -544,12 +544,3 @@ export async function updateDrink(
     abort.cleanup();
   }
 }
-
-/** Keep the simple UI's rename contract. */
-export function updateDrinkName(
-  clientId: string,
-  beerName: string,
-  signal?: AbortSignal,
-): Promise<SubmitDrinkResult> {
-  return updateDrink(clientId, { beer_name: beerName }, signal);
-}

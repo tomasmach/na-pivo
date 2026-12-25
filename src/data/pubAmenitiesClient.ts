@@ -1,7 +1,7 @@
 /**
  * "Zmapuj hospodu" amenities sync client — pushes per-amenity community votes to
  * the backend, pulls the account's own votes back down, fetches public aggregates
- * for visible pubs, and fetches the taxonomy overlay.
+ * for visible pubs.
  *
  * Same conventions as pubRatingsClient: best-effort Bearer requests with an 8s
  * timeout that NEVER throw. Delivery guarantees live in pubAmenitiesQueue.ts
@@ -24,8 +24,8 @@
  * A 429 also pauses every vote PUT until Retry-After plus backoff has passed
  * (pubAmenitiesRateLimit.ts); a paused submit returns 'retry' without sending.
  *
- * The read sides (fetchMyAmenityVotes / fetchPubAmenities / getAmenityKinds)
- * return the parsed value or null on ANY failure (never throw).
+ * The read sides (fetchMyAmenityVotes / fetchPubAmenities) return the
+ * parsed value or null on ANY failure (never throw).
  */
 
 import { clearCachedAnonymousAccount, ensureAccount } from './account';
@@ -38,20 +38,6 @@ import {
   noteAmenityVotesResponse,
 } from './pubAmenitiesRateLimit';
 import { trackClientEvent } from './telemetryClient';
-
-/** Taxonomy item from GET /v1/pub-amenities/kinds (canonical wire names). */
-export interface WireAmenityKind {
-  key: string;
-  /** payment | seating | games | atmosphere | practical */
-  group: string;
-  label_cs: string;
-  short_label_cs: string;
-  /** IconGlyph export name. */
-  icon: string;
-  map_filterable: boolean;
-  is_active: boolean;
-  order: number;
-}
 
 /**
  * One PUT body row (the whole body is wrapped: { votes: [ WireAmenityVote, ... ] }).
@@ -86,24 +72,6 @@ export interface WireAmenityAggregate {
   my_value?: 'yes' | 'no' | null;
 }
 
-/** One PUT response item (the whole response is { results: [...], mapper }). */
-export interface WireAmenityVoteResponse {
-  /** false = stale write rejected by server LWW OR ignored-unknown (still 'ok' for queue). */
-  applied: boolean;
-  /** true only when amenity_key was not a known active kind. */
-  ignored_unknown_amenity: boolean;
-  /** true on a retraction (value:null) that removed the user's row. */
-  deleted: boolean;
-  /** true only when this write created the very first vote for (pub, amenity). */
-  was_first_map: boolean;
-  /** authoritative per-vote award (0 on flip/re-vote/retract). */
-  xp_awarded: number;
-  /** null on retract/ignore; lat/lng never echoed. */
-  vote: { amenity_key: string; value: 'yes' | 'no'; client_updated_at: string } | null;
-  /** recomputed aggregate, lets the meter/XP update in one round-trip. */
-  aggregate: WireAmenityAggregate | null;
-}
-
 /** Per-pub mapper completeness, nested in WirePubAmenities. */
 export interface WireAmenityCompleteness {
   /** distinct ACTIVE amenities with status != 'unknown'. */
@@ -133,60 +101,21 @@ export interface WireMyAmenityVote {
   client_updated_at: string;
 }
 
-/** One level rung of the Mapér ladder (server copy of the locked table). */
-export interface WireMapperLevel {
-  level: number;
-  title: string;
-  xp: number;
-}
-
-/** Env-default XP constants, exposed so the optimistic toast estimates from a
- *  shared source of truth instead of a hardcoded guess. */
-export interface WireMapperXpRules {
-  first_fact: number;
-  first_mapper_bonus: number;
-  confirm: number;
-  pub_complete_bonus: number;
-}
-
-/** The full Mapér block — returned ONLY on GET /v1/account/me. */
-export interface WireMapper {
-  /** Durable XP total — `xp`, NOT `mapper_xp`. */
+/**
+ * The COMPACT Mapér snapshot returned with a community contribution: no levels
+ * or xp_rules, and the counters are optional.
+ */
+export interface WireMapperSnapshot {
   xp: number;
   level: number;
   title: string;
   xp_into_level: number;
-  /** null at the top level (maper_progress returns None there). */
+  /** null at the top level. */
   xp_for_next_level: number | null;
-  amenity_votes_count: number;
-  distinct_mapped_pubs: number;
-  first_mapper_count: number;
-  completed_pubs_count: number;
-  levels: WireMapperLevel[];
-  xp_rules: WireMapperXpRules;
-}
-
-/**
- * The COMPACT Mapér snapshot returned at the PUT /v1/pub-amenities/votes envelope
- * level. The PUT body emits only maper_snapshot() (mapper.py) — no counters,
- * levels, or xp_rules. The full WireMapper block exists ONLY on GET /account/me.
- */
-export type WireMapperSnapshot = Pick<
-  WireMapper,
-  'xp' | 'level' | 'title' | 'xp_into_level' | 'xp_for_next_level'
-> &
-  Partial<
-    Pick<
-      WireMapper,
-      'distinct_mapped_pubs' | 'amenity_votes_count' | 'first_mapper_count' | 'completed_pubs_count'
-    >
-  >;
-
-/** The full PUT /v1/pub-amenities/votes response envelope. */
-export interface WireAmenityVotesResponse {
-  results: WireAmenityVoteResponse[];
-  /** Compact snapshot only — see WireMapperSnapshot. */
-  mapper: WireMapperSnapshot | null;
+  distinct_mapped_pubs?: number;
+  amenity_votes_count?: number;
+  first_mapper_count?: number;
+  completed_pubs_count?: number;
 }
 
 /** Outcome of one submit attempt — drives queue keep/drop decisions. */
@@ -194,7 +123,7 @@ export type SubmitAmenityResult = 'ok' | 'permanent-error' | 'retry';
 
 const REQUEST_TIMEOUT_MS = 8000;
 
-type AmenityOperation = 'submit_votes' | 'fetch_votes' | 'fetch_aggregates' | 'fetch_kinds';
+type AmenityOperation = 'submit_votes' | 'fetch_votes' | 'fetch_aggregates';
 
 function trackAmenitySynced(operation: 'submit_votes'): void {
   void trackClientEvent({
@@ -224,9 +153,7 @@ function trackAmenitySyncFailed(
  * PUT one or more amenity votes (the body is wrapped: { votes: [...] }). Returns a
  * three-state result (see SubmitAmenityResult). Never throws. Dormant backend or
  * missing account → 'retry' so the payload stays queued; the local vote still
- * works regardless. Even though the PUT returns a results/mapper envelope, the
- * queue only cares about the keep/drop result here; the envelope is consumed by
- * the sheet/profile on the live (online) submit path elsewhere.
+ * works regardless.
  */
 export async function submitAmenityVotes(
   votes: WireAmenityVote[],
@@ -297,133 +224,6 @@ export async function submitAmenityVotes(
       retryable: true,
     });
     return 'retry';
-  } finally {
-    abort.cleanup();
-  }
-}
-
-/**
- * The detailed outcome of an ONLINE submit, for the sheet's live vote handler:
- * the three-state result plus the parsed envelope body (when the PUT was 2xx and
- * the body parsed). The queue keeps using `submitAmenityVotes` for its keep/drop
- * decision — this sibling does NOT change that contract; it only surfaces the
- * extra envelope (xp_awarded + mapper snapshot) the sheet needs for the instant
- * XP toast + the Profile mapper refresh. `body` is null unless `status === 'ok'`
- * and the response parsed cleanly.
- */
-export interface SubmitAmenityDetailed {
-  status: SubmitAmenityResult;
-  body: WireAmenityVotesResponse | null;
-}
-
-function isWireMapperSnapshot(value: unknown): value is WireMapperSnapshot {
-  const m = value as WireMapperSnapshot;
-  return (
-    !!m &&
-    typeof m.xp === 'number' &&
-    typeof m.level === 'number' &&
-    typeof m.title === 'string'
-  );
-}
-
-function isWireAmenityVoteResponse(value: unknown): value is WireAmenityVoteResponse {
-  const r = value as WireAmenityVoteResponse;
-  return (
-    !!r &&
-    typeof r.xp_awarded === 'number' &&
-    typeof r.was_first_map === 'boolean' &&
-    (r.aggregate === null || isWireAmenityAggregate(r.aggregate))
-  );
-}
-
-function parseVotesResponse(data: unknown): WireAmenityVotesResponse | null {
-  const d = data as { results?: unknown; mapper?: unknown };
-  if (!d || !Array.isArray(d.results)) return null;
-  return {
-    results: d.results.filter(isWireAmenityVoteResponse),
-    mapper: isWireMapperSnapshot(d.mapper) ? d.mapper : null,
-  };
-}
-
-/**
- * PUT one or more amenity votes and return BOTH the three-state queue result and
- * the parsed envelope (results + mapper snapshot). Same best-effort, never-throws
- * contract as submitAmenityVotes — the only difference is it reads the 2xx body.
- * The sheet uses this on the live (online) path so it can fire the instant XP
- * toast from the authoritative `xp_awarded` and feed the fresh mapper snapshot to
- * Profile in one round-trip. Offline / dormant / failure → { status:'retry', body:null }.
- */
-export async function submitAmenityVotesDetailed(
-  votes: WireAmenityVote[],
-  signal?: AbortSignal,
-): Promise<SubmitAmenityDetailed> {
-  if (signal?.aborted) return { status: 'retry', body: null };
-
-  const endpoint = getBackendEndpoint('/v1/pub-amenities/votes');
-  if (!endpoint) {
-    trackAmenitySyncFailed('submit_votes', {
-      reason: 'backend_unconfigured',
-      result: 'retry',
-      retryable: true,
-    });
-    return { status: 'retry', body: null };
-  }
-
-  if (await getAmenityVotesRetryAt()) return { status: 'retry', body: null };
-
-  const session = await ensureAccount(signal);
-  if (!session || signal?.aborted) {
-    trackAmenitySyncFailed('submit_votes', {
-      reason: signal?.aborted ? 'aborted' : 'account_unavailable',
-      result: 'retry',
-      retryable: true,
-    });
-    return { status: 'retry', body: null };
-  }
-  if (isAmenityVotesPaused()) return { status: 'retry', body: null };
-
-  const rateLimitGeneration = getAmenityVotesRateLimitGeneration();
-  const abort = chainAbortSignal(signal, REQUEST_TIMEOUT_MS);
-  try {
-    const resp = await fetch(endpoint, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${session.token}`,
-      },
-      body: JSON.stringify({ votes }),
-      signal: abort.signal,
-    });
-    await noteAmenityVotesResponse(resp, rateLimitGeneration);
-
-    if (resp.ok) {
-      trackAmenitySynced('submit_votes');
-      let body: WireAmenityVotesResponse | null = null;
-      try {
-        body = parseVotesResponse(await resp.json());
-      } catch {
-        body = null; // a 2xx with an unparseable body is still 'ok' for the queue.
-      }
-      return { status: 'ok', body };
-    }
-    const result = await classifyQueueHttpFailure(resp.status, session, {
-      source: 'amenity_votes_submit',
-      endpoint: '/v1/pub-amenities/votes',
-    });
-    trackAmenitySyncFailed('submit_votes', {
-      status: resp.status,
-      reason: 'http_error',
-      result,
-      retryable: result === 'retry',
-    });
-    return { status: result, body: null };
-  } catch {
-    trackAmenitySyncFailed('submit_votes', {
-      reason: 'network_or_timeout',
-      result: 'retry',
-      retryable: true,
-    });
-    return { status: 'retry', body: null };
   } finally {
     abort.cleanup();
   }
@@ -566,52 +366,6 @@ export async function fetchPubAmenities(
     }));
   } catch {
     trackAmenitySyncFailed('fetch_aggregates', {
-      reason: 'network_or_timeout',
-      retryable: true,
-    });
-    return null;
-  } finally {
-    abort.cleanup();
-  }
-}
-
-function isWireAmenityKind(value: unknown): value is WireAmenityKind {
-  const k = value as WireAmenityKind;
-  return !!k && typeof k.key === 'string' && typeof k.group === 'string';
-}
-
-/**
- * GET the taxonomy overlay (AllowAny, cacheable). Returns the parsed array, or
- * null on ANY failure. Never throws. The catalogue in amenities.ts stays
- * authoritative for rendering; this is a forward-compat overlay only.
- */
-export async function getAmenityKinds(signal?: AbortSignal): Promise<WireAmenityKind[] | null> {
-  if (signal?.aborted) return null;
-
-  const endpoint = getBackendEndpoint('/v1/pub-amenities/kinds');
-  if (!endpoint) return null;
-
-  const abort = chainAbortSignal(signal, REQUEST_TIMEOUT_MS);
-  try {
-    const resp = await fetch(endpoint, {
-      method: 'GET',
-      signal: abort.signal,
-    });
-
-    if (!resp.ok) {
-      trackAmenitySyncFailed('fetch_kinds', {
-        status: resp.status,
-        reason: 'http_error',
-        retryable: true,
-      });
-      return null;
-    }
-
-    const data = (await resp.json()) as { kinds?: unknown };
-    if (!data || !Array.isArray(data.kinds)) return null;
-    return data.kinds.filter(isWireAmenityKind);
-  } catch {
-    trackAmenitySyncFailed('fetch_kinds', {
       reason: 'network_or_timeout',
       retryable: true,
     });

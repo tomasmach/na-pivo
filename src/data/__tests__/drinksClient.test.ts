@@ -4,7 +4,7 @@ import {
   isWireDrink,
   submitDrink,
   deleteDrink,
-  updateDrinkName,
+  updateDrink,
   type DrinkInput,
 } from '../drinksClient';
 import { clearCachedAnonymousAccount, ensureAccount } from '../account';
@@ -344,29 +344,6 @@ describe('submitDrink', () => {
     });
   });
 
-  it('does not clear an authenticated session on 401', async () => {
-    setBackend('https://api.example.com');
-    (ensureAccount as jest.Mock).mockResolvedValueOnce({
-      deviceId: 'd',
-      accountId: 'a',
-      token: 'tok',
-      authenticated: true,
-    });
-    global.fetch = jest.fn(async () => ({ ok: false, status: 401, json: async () => ({}) })) as unknown as typeof fetch;
-
-    await expect(submitDrink(entry)).resolves.toBe('retry');
-
-    expect(clearCachedAnonymousAccount).toHaveBeenCalledWith({
-      deviceId: 'd',
-      accountId: 'a',
-      token: 'tok',
-      authenticated: true,
-    }, {
-      source: 'drink_submit',
-      endpoint: '/v1/drinks',
-    });
-  });
-
   it('returns retry on 429 (throttled)', async () => {
     setBackend('https://api.example.com');
     global.fetch = jest.fn(async () => ({ ok: false, status: 429, json: async () => ({}) })) as unknown as typeof fetch;
@@ -469,11 +446,11 @@ describe('deleteDrink', () => {
   });
 });
 
-describe('updateDrinkName', () => {
+describe('updateDrink', () => {
   it('is a dormant no-op (retry) when no backend is configured', async () => {
     setBackend(undefined);
     global.fetch = jest.fn() as unknown as typeof fetch;
-    await expect(updateDrinkName('client-1', 'Kozel')).resolves.toBe('retry');
+    await expect(updateDrink('client-1', { beer_name: 'Kozel' })).resolves.toBe('retry');
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
@@ -482,7 +459,7 @@ describe('updateDrinkName', () => {
     const fetchSpy = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ updated: true }) }));
     global.fetch = fetchSpy as unknown as typeof fetch;
 
-    await expect(updateDrinkName('client-1', 'Kozel')).resolves.toBe('ok');
+    await expect(updateDrink('client-1', { beer_name: 'Kozel' })).resolves.toBe('ok');
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     const [url, init] = fetchSpy.mock.calls[0] as unknown as [string, RequestInit];
@@ -496,17 +473,17 @@ describe('updateDrinkName', () => {
     setBackend('https://api.example.com');
 
     global.fetch = jest.fn(async () => ({ ok: false, status: 400, json: async () => ({}) })) as unknown as typeof fetch;
-    await expect(updateDrinkName('c', '')).resolves.toBe('permanent-error');
+    await expect(updateDrink('c', { beer_name: '' })).resolves.toBe('permanent-error');
 
     global.fetch = jest.fn(async () => ({ ok: false, status: 404, json: async () => ({}) })) as unknown as typeof fetch;
-    await expect(updateDrinkName('c', 'Kozel')).resolves.toBe('retry');
+    await expect(updateDrink('c', { beer_name: 'Kozel' })).resolves.toBe('retry');
 
     global.fetch = jest.fn(async () => ({ ok: false, status: 429, json: async () => ({}) })) as unknown as typeof fetch;
-    await expect(updateDrinkName('c', 'Kozel')).resolves.toBe('retry');
+    await expect(updateDrink('c', { beer_name: 'Kozel' })).resolves.toBe('retry');
 
     global.fetch = jest.fn(async () => {
       throw new Error('network down');
     }) as unknown as typeof fetch;
-    await expect(updateDrinkName('c', 'Kozel')).resolves.toBe('retry');
+    await expect(updateDrink('c', { beer_name: 'Kozel' })).resolves.toBe('retry');
   });
 });

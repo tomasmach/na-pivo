@@ -1,7 +1,6 @@
 import {
   buildAmenityRows,
   selectCompleteness,
-  selectPersonalProgress,
   selectPubInfoCompleteness,
   type AmenityRow,
 } from '../pubAmenitiesView';
@@ -36,8 +35,6 @@ describe('buildAmenityRows', () => {
   it('marks every row loading when aggregates are unresolved (undefined), never unmapped', () => {
     const rows = buildAmenityRows({ aggregates: undefined, myVotes: undefined });
     expect(rows.every((r) => r.signalState === 'loading')).toBe(true);
-    // Never fabricate a 0× ano for an unmapped amenity.
-    expect(rows.every((r) => r.yesCount === 0 && r.noCount === 0)).toBe(true);
   });
 
   it('marks a confirmed zero-vote aggregate as unmapped (resolved empty array)', () => {
@@ -45,15 +42,11 @@ describe('buildAmenityRows', () => {
     expect(rows.every((r) => r.signalState === 'unmapped')).toBe(true);
   });
 
-  it('renders known counts verbatim from the aggregate (no +1 heuristic)', () => {
+  it('marks an aggregate with votes as known, without an own answer', () => {
     const aggregates = [agg({ amenity_key: 'payment_card', status: 'yes', yes_count: 8, no_count: 1 })];
     const rows = buildAmenityRows({ aggregates, myVotes: undefined });
     const card = rowFor(rows, 'payment_card');
     expect(card.signalState).toBe('known');
-    expect(card.yesCount).toBe(8);
-    expect(card.noCount).toBe(1);
-    expect(card.status).toBe('yes');
-    // No own vote → myValue null, and the crowd count is untouched.
     expect(card.myValue).toBeNull();
   });
 
@@ -64,8 +57,6 @@ describe('buildAmenityRows', () => {
     const rows = buildAmenityRows({ aggregates, myVotes: undefined });
     const darts = rowFor(rows, 'game_darts');
     expect(darts.myValue).toBe('yes');
-    // The crowd tally is NOT mutated by the user's own contribution.
-    expect(darts.yesCount).toBe(4);
   });
 
   it('lets a local pending vote win over the server my_value', () => {
@@ -89,13 +80,12 @@ describe('buildAmenityRows', () => {
     expect(wifi.signalState).toBe('loading');
   });
 
-  it('surfaces a disputed verdict as known with both counts', () => {
+  it('surfaces a disputed verdict as known', () => {
     const aggregates = [
       agg({ amenity_key: 'game_billiards', status: 'disputed', yes_count: 3, no_count: 4 }),
     ];
     const rows = buildAmenityRows({ aggregates, myVotes: undefined });
     const row = rowFor(rows, 'game_billiards');
-    expect(row.status).toBe('disputed');
     expect(row.signalState).toBe('known');
   });
 
@@ -185,25 +175,6 @@ describe('selectCompleteness', () => {
     const c = selectCompleteness(rows, { mappedCount: 0, totalKinds: 0, pct: 0 });
     expect(c.totalKinds).toBe(AMENITIES.length);
     expect(c.mappedCount).toBe(1);
-  });
-});
-
-describe('selectPersonalProgress', () => {
-  it('counts the amenities the user themselves answered', () => {
-    const myVotes: PubAmenityVotes = {
-      payment_card: { vote: 'yes', updatedAt: '2026-01-01T00:00:00.000Z' },
-      game_darts: { vote: 'no', updatedAt: '2026-01-01T00:00:00.000Z' },
-    };
-    const rows = buildAmenityRows({ aggregates: [], myVotes });
-    const p = selectPersonalProgress(rows);
-    expect(p.answered).toBe(2);
-    expect(p.total).toBe(AMENITIES.length);
-  });
-
-  it('counts a server my_value (synced from another device) toward personal progress', () => {
-    const aggregates = [agg({ amenity_key: 'practical_wifi', my_value: 'yes', yes_count: 3, status: 'yes' })];
-    const rows = buildAmenityRows({ aggregates, myVotes: undefined });
-    expect(selectPersonalProgress(rows).answered).toBe(1);
   });
 });
 

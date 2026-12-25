@@ -71,10 +71,6 @@ function parseEvent(value: WirePubEvent): PubEvent | null {
   };
 }
 
-export function isPubEventActive(event: PubEvent, now = Date.now()): boolean {
-  return Date.parse(event.startsAt) <= now && Date.parse(event.endsAt) > now;
-}
-
 async function fetchPubEvents(
   path: string,
   keep: (event: PubEvent) => boolean,
@@ -98,17 +94,6 @@ async function fetchPubEvents(
   } finally {
     abort.cleanup();
   }
-}
-
-export async function fetchActivePubEvents(
-  pubKey: string,
-  signal?: AbortSignal,
-): Promise<PubEvent[] | null> {
-  return fetchPubEvents(
-    `/v1/pub-events?cache_key=${encodeURIComponent(pubKey)}`,
-    (event) => isPubEventActive(event),
-    signal,
-  );
 }
 
 /**

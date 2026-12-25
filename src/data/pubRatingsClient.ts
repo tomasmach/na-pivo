@@ -13,8 +13,8 @@
  * same ratings across devices / after a reinstall.
  *
  * Wire format is snake_case; the app speaks camelCase (the store's PubRating)
- * and this module maps between the two. submitRatingUpsert / submitRatingDelete
- * return the SAME three-state result the drinks queue uses to decide keep/drop:
+ * and this module maps between the two. submitRatingUpsert returns
+ * the SAME three-state result the drinks queue uses to decide keep/drop:
  *   - 'ok'              → 2xx: reached the backend, drop from queue.
  *   - 'permanent-error' → 400/422: this byte-stable payload will never succeed.
  *   - 'retry'           → network/timeout/5xx/429/401/dormant: keep + retry.
@@ -74,7 +74,7 @@ export type SubmitRatingResult = 'ok' | 'permanent-error' | 'retry';
 
 const REQUEST_TIMEOUT_MS = 8000;
 
-function trackRatingSynced(operation: 'submit_rating' | 'delete_rating'): void {
+function trackRatingSynced(operation: 'submit_rating'): void {
   void trackClientEvent({
     event: 'rating_synced',
     context: { operation },
@@ -82,7 +82,7 @@ function trackRatingSynced(operation: 'submit_rating' | 'delete_rating'): void {
 }
 
 function trackRatingSyncFailed(
-  operation: 'submit_rating' | 'delete_rating' | 'fetch_ratings',
+  operation: 'submit_rating' | 'fetch_ratings',
   details: { status?: number; reason: string; result?: SubmitRatingResult; retryable?: boolean },
 ): void {
   void trackClientEvent({
@@ -158,73 +158,6 @@ export async function submitRatingUpsert(
     return result;
   } catch {
     trackRatingSyncFailed('submit_rating', {
-      reason: 'network_or_timeout',
-      result: 'retry',
-      retryable: true,
-    });
-    return 'retry';
-  } finally {
-    abort.cleanup();
-  }
-}
-
-/**
- * DELETE one rating by its cache_key (= the local pubKey, put straight into the
- * URL). Same conventions as submitRatingUpsert. The endpoint is idempotent
- * (deleting a missing key replies 200 deleted:false → 'ok'), so re-sending a
- * queued delete is safe.
- */
-export async function submitRatingDelete(
-  pubKey: string,
-  signal?: AbortSignal,
-): Promise<SubmitRatingResult> {
-  if (signal?.aborted) return 'retry';
-
-  const endpoint = getBackendEndpoint(`/v1/pub-ratings/${encodeURIComponent(pubKey)}`);
-  if (!endpoint) {
-    trackRatingSyncFailed('delete_rating', {
-      reason: 'backend_unconfigured',
-      result: 'retry',
-      retryable: true,
-    });
-    return 'retry';
-  }
-
-  const session = await ensureAccount(signal);
-  if (!session || signal?.aborted) {
-    trackRatingSyncFailed('delete_rating', {
-      reason: signal?.aborted ? 'aborted' : 'account_unavailable',
-      result: 'retry',
-      retryable: true,
-    });
-    return 'retry';
-  }
-
-  const abort = chainAbortSignal(signal, REQUEST_TIMEOUT_MS);
-  try {
-    const resp = await fetch(endpoint, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${session.token}` },
-      signal: abort.signal,
-    });
-
-    if (resp.ok) {
-      trackRatingSynced('delete_rating');
-      return 'ok';
-    }
-    const result = await classifyQueueHttpFailure(resp.status, session, {
-      source: 'rating_delete',
-      endpoint: '/v1/pub-ratings/:pub_key',
-    });
-    trackRatingSyncFailed('delete_rating', {
-      status: resp.status,
-      reason: 'http_error',
-      result,
-      retryable: result === 'retry',
-    });
-    return result;
-  } catch {
-    trackRatingSyncFailed('delete_rating', {
       reason: 'network_or_timeout',
       result: 'retry',
       retryable: true,
