@@ -11,6 +11,7 @@ import {
   getPendingAdds,
 } from '../../../modules/beer-live-activity';
 import { ensureDrinkQueued, isDrinkQueued } from '@/data/drinksQueue';
+import { geohash8 } from '@/data/geohash';
 import { syncVisit } from '@/data/visitsSync';
 import { refreshBeerCountReminderAfterBeer } from '@/notifications/beerCountReminder';
 
@@ -114,6 +115,24 @@ describe('reconcilePendingLiveBeerAdds', () => {
     ]);
     expect(syncVisit).toHaveBeenCalledWith(useTallyStore.getState().current);
     expect(refreshBeerCountReminderAfterBeer).toHaveBeenCalledWith('session-live');
+  });
+
+  it('sends a repeated pub beer without a price to the server', async () => {
+    await seedTally({
+      ...liveSession(),
+      pubKey: geohash8(50.0876, 14.4214),
+      pubName: 'U Zlatého tygra',
+      placeContext: 'pub',
+    });
+    const id = '0c1de3a8-5a3f-4a0c-9d6b-7f7d3c1f2b11';
+    (getPendingAdds as jest.Mock).mockResolvedValue([{ id, sessionId: 'session-live', createdAt: Date.now() }]);
+
+    await reconcilePendingLiveBeerAdds();
+
+    expect(ensureDrinkQueued).toHaveBeenCalledWith(expect.objectContaining({ client_id: id, name: 'U Zlatého tygra' }));
+    const { beer } = (ensureDrinkQueued as jest.Mock).mock.calls[0][0];
+    expect(beer).toMatchObject({ name: 'Bernard 11°', volume_ml: 500 });
+    expect(beer).not.toHaveProperty('price_czk');
   });
 
   it('does not resurrect a tap from an evening that has already ended', async () => {

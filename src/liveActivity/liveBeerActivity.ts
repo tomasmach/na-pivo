@@ -273,9 +273,6 @@ function buildRepeatedDrinkEntry(
     );
   }
 
-  // Pub drinks are price-backed by design. If an old/corrupt row has no price,
-  // keep the new tally local instead of constructing an invalid backend event.
-  if (typeof beer.priceCzk !== 'number') return null;
   const { lat, lng } = decodeGeohash8(session.pubKey);
   return buildDrinkEntry(
     {
@@ -375,8 +372,7 @@ async function reconcilePendingLiveBeerAddsInternal(): Promise<void> {
     const sourceBeer = repeatedBeer(event, latest);
 
     try {
-      const entry = buildRepeatedDrinkEntry(current, sourceBeer, event);
-      if (entry) await ensureDrinkQueued(entry);
+      await ensureDrinkQueued(buildRepeatedDrinkEntry(current, sourceBeer, event));
 
       if (!current.drinks.some((drink) => drink.id === event.id)) {
         useTallyStore.getState().addDrinkToSession(current.clientId, {
