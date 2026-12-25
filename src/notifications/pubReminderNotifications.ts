@@ -312,7 +312,7 @@ export function isPubReminderEligible(
 
 /**
  * (Re)register geofences around the user's current area. We fetch nearby pubs
- * (cheap: fetchPubsNear short-circuits within ~2 km and serves a 24h snapshot),
+ * (cheap: fetchPubsNear short-circuits within ~2 km and serves the saved snapshot),
  * keep the nearest MAX_GEOFENCES, and hand them to the OS. The pubId→name map is
  * persisted so the background task can title the notification without any
  * in-memory pub index, which a cold background launch wouldn't have.

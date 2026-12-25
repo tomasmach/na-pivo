@@ -6,6 +6,7 @@ import { fetchBlockedPubReports } from "./pubReportsClient";
 import { geohash8 } from "./geohash";
 import type { CommunityBeer, WeeklyHours } from "./communityHours";
 import type { WireAmenityAggregate } from "./pubAmenitiesClient";
+import { usePubStore } from "@/stores/pubStore";
 
 /**
  * Lifecycle of an opening-hours lookup for a single pub.
@@ -178,6 +179,10 @@ let _positionAreaVersion = 0;
  *  The persisted snapshot is only consulted once, on the first fetchPubsNear
  *  call — afterwards the in-memory state is authoritative. */
 let _hydrationAttempted = false;
+let _indexIsStale = false;
+let _outdatedPubs = new WeakSet<Pub>();
+let _refreshingStaleIndex = false;
+let _staleIndexRequest: Promise<void> | null = null;
 
 interface FetchedArea {
   pubs: Pub[];
@@ -219,8 +224,8 @@ const PUB_RELEVANCE_DISTANCE_BAND_KM = 0.25;
 
 /** AsyncStorage key for the persisted result snapshot. */
 const SNAPSHOT_KEY = "na-pivo-pubs-snapshot";
-/** A snapshot older than this is treated as stale and ignored (ms). */
 const SNAPSHOT_TTL_MS = 24 * 60 * 60 * 1000;
+const STALE_SNAPSHOT_MAX_AGE_MS = 30 * SNAPSHOT_TTL_MS;
 /** Persisted fetch centers are only a cache gate, so keep them coarse. */
 const SNAPSHOT_CENTER_DECIMALS = 3;
 
@@ -284,7 +289,7 @@ export async function clearPubsSnapshot(): Promise<void> {
 
 /** Read and validate the persisted snapshot. Returns null when absent, corrupt,
  *  expired, or unreadable — never throws. */
-async function loadSnapshot(): Promise<PubsSnapshot | null> {
+async function loadSnapshot(maxAgeMs: number): Promise<PubsSnapshot | null> {
   try {
     const raw = await AsyncStorage.getItem(SNAPSHOT_KEY);
     if (!raw) return null;
@@ -300,7 +305,7 @@ async function loadSnapshot(): Promise<PubsSnapshot | null> {
     ) {
       return null;
     }
-    if (Date.now() - parsed.savedAt > SNAPSHOT_TTL_MS) return null;
+    if (Date.now() - parsed.savedAt > maxAgeMs) return null;
     return parsed;
   } catch {
     // Missing, corrupt JSON, or storage error → behave as if nothing was cached.
@@ -460,6 +465,7 @@ export function _reset(): void {
   _inflight = null;
   _inflightRequestKey = "";
   _hydrationAttempted = false;
+  _indexIsStale = false;
   forgetPositionArea();
 }
 
@@ -526,6 +532,7 @@ function showArea(area: FetchedArea): void {
   _lastFetchBeerBrandKey = beerBrandKey;
   _lastFetchAmenityKey = amenityKey;
   _lastFetchIncludeOtherPlaces = includeOtherPlaces;
+  _indexIsStale = false;
   if (isFiltered || includeOtherPlaces) return;
   _lastUnfilteredPubs = pubs.slice();
   _lastUnfilteredCenter = { lat, lng };
@@ -556,6 +563,36 @@ function letWaitingScreensReadTheIndex(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
+/** True for a pub from an old snapshot that a refresh has since replaced. */
+export function isOutdatedPub(pub: Pub): boolean {
+  return _outdatedPubs.has(pub);
+}
+
+async function refreshStaleIndex(lat: number, lng: number, coverageKm?: number): Promise<void> {
+  if (!_indexIsStale || _refreshingStaleIndex) return;
+  _refreshingStaleIndex = true;
+  try {
+    while (_inflight) await _inflight.catch(() => undefined);
+    if (!_indexIsStale) return;
+    const stalePubs = _basePubs;
+    const center = (coverageKm !== undefined && _lastFetchCenter) || { lat, lng };
+    const refresh = fetchPubsNear(center.lat, center.lng, undefined, {
+      force: true,
+      radiusKm: _lastFetchRadiusKm ?? undefined,
+      coverageKm,
+    });
+    _staleIndexRequest = _inflight;
+    await refresh;
+    _outdatedPubs = new WeakSet(stalePubs);
+    usePubStore.getState().bumpCatalogRevision();
+  } catch {
+    return;
+  } finally {
+    _refreshingStaleIndex = false;
+    _staleIndexRequest = null;
+  }
+}
+
 /**
  * Fetch pubs near (lat, lng) through the local-directory backend and rebuild the
  * spatial index.
@@ -563,9 +600,9 @@ function letWaitingScreensReadTheIndex(): Promise<void> {
  * fetch center, so it is safe to call on every GPS update.
  *
  * On the FIRST call of a session it also tries a persisted snapshot before the
- * network: a fresh (within TTL) snapshot whose center/radius covers the request
- * hydrates the index and skips the fetch entirely — killing the cold-start
- * backend requests. A force refetch always bypasses both caches.
+ * network: a snapshot whose center/radius covers the request hydrates the index
+ * and skips the wait. One older than a day is refreshed in the background, which
+ * bumps catalogRevision. A force refetch always bypasses both caches.
  *
  * The map asks for its viewport (coverageKm), everyone else for the area around
  * the person. The last area around the person is kept next to the current one, so
@@ -609,12 +646,15 @@ export async function fetchPubsNear(
       includeOtherPlaces === _lastFetchIncludeOtherPlaces &&
       cacheStillValid
     ) {
+      void refreshStaleIndex(lat, lng, coverageKm);
       return;
     }
   }
   if (_inflight) {
     if (!options.force && requestKey === _inflightRequestKey) return _inflight;
-    return _inflight.then(() => {
+    const previous =
+      _inflight === _staleIndexRequest ? _inflight.catch(() => undefined) : _inflight;
+    return previous.then(() => {
       if (signal?.aborted) return;
       return fetchPubsNear(lat, lng, signal, options);
     });
@@ -648,13 +688,10 @@ export async function fetchPubsNear(
   _inflightRequestKey = requestKey;
   _inflight = (async () => {
     try {
-      // Cold-start hydration: consult the persisted snapshot exactly once, and
-      // only when not force-refetching. A covering, fresh snapshot lets us skip
-      // the network entirely.
       if (!options.force && !beerBrandKey && !amenityKey && !_hydrationAttempted) {
-        _hydrationAttempted = true;
-        const snapshot = await loadSnapshot();
+        const snapshot = await loadSnapshot(STALE_SNAPSHOT_MAX_AGE_MS);
         if (signal?.aborted) return;
+        _hydrationAttempted = true;
         const snapshotCovers =
           snapshot &&
           cacheCovers(
@@ -684,7 +721,11 @@ export async function fetchPubsNear(
           _lastFetchBeerBrandKey = "";
           _lastFetchAmenityKey = "";
           _lastFetchIncludeOtherPlaces = false;
-          if (!includeOtherPlaces) return;
+          _indexIsStale = Date.now() - snapshot.savedAt > SNAPSHOT_TTL_MS;
+          if (!includeOtherPlaces) {
+            void refreshStaleIndex(lat, lng, coverageKm);
+            return;
+          }
         }
       }
 
@@ -748,6 +789,8 @@ export async function fetchPubsNear(
       if (beerBrandKey || amenityKey) {
         _currentIndexIsFiltered = true;
         replaceBasePubs([], false);
+        if (_indexIsStale) _lastFetchCenter = null;
+        _indexIsStale = false;
       } else if (_currentIndexIsFiltered || (!includeOtherPlaces && _lastFetchIncludeOtherPlaces)) {
         // Clearing filters while offline must not leave the last filtered index
         // presented as an unfiltered result. Restore the last known unfiltered
@@ -808,8 +851,11 @@ async function readPubsSnapshot(): Promise<boolean> {
   // its saved area did not cover the current fix. The map-without-location path
   // can still use that last area, so intentionally read it again here.
   _hydrationAttempted = true;
-  const snapshot = await loadSnapshot();
-  if (!snapshot) return false;
+  const snapshot = await loadSnapshot(SNAPSHOT_TTL_MS);
+  if (!snapshot) {
+    _hydrationAttempted = false;
+    return false;
+  }
   replaceBasePubs(snapshot.pubs);
   _lastFetchCenter = { lat: snapshot.centerLat, lng: snapshot.centerLng };
   _lastFetchRadiusKm = snapshot.radiusKm;

@@ -10,6 +10,7 @@ import {
   getAllLoadedPubs,
   getPubById,
   isLoaded,
+  isOutdatedPub,
   pubIdForCoords,
   removeLocalPub,
   renameLocalPub,
@@ -19,6 +20,7 @@ import {
 import { searchPubsNear } from "../mapyClient";
 import { fetchBlockedPubReports } from "../pubReportsClient";
 import { geohash8 } from "../geohash";
+import { usePubStore } from "@/stores/pubStore";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
@@ -370,7 +372,58 @@ describe("fetchPubsNear — persistent snapshot cache", () => {
     expect(getPubById("mapy:cached-1")).toBeNull();
   });
 
-  it("fetches when the snapshot is older than the 24h TTL", async () => {
+  it("ignores a snapshot older than 30 days", async () => {
+    await writeSnapshot({
+      pubs: SNAPSHOT_PUBS,
+      centerLat: PRAGUE.lat,
+      centerLng: PRAGUE.lng,
+      radiusKm: 25,
+      savedAt: Date.now() - 31 * 24 * 60 * 60 * 1000,
+    });
+
+    await fetchPubsNear(PRAGUE.lat, PRAGUE.lng, undefined, { radiusKm: 25 });
+
+    expect(searchPubsNear).toHaveBeenCalledTimes(1);
+    expect(getPubById("mapy:cached-1")).toBeNull();
+  });
+
+  it("shows day-old pubs at once and retries the background refresh until it lands", async () => {
+    const savedAt = Date.now() - 25 * 60 * 60 * 1000;
+    await writeSnapshot({
+      pubs: SNAPSHOT_PUBS,
+      centerLat: PRAGUE.lat,
+      centerLng: PRAGUE.lng,
+      radiusKm: 25,
+      savedAt,
+    });
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const read = () => fetchPubsNear(PRAGUE.lat, PRAGUE.lng, undefined, { radiusKm: 25 });
+    const revision = usePubStore.getState().catalogRevision;
+    (searchPubsNear as jest.Mock).mockRejectedValueOnce(new Error("offline"));
+
+    await read();
+    const old = getPubById("mapy:cached-1");
+    expect(old?.name).toBe("U Cache");
+    await settle();
+    expect(getPubById("mapy:cached-1")).toBe(old);
+    expect(usePubStore.getState().catalogRevision).toBe(revision);
+    expect(JSON.parse((await AsyncStorage.getItem(SNAPSHOT_KEY))!).savedAt).toBe(savedAt);
+
+    (searchPubsNear as jest.Mock).mockResolvedValue([
+      { id: "mapy:fresh", name: "Čerstvá hospoda", lat: 50.083, lng: 14.423 },
+    ]);
+    await read();
+    await settle();
+    expect(getAllLoadedPubs().map((pub) => pub.id)).toEqual(["mapy:fresh"]);
+    expect(isOutdatedPub(old!)).toBe(true);
+    expect(usePubStore.getState().catalogRevision).toBe(revision + 1);
+
+    await read();
+    await settle();
+    expect(searchPubsNear).toHaveBeenCalledTimes(2);
+  });
+
+  it("still loads a filter picked while the background refresh fails", async () => {
     await writeSnapshot({
       pubs: SNAPSHOT_PUBS,
       centerLat: PRAGUE.lat,
@@ -378,11 +431,40 @@ describe("fetchPubsNear — persistent snapshot cache", () => {
       radiusKm: 25,
       savedAt: Date.now() - 25 * 60 * 60 * 1000,
     });
+    let failRefresh: (error: Error) => void = () => undefined;
+    (searchPubsNear as jest.Mock)
+      .mockImplementationOnce(() => new Promise((_, reject) => { failRefresh = reject; }))
+      .mockResolvedValueOnce([
+        { id: "mapy:filtered", name: "S plzní", lat: 50.083, lng: 14.423 },
+      ]);
 
     await fetchPubsNear(PRAGUE.lat, PRAGUE.lng, undefined, { radiusKm: 25 });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const filtered = fetchPubsNear(PRAGUE.lat, PRAGUE.lng, undefined, {
+      radiusKm: 25,
+      beerBrandKey: "pilsner-urquell",
+    });
+    failRefresh(new Error("offline"));
+    await filtered;
 
+    expect(getAllLoadedPubs().map((pub) => pub.id)).toEqual(["mapy:filtered"]);
+  });
+
+  it("lets waiting requests fail with a hanging first fetch instead of repeating it", async () => {
+    let failFetch: (error: Error) => void = () => undefined;
+    (searchPubsNear as jest.Mock).mockImplementation(
+      () => new Promise((_, reject) => { failFetch = reject; }),
+    );
+
+    const requests = [0, 0.001, 0.002].map((step) =>
+      fetchPubsNear(PRAGUE.lat + step, PRAGUE.lng, undefined, { radiusKm: 25 }),
+    );
+    const results = Promise.allSettled(requests);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    failFetch(new Error("timeout"));
+
+    expect((await results).map((result) => result.status)).toEqual(["rejected", "rejected", "rejected"]);
     expect(searchPubsNear).toHaveBeenCalledTimes(1);
-    expect(getPubById("mapy:cached-1")).toBeNull();
   });
 
   it("fetches when the request is outside the snapshot's move threshold", async () => {
