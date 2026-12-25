@@ -24,8 +24,8 @@ type KompasState = {
   onlyDrunk: boolean;
   /** A pub picked on the map, in search or on its page; it wins over the compass's own pick. */
   picked: Pub | null;
-  /** Opening hours being edited in "Doplnit info", shared with the one-day sheet. */
-  hoursDraft: { key: string; hours: WeeklyHours } | null;
+  /** Opening hours being edited in "Doplnit info", shared with the one-day sheet; `base` is the week the edit started from. */
+  hoursDraft: { key: string; hours: WeeklyHours; base: WeeklyHours } | null;
   /** A menu photo read for "Doplnit info": the beers it already lists and where the confirmed ones go. */
   menuScan: { known: CommunityBeer[]; add: (beers: CommunityBeer[]) => void } | null;
   /** Pubs visited in one city, handed from the "Moje stopy" card to its list. */
