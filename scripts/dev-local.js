@@ -16,6 +16,7 @@ const reuseOnly = args.includes('--reuse-only');
 const children = new Set();
 let stateFile;
 let buildLock;
+let derivedData;
 let stopping = false;
 
 function output(command, argv, cwd = root) {
@@ -46,6 +47,7 @@ function ownsListener(number, group, cwd) {
   });
 }
 function start(command, argv, cwd = root, env = process.env) {
+  if (stopping) throw new Error('The runner is stopping.');
   const child = spawn(command, argv, { cwd, env, detached: true, stdio: ['ignore', 'inherit', 'inherit'] });
   children.add(child);
   child.on('exit', () => children.delete(child));
@@ -94,6 +96,7 @@ async function stop(code = 0) {
   }
   if (stateFile && readJson(stateFile)?.ownerPid === process.pid) fs.rmSync(stateFile, { force: true });
   if (buildLock) fs.rmSync(buildLock, { force: true });
+  if (derivedData) fs.rmSync(derivedData, { recursive: true, force: true, maxRetries: 5 });
   process.exit(code);
 }
 process.on('SIGINT', () => stop(130));
@@ -140,7 +143,7 @@ async function withBuildLock(file, work) {
     if (owner && !isAlive(owner)) fs.rmSync(file, { force: true });
     else if (!announced) {
       announced = true;
-      console.log(`==> Another checkout is building the iOS client (${owner}); waiting for it`);
+      console.log(`==> Another run is building the iOS client (${owner}); waiting for it`);
     }
   }
   buildLock = file;
@@ -165,21 +168,26 @@ async function nativeFingerprint() {
   const patches = fs.readdirSync(path.join(root, 'scripts')).filter(file => file.startsWith('patch-'));
   const { hash } = await createFingerprintAsync(root, {
     platforms: ['ios'], silent: true,
-    sourceSkips: SourceSkips.PackageJsonScriptsAll | SourceSkips.GitIgnore,
+    sourceSkips: SourceSkips.PackageJsonScriptsAll | SourceSkips.GitIgnore | SourceSkips.EasJson | SourceSkips.Easignore,
     extraSources: [
+      { type: 'dir', filePath: 'locales', reasons: ['Native permission texts'] },
       { type: 'contents', id: 'nativeTooling', contents: nativeTooling.join('\n'), reasons: ['Locked native tooling'] },
       ...patches.map(file => ({ type: 'file', filePath: `scripts/${file}`, reasons: ['Local native patches'] })),
     ],
   });
   return hash;
 }
-async function buildIosClient(savedClient) {
+async function requireFingerprint(hash) {
+  if (await nativeFingerprint() !== hash) throw new Error('Native inputs changed while the iOS client was waiting or building; nothing was saved. Run the command again.');
+}
+async function buildIosClient(savedClient, hash) {
+  await requireFingerprint(hash);
   const env = { ...process.env, npm_lifecycle_event: 'ios:local', RCT_NO_LAUNCH_PACKAGER: 'true' };
   const ios = path.join(root, 'ios');
   await run(process.execPath, [require.resolve('expo/bin/cli'), 'prebuild', '--clean', '--platform', 'ios', '--no-install'], root, env);
   await run('pod', ['install'], ios, env);
   const workspace = fs.readdirSync(ios).find(file => file.endsWith('.xcworkspace'));
-  const derivedData = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'napivo-ios-'));
+  derivedData = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'napivo-ios-'));
   try {
     await run('xcodebuild', ['-quiet', '-workspace', workspace, '-scheme', path.parse(workspace).name,
       '-configuration', 'Debug', '-destination', 'generic/platform=iOS Simulator', '-derivedDataPath', derivedData,
@@ -188,6 +196,7 @@ async function buildIosClient(savedClient) {
     const products = path.join(derivedData, 'Build/Products/Debug-iphonesimulator');
     const apps = fs.readdirSync(products).filter(file => file.endsWith('.app'));
     if (apps.length !== 1) throw new Error(`Expected one simulator app in ${products}.`);
+    await requireFingerprint(hash);
     const directory = path.dirname(savedClient);
     const unfinished = `${savedClient}.unfinished`;
     fs.mkdirSync(directory, { recursive: true });
@@ -200,6 +209,7 @@ async function buildIosClient(savedClient) {
     for (const old of byAge.slice(3)) fs.rmSync(old, { recursive: true, force: true });
   } finally {
     fs.rmSync(derivedData, { recursive: true, force: true });
+    derivedData = undefined;
   }
 }
 async function iosClient() {
@@ -230,18 +240,16 @@ async function iosClient() {
     } catch { return null; }
   }
   const previous = readJson(stamp);
-  const saveClient = () => withBuildLock(path.join(clients, 'build.lock'), async () => {
-    if (!forceBuild && fs.existsSync(savedClient)) return;
+  const isSaved = () => !forceBuild && fs.existsSync(savedClient);
+  const saveClient = () => isSaved() ? undefined : withBuildLock(path.join(clients, 'build.lock'), async () => {
+    if (isSaved()) return;
     console.log('==> Native inputs changed or no matching client is saved; building iOS locally');
-    await buildIosClient(savedClient);
+    await buildIosClient(savedClient, hash);
   });
   // A booted simulator only competes with the build for CPU and memory.
   if (forceBuild || previous?.hash !== hash) await saveClient();
-  if (device.state !== 'Booted') {
-    await waitForQuietMachine();
-    await run('xcrun', ['simctl', 'boot', device.udid]);
-    await run('xcrun', ['simctl', 'bootstatus', device.udid, '-b']);
-  }
+  if (!output('xcrun', ['simctl', 'list', 'devices', 'booted']).includes(device.udid)) await waitForQuietMachine();
+  await run('xcrun', ['simctl', 'bootstatus', device.udid, '-b']);
   const identity = installedIdentity();
   if (forceBuild || !identity || previous?.hash !== hash || previous?.identity !== identity) {
     if (!fs.existsSync(savedClient)) await saveClient();
