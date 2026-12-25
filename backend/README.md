@@ -92,7 +92,7 @@ uv run pytest
 uv run ruff check
 ```
 
-Tests use an in-memory SQLite database locally; CI also runs them on PostgreSQL 17 (`Backend PostgreSQL tests`). They should not hit the network. Mock external services or use saved fixtures unless you are deliberately writing a separate live integration check.
+Tests use an in-memory SQLite database locally; CI also runs them on PostgreSQL 17 (`Backend PostgreSQL tests`). `uv run pytest -n auto -m "not schema_rewind"` runs them in parallel like CI does. The `schema_rewind` tests migrate the whole database back and forward; CI runs those on PostgreSQL only. They should not hit the network. Mock external services or use saved fixtures unless you are deliberately writing a separate live integration check.
 
 ---
 

@@ -41,7 +41,7 @@ You can run the checks without environment variables or cloud credentials:
 ```bash
 npm run typecheck
 npm run lint
-npm test -- --runInBand
+npm test
 npm run audit:ci
 
 cd backend

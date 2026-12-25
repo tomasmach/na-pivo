@@ -712,6 +712,7 @@ def test_database_rejects_two_unfinished_games_for_one_evening(client):
         )
 
 
+@pytest.mark.schema_rewind
 @pytest.mark.django_db(transaction=True)
 def test_migration_keeps_the_latest_active_game_and_publishes_finish_events(
     _restore_latest_schema,

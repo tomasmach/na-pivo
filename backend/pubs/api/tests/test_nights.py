@@ -576,6 +576,7 @@ def test_publish_upserts_by_drinking_day_across_publish_surfaces(client):
     assert not PublishedNight.objects.filter(account=account).exists()
 
 
+@pytest.mark.schema_rewind
 @pytest.mark.django_db(transaction=True)
 def test_migrations_preserve_released_ids_and_backfill_expanded_pub_keys(
     _restore_latest_schema,
@@ -642,6 +643,7 @@ def test_migrations_preserve_released_ids_and_backfill_expanded_pub_keys(
     assert MigratedPubReference._meta.get_field("name_key").max_length == 255
 
 
+@pytest.mark.schema_rewind
 @pytest.mark.django_db(transaction=True)
 def test_client_alias_repair_heals_database_that_applied_old_0098_revision(
     _restore_latest_schema,
