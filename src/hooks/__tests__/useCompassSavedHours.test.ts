@@ -121,6 +121,26 @@ describe('useCompass with opening hours saved next to the pubs', () => {
     expect(fetchPubHours).not.toHaveBeenCalled();
   });
 
+  it('finds a closed pub again once closed pubs are no longer hidden', async () => {
+    _init(PUBS.slice(0, 2));
+    const shown = await shownPubs();
+    await act(async () => useSettingsStore.setState({ hideClosedPubs: false }));
+    expect(shown).toEqual([null, 'pub-1']);
+  });
+
+  it('finds a pub that opens while everything was closed', async () => {
+    _init(PUBS.slice(0, 2));
+    const shown = await shownPubs();
+    jest.setSystemTime(new Date(2026, 11, 23, 18, 1));
+    (fetchPubHours as jest.Mock).mockImplementation(
+      async ([pub]: Pub[]) => new Map([[pub.id, { status: 'ok', isOpenNow: true }]]),
+    );
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(60_000);
+    });
+    expect(shown).toEqual([null, 'pub-1']);
+  });
+
   it('asks the server pub by pub when the phone is not on Prague time', async () => {
     jest.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(300);
     expect(await shownPubs()).toEqual(['pub-1', 'pub-2', 'pub-3']);

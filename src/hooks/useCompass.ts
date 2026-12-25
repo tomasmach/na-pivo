@@ -45,6 +45,7 @@ const PENDING_HOURS_RETRY_DELAYS_MS = [10_000, 30_000, 90_000, 300_000] as const
 /** Skips/rerolls closer together than this are flipping through pubs; the
  *  hours lookup then waits until the user stops for this long. */
 const HOURS_SETTLE_MS = 600;
+const REOPENED_PUB_CHECK_MS = 60_000;
 
 type TargetPosition = {
   lat: number;
@@ -414,6 +415,7 @@ export function useCompass(
   // it only needs to drive a re-selection — not a refetch — when it changes.
   const lastPriceMinRef = useRef<number | null>(priceMinCzk);
   const lastPriceMaxRef = useRef<number | null>(priceMaxCzk);
+  const lastHideClosedRef = useRef(hideClosedPubs);
   const lastPubDataRevisionRef = useRef<number>(pubDataRevision);
   // Track the excludeRevision the current target was selected against, so the
   // selection effect recomputes when (and only when) the exclusion set changes.
@@ -469,7 +471,8 @@ export function useCompass(
     const localFilterChanged =
       priceMinCzk !== lastPriceMinRef.current ||
       priceMaxCzk !== lastPriceMaxRef.current ||
-      includeRestaurants !== lastIncludeRestaurantsRef.current;
+      includeRestaurants !== lastIncludeRestaurantsRef.current ||
+      hideClosedPubs !== lastHideClosedRef.current;
     const pubDataChanged =
       (beerBrandChanged || amenityFilterChanged || otherPlacesChanged) &&
       pubDataRevision !== lastPubDataRevisionRef.current;
@@ -509,6 +512,7 @@ export function useCompass(
       lastIncludeOtherPlacesRef.current = includeOtherPlaces;
       lastPriceMinRef.current = priceMinCzk;
       lastPriceMaxRef.current = priceMaxCzk;
+      lastHideClosedRef.current = hideClosedPubs;
       lastIncludeRestaurantsRef.current = includeRestaurants;
       lastPubDataRevisionRef.current = pubDataRevision;
       lastExcludeRevisionRef.current = excludeRevision;
@@ -952,6 +956,16 @@ export function useCompass(
 
     addExcluded(autoClosedIdsRef, currentPubId);
   }, [currentPubId, hideClosedPubs, hoursStatusForCurrent, isOpenNowForCurrent, addExcluded]);
+
+  const everythingLooksClosed = hideClosedPubs && hasSelectedTarget && !currentPubId;
+  useEffect(() => {
+    if (!everythingLooksClosed) return;
+    const timer = setInterval(
+      () => setExcludeRevision((revision) => revision + 1),
+      REOPENED_PUB_CHECK_MS,
+    );
+    return () => clearInterval(timer);
+  }, [everythingLooksClosed]);
 
   // — Auto-hide non-pubs (venueKind === 'not_pub') (NON-BLOCKING) —
   // The backend classifies each place from Firmy.cz categories. A definite
