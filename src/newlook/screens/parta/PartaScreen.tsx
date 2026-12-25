@@ -34,6 +34,7 @@ import { usePartaStore } from './partaStore';
 import { useSendFriendInvite } from './friendInvite';
 import { endPing, respondToPlan } from './planActions';
 import { PartaPhotoStrip } from './PartaPhotos';
+import { PartyBoardCard } from './PartyBoard';
 import { useRefreshWhileOpen } from './useRefreshWhileOpen';
 
 const RSVP: { key: 'going' | 'maybe' | 'cant'; label: () => string; icon: IconName }[] = [
@@ -459,6 +460,7 @@ export function PartaScreen() {
                 </Card>
     </>
   );
+  const partyCard = friends.length ? <PartyBoardCard /> : null;
   const home = (
     <>
         {/* Waits for the first load, so it doesn't show up under the loading card and then jump down. */}
@@ -540,6 +542,7 @@ export function PartaScreen() {
         ) : null}
             {dash(
               <>
+                {partyCard}
                 {requests}
                 {outNow}
                 {wholeParty}
@@ -577,6 +580,7 @@ export function PartaScreen() {
           {carousel}
           {dash(
             <>
+              {partyCard}
               {requests}
               {outNow}
               <PartaPhotoStrip />
