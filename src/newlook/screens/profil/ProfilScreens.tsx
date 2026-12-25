@@ -1188,6 +1188,21 @@ function nicknameError(code: string, detail: string): string {
 }
 
 export function UpravitProfilScreen() {
+  const isProfileLoaded = useAccountStore((st) => st.profile !== null);
+  const refreshProfile = useAccountStore((st) => st.refreshProfile);
+  useEffect(() => {
+    if (!isProfileLoaded) void refreshProfile();
+  }, [isProfileLoaded, refreshProfile]);
+  if (isProfileLoaded) return <ProfileForm />;
+  return (
+    <Screen header={<BackHeader />} gap={16}>
+      <PageTitle title={P().editProfile.title} />
+      <Spinner />
+    </Screen>
+  );
+}
+
+function ProfileForm() {
   const router = useRouter();
   const me = useMe();
   const updateProfile = useAccountStore((st) => st.updateProfile);
