@@ -35,7 +35,6 @@ interface SettingsState {
   soundEnabled: boolean;
   hideClosedPubs: boolean;
   preferRatedPubs: boolean;
-  preferGardenPubs: boolean;
   hidePubNames: boolean;
   /** Map pins show how many beers were logged in each pub last week. */
   showPubBeers: boolean;
@@ -47,8 +46,6 @@ interface SettingsState {
   beerCountReminderIntervalMinutes: BeerCountReminderIntervalMinutes;
   /** Day-of reminder of every dated tour on this phone. */
   tourRemindersEnabled: boolean;
-  /** The tour detail asked once for notifications and was turned down or waved off. */
-  tourReminderAskDismissed: boolean;
   /** Gentle "grab a water" nudge in the counter every few beers in a row. */
   waterNudgeEnabled: boolean;
   /** Local ping 20 minutes before tonight's last direct connection home. */
@@ -57,8 +54,6 @@ interface SettingsState {
   closingTimeReminderEnabled: boolean;
   /** Parta push opt-in (notification permission only, decoupled from reminders). */
   friendPushEnabled: boolean;
-  /** Whether the in-context Parta push prompt strip was already shown/dismissed. */
-  friendPushPrompted: boolean;
   /**
    * The user explicitly turned Parta notifications OFF from the settings toggle.
    * Persisted so the launch/focus re-register (ensureFriendPushRegisteredIfGranted)
@@ -66,7 +61,6 @@ interface SettingsState {
    */
   friendPushOptedOut: boolean;
   surpriseSeed: number;
-  lastSeenPartyStreak: number;
   /** Body numbers for the blood alcohol estimate, null until the user enters them. */
   bodyProfile: BodyProfile | null;
   /** The user turned the estimate off, so the counter stops offering its setup. */
@@ -81,7 +75,6 @@ interface SettingsState {
   setSoundEnabled: (v: boolean) => void;
   setHideClosedPubs: (v: boolean) => void;
   setPreferRatedPubs: (v: boolean) => void;
-  setPreferGardenPubs: (v: boolean) => void;
   setHidePubNames: (v: boolean) => void;
   setShowPubBeers: (v: boolean) => void;
   setMarketingEmailsEnabled: (v: boolean) => void;
@@ -89,15 +82,12 @@ interface SettingsState {
   setBeerCountReminderEnabled: (v: boolean) => void;
   setBeerCountReminderIntervalMinutes: (v: BeerCountReminderIntervalMinutes) => void;
   setTourRemindersEnabled: (v: boolean) => void;
-  setTourReminderAskDismissed: (v: boolean) => void;
   setWaterNudgeEnabled: (v: boolean) => void;
   setHomeTransitReminderEnabled: (v: boolean) => void;
   setClosingTimeReminderEnabled: (v: boolean) => void;
   setFriendPushEnabled: (v: boolean) => void;
-  setFriendPushPrompted: (v: boolean) => void;
   setFriendPushOptedOut: (v: boolean) => void;
   bumpSurpriseSeed: () => void;
-  setLastSeenPartyStreak: (v: number) => void;
   setBodyProfile: (profile: BodyProfile | null) => void;
   setAlcoholEstimateHidden: (v: boolean) => void;
 }
@@ -116,7 +106,6 @@ export const useSettingsStore = create<SettingsState>()(
       soundEnabled: false,
       hideClosedPubs: true,
       preferRatedPubs: false,
-      preferGardenPubs: false,
       hidePubNames: false,
       showPubBeers: true,
       marketingEmailsEnabled: false,
@@ -124,7 +113,6 @@ export const useSettingsStore = create<SettingsState>()(
       beerCountReminderEnabled: true,
       beerCountReminderIntervalMinutes: 20,
       tourRemindersEnabled: true,
-      tourReminderAskDismissed: false,
       // Explicit opt-in: a responsible-drinking nudge must never appear as an
       // unexpected judgment during an evening.
       waterNudgeEnabled: false,
@@ -133,10 +121,8 @@ export const useSettingsStore = create<SettingsState>()(
       // On by default, but it never asks for notification permission by itself.
       closingTimeReminderEnabled: true,
       friendPushEnabled: false,
-      friendPushPrompted: false,
       friendPushOptedOut: false,
       surpriseSeed: 1,
-      lastSeenPartyStreak: 0,
       bodyProfile: null,
       alcoholEstimateHidden: false,
 
@@ -154,7 +140,6 @@ export const useSettingsStore = create<SettingsState>()(
       setSoundEnabled: (v) => set({ soundEnabled: v }),
       setHideClosedPubs: (v) => set({ hideClosedPubs: v }),
       setPreferRatedPubs: (v) => set({ preferRatedPubs: v }),
-      setPreferGardenPubs: (v) => set({ preferGardenPubs: v }),
       setHidePubNames: (v) => set({ hidePubNames: v }),
       setShowPubBeers: (v) => set({ showPubBeers: v }),
       setMarketingEmailsEnabled: (v) => set({ marketingEmailsEnabled: v }),
@@ -163,16 +148,13 @@ export const useSettingsStore = create<SettingsState>()(
       setBeerCountReminderIntervalMinutes: (v) =>
         set({ beerCountReminderIntervalMinutes: v }),
       setTourRemindersEnabled: (v) => set({ tourRemindersEnabled: v }),
-      setTourReminderAskDismissed: (v) => set({ tourReminderAskDismissed: v }),
       setWaterNudgeEnabled: (v) => set({ waterNudgeEnabled: v }),
       setHomeTransitReminderEnabled: (v) => set({ homeTransitReminderEnabled: v }),
       setClosingTimeReminderEnabled: (v) => set({ closingTimeReminderEnabled: v }),
       setFriendPushEnabled: (v) => set({ friendPushEnabled: v }),
-      setFriendPushPrompted: (v) => set({ friendPushPrompted: v }),
       setFriendPushOptedOut: (v) => set({ friendPushOptedOut: v }),
       bumpSurpriseSeed: () =>
         set((state) => ({ surpriseSeed: state.surpriseSeed + 1 })),
-      setLastSeenPartyStreak: (v) => set({ lastSeenPartyStreak: v }),
       setBodyProfile: (profile) => set({ bodyProfile: profile }),
       setAlcoholEstimateHidden: (v) => set({ alcoholEstimateHidden: v }),
     }),
@@ -190,7 +172,6 @@ export const useSettingsStore = create<SettingsState>()(
         soundEnabled: state.soundEnabled,
         hideClosedPubs: state.hideClosedPubs,
         preferRatedPubs: state.preferRatedPubs,
-        preferGardenPubs: state.preferGardenPubs,
         hidePubNames: state.hidePubNames,
         showPubBeers: state.showPubBeers,
         marketingEmailsEnabled: state.marketingEmailsEnabled,
@@ -198,15 +179,12 @@ export const useSettingsStore = create<SettingsState>()(
         beerCountReminderEnabled: state.beerCountReminderEnabled,
         beerCountReminderIntervalMinutes: state.beerCountReminderIntervalMinutes,
         tourRemindersEnabled: state.tourRemindersEnabled,
-        tourReminderAskDismissed: state.tourReminderAskDismissed,
         waterNudgeEnabled: state.waterNudgeEnabled,
         homeTransitReminderEnabled: state.homeTransitReminderEnabled,
         closingTimeReminderEnabled: state.closingTimeReminderEnabled,
         friendPushEnabled: state.friendPushEnabled,
-        friendPushPrompted: state.friendPushPrompted,
         friendPushOptedOut: state.friendPushOptedOut,
         surpriseSeed: state.surpriseSeed,
-        lastSeenPartyStreak: state.lastSeenPartyStreak,
         bodyProfile: state.bodyProfile,
         alcoholEstimateHidden: state.alcoholEstimateHidden,
       }),

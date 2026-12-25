@@ -179,8 +179,7 @@ export function markBadgeOpened(key: NvBadgeKey): void {
   if (key === 'partyEvenings') return;
   const store = useBadgeStore.getState();
   if (!store.unopened.includes(key)) return;
-  store.open(key);
-  store.close();
+  store.markOpened(key);
 }
 
 /** Nights and beers per night on the profile, counted the same way as Čísla so both screens agree. */

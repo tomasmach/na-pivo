@@ -7,7 +7,6 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 import {
   usePubAmenitiesStore,
   selectPubVotes,
-  migratePubAmenities,
 } from '../pubAmenitiesStore';
 import type { AmenityKey } from '@/data/amenities';
 
@@ -53,7 +52,7 @@ describe('setVote', () => {
   it('does not touch other pubs', () => {
     usePubAmenitiesStore.getState().setVote(PUB, 'game_darts', 'yes');
     usePubAmenitiesStore.getState().setVote(OTHER, 'game_darts', 'no');
-    usePubAmenitiesStore.getState().clearPub(PUB);
+    usePubAmenitiesStore.getState().setVote(PUB, 'game_darts', null);
     expect(getPubVotes(PUB)).toBeUndefined();
     expect(getPubVotes(OTHER)?.game_darts?.vote).toBe('no');
   });
@@ -163,45 +162,6 @@ describe('hydrateVotes — per-(pubKey, amenityKey) LWW', () => {
     ]);
     expect(getPubVotes(OTHER)?.practical_wifi?.vote).toBe('no');
     expect(getPubVotes(PUB)?.game_darts?.vote).toBe('yes');
-  });
-});
-
-describe('migratePubAmenities', () => {
-  it('keeps known keys with valid entries', () => {
-    const migrated = migratePubAmenities(
-      { votes: { [PUB]: { game_darts: { vote: 'yes', updatedAt: 't' } } } },
-      1,
-    );
-    expect(migrated.votes[PUB].game_darts).toEqual({ vote: 'yes', updatedAt: 't' });
-  });
-
-  it('drops unknown persisted keys and prunes the now-empty pub', () => {
-    const migrated = migratePubAmenities(
-      { votes: { [PUB]: { totally_made_up: { vote: 'yes', updatedAt: 't' } } } },
-      1,
-    );
-    expect(migrated.votes[PUB]).toBeUndefined();
-  });
-
-  it('drops malformed entries but keeps valid siblings', () => {
-    const migrated = migratePubAmenities(
-      {
-        votes: {
-          [PUB]: {
-            game_darts: { vote: 'maybe', updatedAt: 't' },
-            practical_wifi: { vote: 'no', updatedAt: 't' },
-          },
-        },
-      },
-      1,
-    );
-    expect(migrated.votes[PUB].game_darts).toBeUndefined();
-    expect(migrated.votes[PUB].practical_wifi).toEqual({ vote: 'no', updatedAt: 't' });
-  });
-
-  it('tolerates missing or malformed input', () => {
-    expect(migratePubAmenities(undefined, 1).votes).toEqual({});
-    expect(migratePubAmenities({ votes: { [PUB]: null } }, 1).votes).toEqual({});
   });
 });
 

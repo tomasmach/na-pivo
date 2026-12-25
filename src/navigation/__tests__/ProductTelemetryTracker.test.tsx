@@ -38,8 +38,8 @@ describe('ProductTelemetryTracker', () => {
 
   it('counts each new screen with the one before it', () => {
     show('/');
-    show('/pub');
-    show('/pub');
+    show('/nv/hospoda/x');
+    show('/nv/hospoda/x');
     show('/');
     expect(views()).toEqual([
       ['compass', undefined],
@@ -60,9 +60,9 @@ describe('ProductTelemetryTracker', () => {
   });
 
   it('waits for account hydration', () => {
-    show('/pub', false);
+    show('/nv/hospoda/x', false);
     expect(views()).toEqual([]);
-    show('/pub', true);
+    show('/nv/hospoda/x', true);
     expect(views()).toEqual([['pub_page', undefined]]);
   });
 });

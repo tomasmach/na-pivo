@@ -1,5 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
@@ -43,7 +41,6 @@ function noteResponse() {
 
 beforeEach(() => {
   jest.resetModules();
-  (AsyncStorage as any).__INTERNAL_MOCK_STORAGE__ = {};
   process.env.EXPO_PUBLIC_BACKEND_URL = 'https://api.example.com';
 });
 
@@ -156,7 +153,7 @@ describe('useReleaseStore.checkForUpdate', () => {
     await new Promise((r) => setTimeout(r, 0));
 
     // hasChecked is already true while the fetch is in flight — checkSettled
-    // is the signal launch modals must wait for, or they race WhatsNewModal.
+    // is the signal launch modals must wait for, or they race the release note.
     expect(useReleaseStore.getState().hasChecked).toBe(true);
     expect(useReleaseStore.getState().checkSettled).toBe(false);
 

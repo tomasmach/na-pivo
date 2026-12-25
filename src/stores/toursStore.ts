@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { ensureAccount, generateUuidV4, getOrCreateDeviceId } from '@/data/account';
 import { readAccountMerge } from '@/data/accountMerge';
-import { beginTourAccountChange, endTourAccountChange, invalidateTours, tourBoundary } from '@/data/toursBoundary';
+import { invalidateTours, tourBoundary } from '@/data/toursBoundary';
 import { deletePublishedTour, fetchPublishedTours, fetchSharedTour, fetchTourRun, type PublicTourInfo, publishPublicTour, publishTour, reportPublicTour, revokeTour, shareTour, toTourWire, unpublishPublicTour } from '@/data/toursClient';
 import { dropQueuedTourPings } from '@/data/friendsQueue';
 import { dropTourRunOps, enqueueTourRunOp, setTourRunDeliveryListener, type TourRunQueueItem } from '@/data/tourRunQueue';
@@ -931,5 +931,3 @@ export function clearToursPrivateData(): Promise<void> {
     await AsyncStorage.multiRemove([TOURS_STORAGE_KEY, TOURS_QUARANTINE_KEY]);
   });
 }
-// Kept here for lifecycle consumers without coupling account.ts to the store.
-export { beginTourAccountChange, endTourAccountChange };

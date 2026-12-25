@@ -176,13 +176,6 @@ interface TallyState {
    */
   addDrinkToSession: (sessionClientId: string, beer: TallyBeerInput) => TallySession | null;
   /**
-   * Remove the most recently counted drink from the current session and return
-   * its id (so the caller can also remove the queued payload). Returns null when
-   * there is nothing to undo. Empties the session object if it was the last
-   * drink (the pub stays pinned by the UI, not by the store).
-   */
-  undoLast: (expectedId?: string) => string | null;
-  /**
    * Remove a specific drink (by id) from the current session, wherever it sits
    * in the list — used by the per-beer minus button, where the beer being
    * decremented is not necessarily the most recently counted one. Returns the
@@ -236,8 +229,6 @@ interface TallyState {
    * sits at `pubKey`, and is still the same drinking day. Returns true on resume.
    */
   resumeLast: (pubKey: string, nowMs?: number) => boolean;
-  /** Wipe the current session AND history (e.g. a "start over" affordance). */
-  reset: () => void;
 }
 
 /** The drinking-day key for an instant: local date shifted back by the cutoff.
@@ -562,19 +553,6 @@ export const useTallyStore = create<TallyState>()(
         return box.session;
       },
 
-      undoLast: (expectedId) => {
-        let removedId: string | null = null;
-        set((state) => {
-          if (!state.current || state.current.drinks.length === 0) return state;
-          const drinks = state.current.drinks.slice();
-          if (expectedId && drinks[drinks.length - 1]?.id !== expectedId) return state;
-          const removed = drinks.pop();
-          removedId = removed?.id ?? null;
-          return { current: { ...state.current, drinks } };
-        });
-        return removedId;
-      },
-
       removeDrink: (id) => {
         let removedId: string | null = null;
         set((state) => {
@@ -848,30 +826,6 @@ export const useTallyStore = create<TallyState>()(
         return resumed;
       },
 
-      reset: () =>
-        set((state) => {
-          // Wiping local evenings must also retract them from the backend. We
-          // collect every session's clientId and enqueue a visit delete for each.
-          // The delete helper is required lazily to avoid a static import cycle
-          // (visitsSync imports this store); it is fire-and-forget + never throws.
-          const sessions = state.current ? [state.current, ...state.history] : state.history;
-          const clientIds = sessions
-            .map((session) => session.clientId)
-            .filter((id): id is string => typeof id === 'string' && id.length > 0);
-          if (clientIds.length > 0) {
-            try {
-              // eslint-disable-next-line @typescript-eslint/no-require-imports
-              const { deleteVisitByClientId } = require('@/data/visitsSync') as {
-                deleteVisitByClientId: (clientId: string) => void;
-              };
-              for (const id of clientIds) deleteVisitByClientId(id);
-            } catch {
-              // Sync module unavailable (e.g. under a test harness) — local wipe
-              // still proceeds; the backend reconciles on the next launch.
-            }
-          }
-          return { current: null, history: [] };
-        }),
     }),
     {
       name: 'na-pivo-tally',
@@ -896,11 +850,6 @@ export function sessionCount(session: TallySession | null): number {
  *  the server already has in full. */
 export function sessionIsRestoredOnly(session: TallySession): boolean {
   return session.drinks.length > 0 && session.drinks.every((drink) => drink.restored === true);
-}
-
-/** All logged items, used for session lifecycle rather than beer stats. */
-export function sessionDrinkCount(session: TallySession | null): number {
-  return session?.drinks.length ?? 0;
 }
 
 export function sessionDrinkTypeCounts(session: TallySession | null): Record<DrinkType, number> {
@@ -968,19 +917,6 @@ export function resumableSession(
   if (!last || last.archivedReason !== 'timeout' || last.pubKey !== pubKey) return null;
   if (drinkingDayKey(new Date(last.startedAt)) !== drinkingDayKey(new Date(nowMs))) return null;
   return last;
-}
-
-/** Per-beer counts in the current session, keyed by normalized name + volume —
- *  used to show a "×3" badge on each menu card. Key shape: `name|volume`. */
-export function sessionBeerCounts(session: TallySession | null): Map<string, number> {
-  const counts = new Map<string, number>();
-  if (!session) return counts;
-  for (const drink of session.drinks) {
-    if (normalizeDrinkType(drink.drinkType) !== 'beer') continue;
-    const key = `${drink.beerName.trim().toLowerCase()}|${drink.volumeMl ?? ''}`;
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  return counts;
 }
 
 /** Resolve once the persisted tally has loaded, so a write cannot land on the

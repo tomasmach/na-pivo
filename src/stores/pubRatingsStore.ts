@@ -64,8 +64,6 @@ interface PubRatingsState {
    * trace.
    */
   setRating: (pubKey: string, input: PubRatingInput) => void;
-  /** Remove a pub's rating completely. */
-  clearRating: (pubKey: string) => void;
   /**
    * Merge a batch of server ratings into local state (the PULL side of sync).
    * Last-write-wins by `updatedAt`: a server entry overwrites the local one when
@@ -192,14 +190,6 @@ export const usePubRatingsStore = create<PubRatingsState>()(
           }
 
           return { ratings: { ...state.ratings, [pubKey]: merged } };
-        }),
-
-      clearRating: (pubKey) =>
-        set((state) => {
-          if (!state.ratings[pubKey]) return state;
-          const next = { ...state.ratings };
-          delete next[pubKey];
-          return { ratings: next };
         }),
 
       hydrateRatings: (serverRatings, removed = []) => {

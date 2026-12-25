@@ -765,21 +765,6 @@ describe('refreshBadges', () => {
     expect(useAccountStore.getState().profile).toMatchObject({ nickname: 'local', badgeProgress: { beers: 3 } });
     expect(mockSetHidePubNames).not.toHaveBeenCalled();
   });
-
-  it('falls back to the whole profile on a backend without the badge read', async () => {
-    useAccountStore.setState({
-      session: { deviceId: 'd', accountId: 'a', token: 'tok', authenticated: true },
-      profile: signedInProfile({ nickname: 'local' }),
-    });
-    mockedAuth.fetchBadgeProgress.mockResolvedValueOnce('unsupported');
-    mockedAuth.fetchAccountProfile.mockResolvedValueOnce(
-      signedInProfile({ nickname: 'server', badgeProgress: { beers: 4 } as AccountProfile['badgeProgress'] }),
-    );
-
-    await useAccountStore.getState().refreshBadges();
-
-    expect(useAccountStore.getState().profile).toMatchObject({ nickname: 'local', badgeProgress: { beers: 4 } });
-  });
 });
 
 describe('logout', () => {

@@ -83,7 +83,7 @@ describe('place of the running evening', () => {
     act(() => useNvPlaceStore.getState().pickPub(PUB));
 
     act(() => {
-      useTallyStore.getState().undoLast();
+      useTallyStore.getState().removeDrink('drink-1');
     });
     expect(useNvPlaceStore.getState().picked).toBe(PUB);
     expect(release).not.toHaveBeenCalled();

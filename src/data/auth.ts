@@ -157,7 +157,6 @@ export interface AccountProfile {
   stats?: AccountStats;
   /** Values behind the badge collection; absent on older backends. */
   badgeProgress?: BadgeProgress;
-  usage?: { walkedDistanceM: number };
   /** Mapér gamification snapshot — attached only when the backend returns it. */
   mapper?: AccountMapper;
   /** Pivař gamification snapshot — attached only when the backend returns it. */
@@ -220,7 +219,6 @@ interface RawAccount {
     max_visits_to_one_pub?: number;
   };
   badge_progress?: RawBadgeProgress;
-  usage?: { walked_distance_m?: number };
   mapper?: {
     xp?: number;
     level?: number;
@@ -389,12 +387,6 @@ function parsePivar(data: RawAccount): AccountPivar | undefined {
   };
 }
 
-function parseUsage(data: RawAccount): AccountProfile['usage'] | undefined {
-  const walked = data.usage?.walked_distance_m;
-  if (typeof walked !== 'number' || !Number.isFinite(walked)) return undefined;
-  return { walkedDistanceM: walked };
-}
-
 function parseProfile(data: RawAccount): AccountProfile {
   const profile: AccountProfile = {
     id: data.id ?? '',
@@ -418,14 +410,12 @@ function parseProfile(data: RawAccount): AccountProfile {
   const settings = parseSettings(data);
   const subscription = parseSubscription(data);
   const stats = parseStats(data);
-  const usage = parseUsage(data);
   const mapper = parseMapper(data);
   const pivar = parsePivar(data);
   if (settings) profile.settings = settings;
   if (subscription) profile.subscription = subscription;
   if (stats) profile.stats = stats;
   if (data.badge_progress) profile.badgeProgress = parseBadgeProgress(data.badge_progress);
-  if (usage) profile.usage = usage;
   if (mapper) profile.mapper = mapper;
   if (pivar) profile.pivar = pivar;
   const sharing = parseServerSharing(data as Record<string, unknown>);
@@ -890,12 +880,11 @@ export async function fetchAccountProfile(): Promise<AccountProfile | null> {
 
 /**
  * Only the badge values (GET /v1/account/me/badge-progress). Null when
- * unavailable; 'unsupported' when the backend does not have this read yet.
+ * unavailable.
  */
-export async function fetchBadgeProgress(): Promise<{ id: string; badgeProgress: BadgeProgress } | 'unsupported' | null> {
+export async function fetchBadgeProgress(): Promise<{ id: string; badgeProgress: BadgeProgress } | null> {
   const res = await authFetch('/v1/account/me/badge-progress', { method: 'GET', bearer: 'current' });
   if ('networkError' in res) return null;
-  if (res.status === 404) return 'unsupported';
   const { id, badge_progress: raw } = res.data as { id?: unknown; badge_progress?: RawBadgeProgress };
   if (!res.ok || typeof id !== 'string' || !raw) return null;
   return { id, badgeProgress: parseBadgeProgress(raw) };
@@ -946,19 +935,6 @@ export async function validateAccountSession(
   } finally {
     clearTimeout(timeoutId);
   }
-}
-
-/**
- * Server-only walked-distance counter (metres), read off the raw GET
- * /v1/account/me `usage` block for the profile stats tile. Returns `null` when
- * the field is absent so the UI can distinguish "not reported yet" (→ "—") from
- * a real 0. Never throws.
- */
-export async function fetchWalkedDistanceM(): Promise<number | null> {
-  const res = await authFetch('/v1/account/me', { method: 'GET', bearer: 'current' });
-  if ('networkError' in res || !res.ok) return null;
-  const walked = res.data.usage?.walked_distance_m;
-  return typeof walked === 'number' && Number.isFinite(walked) ? walked : null;
 }
 
 export type AccountExportActionResult = AuthActionResult;
@@ -1034,15 +1010,6 @@ export async function reportProfileContent(params: {
 // ---------------------------------------------------------------------------
 
 /**
- * Narrow result for the (debounced, advisory) nickname availability check. The
- * authoritative check is `updateProfile` itself — a 409 there is the source of
- * truth, this just powers the inline UX hint.
- */
-export type NicknameAvailability =
-  | { ok: true; available: boolean; reason?: string }
-  | { ok: false; code: string; detail: string };
-
-/**
  * Write profile fields (PATCH /v1/account/me). Only the keys actually passed are
  * sent; `displayName` maps to `display_name`. Never throws — a taken nickname
  * (409) or invalid value (400) surfaces via `extractError` as {code, detail}.
@@ -1064,26 +1031,6 @@ export async function updateProfile(params: {
     authFetch('/v1/account/me', { method: 'PATCH', bearer: 'current', onlyAsToken: owner, body }),
   );
   return resolveProfileResult(res);
-}
-
-interface RawNicknameAvailability {
-  available?: boolean;
-  reason?: string;
-}
-
-/**
- * Advisory availability check (GET /v1/account/nickname-available?nickname=). Used
- * for the debounced inline hint while typing; `updateProfile` is authoritative.
- */
-export async function checkNicknameAvailable(nickname: string): Promise<NicknameAvailability> {
-  const res = await authFetch(
-    `/v1/account/nickname-available?nickname=${encodeURIComponent(nickname)}`,
-    { method: 'GET', bearer: 'current' },
-  );
-  if ('networkError' in res) return NETWORK_ERROR;
-  if (!res.ok) return { ok: false, ...extractError(res.data, res.status) };
-  const data = res.data as RawNicknameAvailability;
-  return { ok: true, available: data.available === true, reason: data.reason };
 }
 
 /**

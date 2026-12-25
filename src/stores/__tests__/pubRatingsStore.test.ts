@@ -159,22 +159,6 @@ describe('migratePubRatings', () => {
   });
 });
 
-describe('clearRating + isolation', () => {
-  it('removes a rating', () => {
-    usePubRatingsStore.getState().setRating(PUB, { verdict: 'like' });
-    usePubRatingsStore.getState().clearRating(PUB);
-    expect(getPubRating(PUB)).toBeUndefined();
-  });
-
-  it('does not touch other pubs', () => {
-    usePubRatingsStore.getState().setRating(PUB, { verdict: 'like' });
-    usePubRatingsStore.getState().setRating(OTHER, { verdict: 'dislike' });
-    usePubRatingsStore.getState().clearRating(PUB);
-    expect(getPubRating(PUB)).toBeUndefined();
-    expect(getPubRating(OTHER)?.verdict).toBe('dislike');
-  });
-});
-
 describe('hydrateRatings — last-write-wins merge', () => {
   it('adds a server rating the local store does not have', () => {
     usePubRatingsStore.getState().hydrateRatings([

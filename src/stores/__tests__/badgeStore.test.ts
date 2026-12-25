@@ -46,18 +46,10 @@ describe('observeTiers', () => {
 describe('opening a medal', () => {
   beforeEach(() => useBadgeStore.getState().reset());
 
-  it('mints an unopened medal once and starts a new session each time', () => {
-    useBadgeStore.setState({ accountId: 'a', unopened: ['pubs'] });
+  it('takes the opened medal off the unopened ones', () => {
+    useBadgeStore.setState({ accountId: 'a', unopened: ['pubs', 'beers'] });
 
-    useBadgeStore.getState().open('pubs');
-    const first = useBadgeStore.getState().sheet;
-    useBadgeStore.getState().close();
-    useBadgeStore.getState().open('pubs');
-    const second = useBadgeStore.getState().sheet;
-
-    expect(first).toMatchObject({ key: 'pubs', minting: true });
-    expect(second).toMatchObject({ key: 'pubs', minting: false });
-    expect(second?.session).toBe((first?.session ?? 0) + 1);
-    expect(useBadgeStore.getState().unopened).toEqual([]);
+    useBadgeStore.getState().markOpened('pubs');
+    expect(useBadgeStore.getState().unopened).toEqual(['beers']);
   });
 });

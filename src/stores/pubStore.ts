@@ -9,11 +9,9 @@ interface PubState {
   /** geohash-8 cells of reported places — survives Mapy.cz handing the same
    *  physical place a fresh id, which the coordinate-derived ids do not. */
   reportedCacheKeys: string[];
-  isDataLoaded: boolean;
   catalogRevision: number;
   setRevealedPub: (p: Pub | null) => void;
   addReportedPub: (id: string, cacheKey: string) => void;
-  setIsDataLoaded: (v: boolean) => void;
   bumpCatalogRevision: () => void;
 }
 
@@ -23,7 +21,6 @@ export const usePubStore = create<PubState>()(
       revealedPub: null,
       reportedPubIds: [],
       reportedCacheKeys: [],
-      isDataLoaded: false,
       catalogRevision: 0,
 
       setRevealedPub: (p) => set({ revealedPub: p }),
@@ -39,7 +36,6 @@ export const usePubStore = create<PubState>()(
               : [...state.reportedCacheKeys, cacheKey],
           };
         }),
-      setIsDataLoaded: (v) => set({ isDataLoaded: v }),
       bumpCatalogRevision: () => set((state) => ({ catalogRevision: state.catalogRevision + 1 })),
     }),
     {

@@ -23,11 +23,7 @@
  *   - 'retry' (network/5xx/429/dormant) → keep for the next flush.
  */
 
-import React from 'react';
-
 import { submitDrink, type DrinkEntry } from './drinksClient';
-import { InfoIcon } from '@/components/shared/IconGlyph';
-import { Colors } from '@/theme/colors';
 import { createQueueStorage, createQueueLock, createCoalescingFlush } from './createQueue';
 import { registerDrinkRetryFlush, shouldPauseDrinkSync } from './drinksRateLimit';
 import { isDrinkType, isOutsidePlaceContext, isServingType } from '@/drinks/drinkTypes';
@@ -42,7 +38,6 @@ const STORAGE_KEY = 'na-pivo-drinks-queue';
 const MAX_QUEUE_LENGTH = 200;
 export type QueuedDrinkUpdateResult = 'queued' | 'in-flight' | 'missing';
 const deliveringIds = new Set<string>();
-const protectedHistoricalIds = new Set<string>();
 let accountBoundaryGeneration = 0;
 
 function isDrinkEntry(entry: unknown): entry is DrinkEntry {
@@ -96,9 +91,7 @@ function noteRejectedDrinks(rejected: { clientId: string; field?: string }[]): v
   const kept = rejected.filter(({ clientId }) => localIds.has(clientId));
   if (kept.length === 0) return;
   kept.forEach(({ clientId, field }) => markDrinkRejected(clientId, field));
-  useToastStore.getState().show(t.counter.drinkRejectedToast(kept.length), {
-    icon: React.createElement(InfoIcon, { size: 20, color: Colors.amber }),
-  });
+  useToastStore.getState().show(t.counter.drinkRejectedToast(kept.length));
 }
 
 /** Attempts to send every queued drink, keeping only the ones that should
@@ -262,7 +255,6 @@ export function ensureHistoricalDrinkBatchQueued(
     }
 
     if (additions.length === 0) {
-      acceptedClientIds.forEach((clientId) => protectedHistoricalIds.add(clientId));
       return { acceptedClientIds, boundaryMatches: true, persisted: true };
     }
     const persisted = await saveQueue([...queue, ...additions]);
@@ -276,18 +268,12 @@ export function ensureHistoricalDrinkBatchQueued(
       : acceptedClientIds.filter((clientId) =>
           queue.some((entry) => entry.client_id === clientId),
         );
-    durableClientIds.forEach((clientId) => protectedHistoricalIds.add(clientId));
     return {
       acceptedClientIds: durableClientIds,
       boundaryMatches: true,
       persisted,
     };
   });
-}
-
-/** Release temporary cap protection after the seed has checked delivery state. */
-export function releaseHistoricalDrinkBatch(clientIds: readonly string[]): void {
-  for (const clientId of clientIds) protectedHistoricalIds.delete(clientId);
 }
 
 /** Return which requested IDs remain pending after a historical batch flush. */
@@ -391,7 +377,6 @@ export function clearDrinksQueue(): Promise<void> {
   // Synchronous invalidation closes the check→lock race for history backfills:
   // any seed waiting to mutate storage sees a different generation.
   accountBoundaryGeneration += 1;
-  protectedHistoricalIds.clear();
   // Cancel any in-flight flush first: its network loop runs outside runMutation,
   // so without this it could keep POSTing the previous account's drinks under the
   // session that replaces this one.

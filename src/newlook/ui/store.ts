@@ -50,8 +50,7 @@ export const dialog = (d: Dialog) => useNvUi.getState().showDialog(d);
 export function bridgeAppToasts(): () => void {
   return useToastStore.subscribe((state, prev) => {
     if (!state.message || state.token === prev.token) return;
-    const onPress = state.onPress ?? undefined;
-    toast({ kind: 'info', title: state.message, sub: state.subtitle ?? undefined, onPress });
+    toast({ kind: 'info', title: state.message });
     useToastStore.getState().hide();
   });
 }
