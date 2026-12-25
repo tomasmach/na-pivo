@@ -514,9 +514,13 @@ export function openStateFromSavedHours(
   return hours && computeOpenState(hours, now);
 }
 
+let verdictsOfMinute = { minute: NaN, verdicts: new Map<string, boolean | null>() };
+
 /** Checks whether opening hours say open at `now`; null for hours the parser cannot read. */
 export function openAt(now: Date): (openingHours: string | null | undefined) => boolean | null {
-  const verdicts = new Map<string, boolean | null>();
+  const minute = Math.floor(now.getTime() / 60_000);
+  if (verdictsOfMinute.minute !== minute) verdictsOfMinute = { minute, verdicts: new Map() };
+  const { verdicts } = verdictsOfMinute;
   return (openingHours) => {
     if (!openingHours) return null;
     let open = verdicts.get(openingHours);

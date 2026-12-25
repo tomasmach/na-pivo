@@ -7,6 +7,7 @@ import {
   normalizeEditableHoursInterval,
   emptyWeeklyHours,
   parseHhMm,
+  openAt,
   parseOsmOpeningHoursToWeeklyHours,
   type WeeklyHours,
 } from '../communityHours';
@@ -172,6 +173,16 @@ describe('computeOpenState — basic open/closed', () => {
     const state = computeOpenState(hours, MON_10_00);
     expect(state.isOpenNow).toBe(false);
     expect(state.nextChange?.slice(11, 16)).toBe('11:00');
+  });
+});
+
+describe('openAt', () => {
+  it('answers for its own minute even after a later minute was asked', () => {
+    const beforeClosing = openAt(new Date(2026, 5, 8, 22, 59, 59));
+    const afterClosing = openAt(new Date(2026, 5, 8, 23, 0, 0));
+    expect(afterClosing('Mo-Su 11:00-23:00')).toBe(false);
+    expect(beforeClosing('Mo-Su 11:00-23:00')).toBe(true);
+    expect(afterClosing('Mo-Su 11:00-23:00')).toBe(false);
   });
 });
 
