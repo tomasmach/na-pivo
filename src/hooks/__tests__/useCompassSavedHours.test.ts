@@ -2,7 +2,7 @@ import React from 'react';
 import { _init, _reset, type Pub } from '@/data/pubs';
 import { fetchPubHours } from '@/data/hoursClient';
 import { geohash8 } from '@/data/geohash';
-import { closedAt, emptyWeeklyHours, isOnPragueTime } from '@/data/communityHours';
+import { emptyWeeklyHours, isOnPragueTime, openAt } from '@/data/communityHours';
 import { useCommunityStore } from '@/stores/communityStore';
 import { usePubStore } from '@/stores/pubStore';
 import { useSettingsStore, type Mode } from '@/stores/settingsStore';
@@ -198,11 +198,11 @@ describe('useCompass with opening hours saved next to the pubs', () => {
   });
 
   it('reads hours past midnight and leaves unreadable ones alone', () => {
-    const closed = closedAt(new Date(2026, 11, 23, 1, 30));
-    expect(closed('Mo-Su 16:00-02:00')).toBe(false);
-    expect(closed('Mo-Su 16:00-01:00')).toBe(true);
-    expect(closed('Mo-Su 16:00-20:00; PH off')).toBe(false);
-    expect(closed('Mar-Oct Mo-Su 16:00-20:00')).toBe(false);
+    const open = openAt(new Date(2026, 11, 23, 1, 30));
+    expect(open('Mo-Su 16:00-02:00')).toBe(true);
+    expect(open('Mo-Su 16:00-01:00')).toBe(false);
+    expect(open('Mo-Su 16:00-20:00; PH off')).toBeNull();
+    expect(open('Mar-Oct Mo-Su 16:00-20:00')).toBeNull();
   });
 
   it.each([

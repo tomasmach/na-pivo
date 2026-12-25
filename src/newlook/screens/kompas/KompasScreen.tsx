@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { LayoutAnimationConfig, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -215,6 +215,7 @@ function MapMode({ k, name, onCompass, beside = false }: { k: Kompas; name: Name
     })),
   );
   const { target } = k;
+  useFocusEffect(k.watchOpening);
   const [collapsed, setCollapsed] = useState(false);
   const [cityKey, setCityKey] = useState<string | null>(null);
   const showPubBeers = useSettingsStore((s) => s.showPubBeers);

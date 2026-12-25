@@ -504,17 +504,17 @@ export function isOnPragueTime(now: Date): boolean {
   return now.getTimezoneOffset() === (isSummerTime ? -120 : -60);
 }
 
-/** Checks whether opening hours say closed at `now`; hours the parser cannot read never do. */
-export function closedAt(now: Date): (openingHours: string | null | undefined) => boolean {
-  const verdicts = new Map<string, boolean>();
+/** Checks whether opening hours say open at `now`; null for hours the parser cannot read. */
+export function openAt(now: Date): (openingHours: string | null | undefined) => boolean | null {
+  const verdicts = new Map<string, boolean | null>();
   return (openingHours) => {
-    if (!openingHours) return false;
-    let closed = verdicts.get(openingHours);
-    if (closed === undefined) {
+    if (!openingHours) return null;
+    let open = verdicts.get(openingHours);
+    if (open === undefined) {
       const hours = parseOsmOpeningHoursToWeeklyHours(openingHours);
-      closed = hours !== null && !computeOpenState(hours, now).isOpenNow;
-      verdicts.set(openingHours, closed);
+      open = hours && computeOpenState(hours, now).isOpenNow;
+      verdicts.set(openingHours, open);
     }
-    return closed;
+    return open;
   };
 }

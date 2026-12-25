@@ -1,3 +1,4 @@
+import { isOnPragueTime, openAt } from '@/data/communityHours';
 import { decodeGeohash8, geohash8 } from '@/data/geohash';
 import type { FriendPubActivity } from '@/data/friendsClient';
 import type { Pub } from '@/data/pubs';
@@ -61,8 +62,12 @@ function pubByKey(pubs: Pub[]): Map<string, Pub> {
   return map;
 }
 
-export function pubOpeningVerdict(pub: Pub): boolean | null {
-  return pub.hoursStatus === 'ok' && typeof pub.isOpenNow === 'boolean' ? pub.isOpenNow : null;
+export function pubOpeningVerdictAt(now: Date): (pub: Pub) => boolean | null {
+  const isOpenByHours = isOnPragueTime(now) ? openAt(now) : () => null;
+  return (pub) => {
+    if (pub.hoursStatus !== 'ok' || typeof pub.isOpenNow !== 'boolean') return null;
+    return isOpenByHours(pub.openingHours) ?? pub.isOpenNow;
+  };
 }
 
 /**

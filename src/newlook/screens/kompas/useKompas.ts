@@ -7,8 +7,9 @@ import { fetchPubBeersLastWeek, type PubBeersByKey } from '@/data/pubBeersClient
 import { findNearbyPubs, findNearestPub, isRestaurant, type Pub } from '@/data/pubs';
 import { activePubSearchFilterCount, pubMatchesPriceFilter } from '@/data/pubSearchFilters';
 import { trackRepeatedUiInteraction, trackUiInteraction } from '@/data/uxTelemetry';
+import { subscribeNowTick } from '@/friends/useNowTick';
 import { UNLIMITED_SEARCH_RADIUS_KM, useCompass } from '@/hooks/useCompass';
-import { pubOpeningVerdict } from '@/map/mapModel';
+import { pubOpeningVerdictAt } from '@/map/mapModel';
 import { useBeerMap } from '@/map/useBeerMap';
 import { isSamePubRecord } from '@/pubPage/pubPageModel';
 import { useFocusedPubStore } from '@/stores/focusedPubStore';
@@ -132,17 +133,18 @@ export function useKompas() {
     if (compass.arrived && !compassArrived) dismissArrival();
   }, [compass.arrived, compassArrived, dismissArrival]);
 
-  const excluded = useCallback(
-    (pub: Pub) =>
+  const excludedNow = useCallback(() => {
+    const openingVerdict = pubOpeningVerdictAt(new Date());
+    return (pub: Pub) =>
       pub.venueKind === 'not_pub' ||
       (!filters.includeRestaurants && isRestaurant(pub)) ||
-      (hideClosed && pubOpeningVerdict(pub) === false) ||
-      !pubMatchesPriceFilter(pub, filters.priceMinCzk, filters.priceMaxCzk),
-    [filters.includeRestaurants, filters.priceMaxCzk, filters.priceMinCzk, hideClosed],
-  );
+      (hideClosed && openingVerdict(pub) === false) ||
+      !pubMatchesPriceFilter(pub, filters.priceMinCzk, filters.priceMaxCzk);
+  }, [filters.includeRestaurants, filters.priceMaxCzk, filters.priceMinCzk, hideClosed]);
 
   const nearest = useMemo(() => {
     if (!position || compass.isLoading) return null;
+    const excluded = excludedNow();
     return findNearestPub({
       lat: position.lat,
       lng: position.lng,
@@ -154,24 +156,36 @@ export function useKompas() {
     });
     // compass.pub changes whenever the in-memory catalogue under it does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [compass.isLoading, compass.pub, excluded, filters.includeOtherPlaces, maxDistanceKm, position, reportedCacheKeys, reportedPubIds]);
+  }, [compass.isLoading, compass.pub, excludedNow, filters.includeOtherPlaces, maxDistanceKm, position, reportedCacheKeys, reportedPubIds]);
 
   const others = useMemo(() => {
     if (!position) return [];
+    const excluded = excludedNow();
     return findNearbyPubs({ lat: position.lat, lng: position.lng, limit: 9, maxKm: DIAL_RANGE_KM })
       .filter(({ pub }) => geohash8(pub.lat, pub.lng) !== target?.key && !excluded(pub))
       .map(({ pub, distanceMeters }) => ({ id: pub.id || geohash8(pub.lat, pub.lng), coord: { latitude: pub.lat, longitude: pub.lng }, distance: distanceMeters }));
     // compass.pub changes whenever the in-memory catalogue under it does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [compass.pub, excluded, position, target?.key]);
+  }, [compass.pub, excludedNow, position, target?.key]);
+
+  const [mapVerdict, setMapVerdict] = useState(() => pubOpeningVerdictAt(new Date()));
+  const watchOpening = useCallback(() => {
+    if (!hideClosed) return;
+    const refresh = () => {
+      const verdict = pubOpeningVerdictAt(new Date());
+      if (map.pubs.some((pub) => verdict(pub) !== mapVerdict(pub))) setMapVerdict(() => verdict);
+    };
+    refresh();
+    return subscribeNowTick(refresh);
+  }, [hideClosed, map.pubs, mapVerdict]);
 
   const mapPubs = useMemo(
     () =>
       map.pubs.filter((pub) => {
-        if (hideClosed && pubOpeningVerdict(pub) === false) return false;
+        if (hideClosed && mapVerdict(pub) === false) return false;
         return !onlyDrunk || (beersLastWeek?.get(geohash8(pub.lat, pub.lng)) ?? 0) > 0;
       }),
-    [beersLastWeek, hideClosed, map.pubs, onlyDrunk],
+    [beersLastWeek, hideClosed, map.pubs, mapVerdict, onlyDrunk],
   );
 
   const sharedCells = useMemo(() => {
@@ -244,6 +258,7 @@ export function useKompas() {
     others,
     pins,
     mapPubs,
+    watchOpening,
     beersByPub,
     filterCount,
     hideClosed,

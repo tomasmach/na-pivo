@@ -1,8 +1,9 @@
 import { geohash8 } from '@/data/geohash';
 import type { FriendPubActivity } from '@/data/friendsClient';
+import type { Pub } from '@/data/pubs';
 import type { WireVisit } from '@/data/visitsClient';
 import type { TallySession } from '@/stores/tallyStore';
-import { buildLivePubs, buildVisitedCities, buildVisitedPubs, pubOpeningVerdict, withVisitedMarks } from '../mapModel';
+import { buildLivePubs, buildVisitedCities, buildVisitedPubs, pubOpeningVerdictAt, withVisitedMarks } from '../mapModel';
 
 const PRAGUE = { lat: 50.0876, lng: 14.4214 };
 const BRNO = { lat: 49.1951, lng: 16.6068 };
@@ -67,16 +68,36 @@ function activity(over: Partial<FriendPubActivity> = {}): FriendPubActivity {
 
 describe('pivní mapový model', () => {
   it('považuje otevíračku za známou jen po úspěšném dohledání', () => {
-    expect(pubOpeningVerdict({ id: 'closed', name: 'Zavřeno', ...PRAGUE, isOpenNow: false })).toBeNull();
-    expect(
-      pubOpeningVerdict({
-        id: 'closed',
-        name: 'Zavřeno',
-        ...PRAGUE,
-        isOpenNow: false,
-        hoursStatus: 'ok',
-      }),
-    ).toBe(false);
+    const verdict = pubOpeningVerdictAt(new Date());
+    const closed = { id: 'closed', name: 'Zavřeno', ...PRAGUE, isOpenNow: false };
+    expect(verdict(closed)).toBeNull();
+    expect(verdict({ ...closed, hoursStatus: 'ok' })).toBe(false);
+  });
+
+  it('večer počítá otevřeno z hodin uložených ráno, jinak věří uloženému stavu', () => {
+    const offset = jest.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-60);
+    const evening = new Date(2026, 11, 23, 19);
+    const savedAtTen = (openingHours: string, isOpenNow: boolean): Pub => ({
+      id: openingHours,
+      name: 'U Tygra',
+      ...PRAGUE,
+      openingHours,
+      isOpenNow,
+      hoursStatus: 'ok',
+    });
+    const opensAtFour = savedAtTen('Mo-Su 16:00-23:00', false);
+    const closesAtTwo = savedAtTen('Mo-Su 08:00-14:00', true);
+    const verdict = pubOpeningVerdictAt(evening);
+    expect(verdict(opensAtFour)).toBe(true);
+    expect(verdict(closesAtTwo)).toBe(false);
+    expect(verdict(savedAtTen('Mo-Su 08:00-14:00; PH off', true))).toBe(true);
+    expect(verdict({ ...opensAtFour, isOpenNow: null })).toBeNull();
+
+    offset.mockReturnValue(300);
+    const abroad = pubOpeningVerdictAt(evening);
+    expect(abroad(opensAtFour)).toBe(false);
+    expect(abroad(closesAtTwo)).toBe(true);
+    offset.mockRestore();
   });
 
   it('sloučí serverové a lokální návštěvy bez zdvojení stejného client id', () => {
