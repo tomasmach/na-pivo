@@ -31,7 +31,7 @@ from pubs.api.views import (
     PRAGUE_TZ,
     _blocked_account_ids,
     _create_friend_notification,
-    _send_friend_push,
+    _dispatch_friend_push,
 )
 from pubs.i18n import LocalizedText
 from pubs.models import (
@@ -187,7 +187,7 @@ def _notify_host(activity: FriendPubActivity, name: str) -> None:
         pub_cache_key=activity.cache_key,
         pub_name=activity.name[:200],
     )
-    _send_friend_push(
+    _dispatch_friend_push(
         [activity.account_id],
         title,
         body,

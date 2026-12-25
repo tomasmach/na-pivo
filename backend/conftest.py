@@ -134,6 +134,11 @@ def django_db_setup(request, django_db_modify_db_settings, django_db_use_migrati
 
 
 @pytest.fixture(autouse=True)
+def _send_friend_pushes_inside_the_test(settings):
+    settings.FRIEND_PUSH_ASYNC = False
+
+
+@pytest.fixture(autouse=True)
 def _isolate_django_cache_between_tests():
     """Do not let request throttles or cached API rows leak across test cases."""
 
