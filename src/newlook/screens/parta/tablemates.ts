@@ -4,6 +4,7 @@ import { useIsFocused } from 'expo-router';
 import { fetchFriendsDashboard, fetchFriendsLive, type FriendProfile } from '@/data/friendsClient';
 import { snapshotGeneration } from '@/data/friendsSnapshot';
 import { useAccountStore } from '@/stores/accountStore';
+import { usePartaSignalStore } from '@/stores/partaSignalStore';
 
 import { tablemates } from './partaModel';
 import { usePartaStore } from './partaStore';
@@ -21,7 +22,14 @@ function refreshPresence(): void {
   if (state.dashboard && state.generation === generation) {
     void fetchFriendsLive().then((live) => {
       if (!live || generation !== snapshotGeneration()) return;
-      usePartaStore.getState().setDashboard((dashboard) => ({ ...dashboard, presence: live.presence, myPresence: live.myPresence }));
+      usePartaStore.getState().setDashboard((dashboard) => ({
+        ...dashboard,
+        presence: live.presence,
+        myPresence: live.myPresence,
+        activeFriends: live.activeFriends,
+        myActiveActivity: live.myActiveActivity,
+      }));
+      usePartaSignalStore.getState().setUnreadMessages(live.unreadMessages);
     });
     return;
   }

@@ -148,6 +148,7 @@ jest.mock('@/data/tourRunQueue', () => mockResolved('flushTourRunQueue'));
 jest.mock('@/data/beerPhotosQueue', () => mockResolved('flushBeerPhotosQueue'));
 jest.mock('@/data/drinksHistorySync', () => mockResolved('seedDrinksFromHistory'));
 jest.mock('@/data/visitsSync', () => mockResolved('seedVisitsFromHistory'));
+jest.mock('@/newlook/screens/parta/planActions', () => ({ answerFromPush: jest.fn() }));
 jest.mock('@/data/telemetryClient', () => ({
   ...mockResolved('trackClientEvent'),
   installClientTelemetry: jest.fn(),
@@ -211,6 +212,7 @@ jest.mock('@/notifications/pubReminderNotifications', () => ({
     'cancelPendingPubReminder',
     'consumeInitialPubReminderTap',
     'initializePubReminderNotifications',
+    'registerInvitationActions',
     'refreshPubReminderGeofences',
   ),
   ...mockSubscriptions('subscribeFriendPushReceived', 'subscribePubReminderTap'),

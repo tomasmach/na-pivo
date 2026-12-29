@@ -1631,6 +1631,83 @@ class FriendActivityResponse(models.Model):
         return f"FriendActivityResponse({self.account_id} -> {self.activity_id}: {self.response})"
 
 
+class FriendActivityMessage(models.Model):
+    """One message in the Domluva of a ping or plan.
+
+    Everyone who can see the activity reads it. ``client_id`` makes a retried
+    send idempotent, and soft removal keeps a retry from bringing a deleted
+    message back. Rows go with the activity (CASCADE), which the prune job
+    deletes a few days after it ends.
+    """
+
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    client_id = models.UUIDField(help_text="Client-generated idempotency key.")
+    activity = models.ForeignKey(
+        "pubs.FriendPubActivity",
+        on_delete=models.CASCADE,
+        related_name="messages",
+    )
+    account = models.ForeignKey(
+        "pubs.Account",
+        on_delete=models.CASCADE,
+        related_name="activity_messages",
+    )
+    body = models.CharField(max_length=300)
+    is_removed = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Friend activity message"
+        verbose_name_plural = "Friend activity messages"
+        ordering = ["created_at", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["account", "client_id"],
+                name="unique_activity_message_account_client",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["activity", "is_removed", "created_at"], name="activity_message_visible_idx"),
+        ]
+
+    def __str__(self) -> str:
+        return f"FriendActivityMessage({self.account_id} -> {self.activity_id})"
+
+
+class FriendActivityChatState(models.Model):
+    """How far one person has read the Domluva, and whether they muted it."""
+
+    activity = models.ForeignKey(
+        "pubs.FriendPubActivity",
+        on_delete=models.CASCADE,
+        related_name="chat_states",
+    )
+    account = models.ForeignKey(
+        "pubs.Account",
+        on_delete=models.CASCADE,
+        related_name="activity_chat_states",
+    )
+    read_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="created_at of the newest message this person has seen.",
+    )
+    muted = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = "Friend activity chat state"
+        verbose_name_plural = "Friend activity chat states"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["activity", "account"],
+                name="unique_activity_chat_state_per_account",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"FriendActivityChatState({self.account_id} -> {self.activity_id})"
+
+
 class FriendPlanGuest(models.Model):
     """An answer to a plan from someone without an account, through the guest link.
 

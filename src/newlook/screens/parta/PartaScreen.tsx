@@ -23,7 +23,7 @@ import { useBook, useIsDuo } from '../../duo/layout';
 import { usePaneWidth } from '../../duo/pane';
 import { StatusCard } from '../../components/StatusCard';
 import { Ticket } from '../../components/forms';
-import { Icon, type IconName } from '../../components/Icon';
+import { Icon } from '../../components/Icon';
 import { Button, Card, IconButton, Person, Press, Row, SectionTitle, Spinner, Stack, T, Tile, Toggle } from '../../components/ui';
 import { toast } from '../../ui/store';
 import { fadeIn } from '../../motion';
@@ -32,40 +32,12 @@ import { lastTogetherLabel, personInitial, personName, planTime, planTitle, tick
 import { CheerButton } from './cheer';
 import { usePartaStore } from './partaStore';
 import { useSendFriendInvite } from './friendInvite';
-import { endPing, respondToPlan } from './planActions';
+import { endPing } from './planActions';
+import { TalkRow } from './Talk';
+import { unreadFirst } from './talkStore';
 import { PartaPhotoStrip } from './PartaPhotos';
 import { PartyBoardCard } from './PartyBoard';
 import { useRefreshWhileOpen } from './useRefreshWhileOpen';
-
-const RSVP: { key: 'going' | 'maybe' | 'cant'; label: () => string; icon: IconName }[] = [
-  { key: 'going', label: () => t.nv.parta.rsvpGoing, icon: 'check' },
-  { key: 'maybe', label: () => t.nv.parta.rsvpMaybe, icon: 'circle-question-mark' },
-  { key: 'cant', label: () => t.nv.parta.rsvpCant, icon: 'x' },
-];
-
-export function RsvpRow({ plan, dark }: { plan: PartaPlan; dark?: boolean }) {
-  return (
-    <View style={[s.row, { gap: 6 }]}>
-      {RSVP.map((r) => (
-        <Press
-          key={r.key}
-          haptic
-          onPress={() => {
-            void respondToPlan(plan, r.key).then((ok) => {
-              if (ok && r.key === 'going') toast({ kind: 'saved', title: t.nv.parta.goingToast(personName(plan.account)), icon: 'check' });
-            });
-          }}
-          style={[s.fill, s.row, { height: 40, borderRadius: 20, justifyContent: 'center', gap: 6, backgroundColor: dark ? C.control : '#0A0A0A1A' }]}
-        >
-          <Icon name={r.icon} size={16} color={dark ? C.white : C.black} />
-          <T s={15} w={700} c={dark ? C.white : C.black}>
-            {r.label()}
-          </T>
-        </Press>
-      ))}
-    </View>
-  );
-}
 
 /** My own pub ping: who is coming, and the way to end it. */
 function MyPingStub({ plan, onEnded }: { plan: PartaPlan; onEnded?: () => void }) {
@@ -109,50 +81,20 @@ export function PlanStub({ plan, onEnded }: { plan: PartaPlan; onEnded?: () => v
       </View>
     );
   }
-  if (!plan.myResponse) return <RsvpRow plan={plan} />;
-  if (plan.myResponse === 'going') {
-    return (
-      <View style={[s.row, { height: 40, gap: 10, paddingHorizontal: 4 }]}>
-        <Icon name="circle-check" size={18} color={C.yellow} />
-        <T s={15} w={700} style={s.fill}>
-          {t.nv.parta.goingToast(personName(plan.account))}
+  const answer = () => router.push({ pathname: '/nv/odpoved', params: { id: plan.id } });
+  if (!plan.myResponse) return <Button testID="ticket-answer" label={t.nv.parta.answer} kind="onYellow" height={48} onPress={answer} />;
+  const going = plan.myResponse === 'going';
+  return (
+    <View style={[s.row, { height: 40, gap: 10, paddingHorizontal: 4 }]}>
+      <Icon name={going ? 'circle-check' : plan.myResponse === 'maybe' ? 'circle-question-mark' : 'circle-x'} size={18} color={going ? C.yellow : C.muted} />
+      <T s={15} w={700} c={going ? C.white : C.text2} numberOfLines={1} style={s.fill}>
+        {going ? t.nv.parta.goingToast(personName(plan.account)) : plan.myResponse === 'maybe' ? t.nv.parta.maybeNote : t.nv.parta.cantNote}
+      </T>
+      <Press onPress={answer} hitSlop={12} accessibilityRole="button">
+        <T s={14} w={600} c={C.text2}>
+          {t.nv.parta.change}
         </T>
-        <Press onPress={() => void respondToPlan(plan, null)} hitSlop={8}>
-          <T s={14} w={600} c={C.text2}>
-            {t.nv.parta.change}
-          </T>
-        </Press>
-      </View>
-    );
-  }
-  return (
-    <Press onPress={() => router.push({ pathname: '/nv/plan/[id]', params: { id: plan.id } })} style={[s.row, { height: 40, gap: 10, paddingHorizontal: 4 }]}>
-      <Icon name={plan.myResponse === 'maybe' ? 'circle-question-mark' : 'circle-x'} size={18} color={C.muted} />
-      <T s={15} w={700} c={C.text2} style={s.fill}>
-        {plan.myResponse === 'maybe' ? t.nv.parta.maybeNote : t.nv.parta.cantNote}
-      </T>
-      <T s={14} w={600} c={C.text2}>
-        {t.nv.parta.change}
-      </T>
-    </Press>
-  );
-}
-
-function GoingStub({ plan }: { plan: PartaPlan }) {
-  return (
-    <View style={[s.row, { gap: 10, height: 40 }]}>
-      <Stack initials={plan.responses.goingProfiles.slice(0, 4).map(personInitial)} />
-      <T s={14} w={600} c={C.text2} style={s.fill}>
-        {t.nv.parta.goingCount(plan.responses.going)}
-      </T>
-      {plan.myResponse === 'going' ? (
-        <View style={[s.row, { height: 30, borderRadius: 15, paddingHorizontal: 12, gap: 6, backgroundColor: C.white }]}>
-          <Icon name="check" size={15} color={C.black} />
-          <T s={14} w={800} c={C.black}>
-            {t.nv.parta.rsvpGoing}
-          </T>
-        </View>
-      ) : null}
+      </Press>
     </View>
   );
 }
@@ -174,7 +116,13 @@ export function PlanTicket({ plan, width, big, onEnded }: { plan: PartaPlan; wid
       time={day.time}
       title={planTitle(plan)}
       quote={plan.message || undefined}
-      stub={yellow || big || plan.isMine ? <PlanStub plan={plan} onEnded={onEnded} /> : <GoingStub plan={plan} />}
+      stub={
+        <View style={{ gap: 10 }}>
+          <PlanStub plan={plan} onEnded={onEnded} />
+          {/* An opened ticket has the whole talk right under it. */}
+          {big ? null : <TalkRow plan={plan} yellow={yellow} />}
+        </View>
+      }
     />
   );
 }
@@ -257,6 +205,12 @@ export function PartaScreen() {
       void reload();
       return;
     }
+    if (target.chat) {
+      // The talk loads itself and says so when it is over, so it does not wait for the ticket.
+      router.push({ pathname: '/nv/domluva/[id]', params: { id } });
+      void reload();
+      return;
+    }
     const openTarget = () => {
       const isLoaded = !!usePartaStore.getState().plans?.some((plan) => plan.id === id);
       if (isLoaded) router.push({ pathname: '/nv/plan/[id]', params: { id } });
@@ -293,7 +247,7 @@ export function PartaScreen() {
     trackUiInteraction(action === 'accept' ? 'friends_request_accept' : 'friends_request_decline', action);
     usePartaStore.getState().setDashboard((d) => ({ ...d, incomingRequests: d.incomingRequests.filter((r) => r.id !== id) }));
     const signal = usePartaSignalStore.getState();
-    signal.setSignal({ pendingRequests: Math.max(0, signal.pendingRequests - 1), unread: signal.unread, liveNow: signal.liveNow });
+    signal.setSignal({ pendingRequests: Math.max(0, signal.pendingRequests - 1), unread: signal.unread, unreadMessages: signal.unreadMessages, liveNow: signal.liveNow });
     void respondFriendRequest(id, action).then((res) => {
       if (res.ok) {
         if (action === 'accept') toast({ kind: 'saved', title: t.nv.parta.joined(name), icon: 'user-plus' });
@@ -310,7 +264,7 @@ export function PartaScreen() {
     trackUiInteraction('friends_profile_open');
     router.push({ pathname: '/nv/kamos/[id]', params: { id } });
   };
-  const plansList = plans ?? [];
+  const plansList = unreadFirst(plans ?? []);
   const incoming = dashboard?.incomingRequests ?? [];
   // The page a selection opened stays the selection while pages pile on top of it.
   const openPage = useDetailPages('parta')[0];

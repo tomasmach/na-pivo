@@ -53,6 +53,14 @@ export type ActivityKind = 'live' | 'plan';
 /** Reaction glyph on an activity/feed row. Single glyph today. */
 export type ReactionKind = 'cheers';
 
+/** The Domluva of a ping or plan as its card shows it. */
+export interface ActivityChat {
+  count: number;
+  unread: number;
+  muted: boolean;
+  last: { account: FriendProfile; isMine: boolean; body: string; createdAt: string };
+}
+
 export interface FriendPubActivity {
   id: string;
   account: FriendProfile;
@@ -76,6 +84,8 @@ export interface FriendPubActivity {
   reactions: { cheers: number };
   /** My own reaction on this activity, or null. */
   myReaction: ReactionKind | null;
+  /** Null while nobody wrote. Missing in snapshots saved by older builds. */
+  chat?: ActivityChat | null;
 }
 
 export interface FriendNotification {
@@ -169,6 +179,8 @@ export interface FriendsLiveSlice {
   homePresence: FriendHomePresence[];
   incomingCount: number;
   unreadCount: number;
+  /** New messages in the talks I follow; the number on the Parta tab counts them. */
+  unreadMessages: number;
   serverTime: string | null;
 }
 
@@ -291,6 +303,12 @@ export interface RawFriendActivity {
   scheduled_for?: string | null;
   reactions?: RawActivityReactions;
   my_reaction?: string | null;
+  chat?: {
+    count?: number;
+    unread?: number;
+    muted?: boolean;
+    last?: { account?: RawFriendProfile; is_mine?: boolean; body?: string; created_at?: string };
+  } | null;
 }
 
 interface RawFriendSocialSettings {
@@ -449,6 +467,21 @@ function parseReactions(raw: RawActivityReactions | undefined): FriendPubActivit
   return { cheers: typeof raw?.cheers === 'number' ? raw.cheers : 0 };
 }
 
+function parseActivityChat(raw: RawFriendActivity['chat']): ActivityChat | null {
+  if (!raw?.last || typeof raw.last.body !== 'string') return null;
+  return {
+    count: typeof raw.count === 'number' ? raw.count : 0,
+    unread: typeof raw.unread === 'number' ? raw.unread : 0,
+    muted: raw.muted === true,
+    last: {
+      account: parseProfile(raw.last.account),
+      isMine: raw.last.is_mine === true,
+      body: raw.last.body,
+      createdAt: raw.last.created_at ?? '',
+    },
+  };
+}
+
 export function parseActivity(raw: RawFriendActivity): FriendPubActivity {
   return {
     id: raw.id ?? '',
@@ -469,6 +502,7 @@ export function parseActivity(raw: RawFriendActivity): FriendPubActivity {
     scheduledFor: raw.scheduled_for ?? null,
     reactions: parseReactions(raw.reactions),
     myReaction: parseReactionKind(raw.my_reaction),
+    chat: parseActivityChat(raw.chat),
   };
 }
 
@@ -727,6 +761,7 @@ export async function fetchLiveFriends(signal?: AbortSignal): Promise<FriendPubA
 export interface PartaBadge {
   incomingCount: number;
   unreadCount: number;
+  unreadMessages: number;
   liveNow: boolean;
 }
 
@@ -735,6 +770,7 @@ export async function fetchPartaBadge(signal?: AbortSignal): Promise<PartaBadge 
   return slice && {
     incomingCount: slice.incomingCount,
     unreadCount: slice.unreadCount,
+    unreadMessages: slice.unreadMessages,
     liveNow: slice.activeFriends.length > 0 || slice.myActiveActivity != null,
   };
 }
@@ -755,6 +791,7 @@ async function requestFriendsLive(path: string, signal?: AbortSignal): Promise<F
         homePresence: dashboard.homePresence ?? [],
         incomingCount: dashboard.incomingRequests.length,
         unreadCount: dashboard.notifications.length,
+        unreadMessages: 0,
         serverTime: null,
       };
     }
@@ -780,6 +817,7 @@ export function parseFriendsLive(data: Record<string, unknown>): FriendsLiveSlic
     homePresence: parseHomePresence(data.home_presence),
     incomingCount: typeof data.incoming_count === 'number' ? data.incoming_count : 0,
     unreadCount: typeof data.unread_count === 'number' ? data.unread_count : 0,
+    unreadMessages: typeof data.unread_messages === 'number' ? data.unread_messages : 0,
     serverTime: typeof data.server_time === 'string' ? data.server_time : null,
   };
 }
@@ -1046,10 +1084,12 @@ export async function shareFriendPubActivity(
 export async function respondToActivity(
   activityId: string,
   response: ActivityResponseKind,
+  /** Goes to the Domluva with the answer, so the host hears both at once. */
+  message?: { clientId: string; body: string },
 ): Promise<FriendActionResult> {
   const res = await requestJson(
     `/v1/friends/pub-activity/${encodeURIComponent(activityId)}/respond`,
-    { method: 'POST', body: { response } },
+    { method: 'POST', body: { response, ...(message ? { message: message.body, message_client_id: message.clientId } : {}) } },
   );
   return res.ok ? { ok: true } : res.result;
 }

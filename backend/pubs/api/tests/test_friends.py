@@ -796,7 +796,7 @@ def test_friend_request_and_accept_queue_push_without_waiting(client, monkeypatc
     queued: list[tuple[object, tuple]] = []
 
     class FakeExecutor:
-        def submit(self, fn, *args):  # noqa: ANN001
+        def submit(self, fn, *args, **kwargs):  # noqa: ANN001
             queued.append((fn, args))
 
     settings.FRIEND_PUSH_ASYNC = True
@@ -3041,9 +3041,9 @@ def test_tour_ping_names_the_tour_and_old_payload_keeps_its_wording(client, monk
     # Moving on to the next stop pushes again, now sitting there.
     sitting = ping("U Medvídků", 1, tour_title="Pivní okruh Starým Městem")
     assert sitting["body"] == "@janek jde tour „Pivní okruh Starým Městem“ a teď sedí tady: U Medvídků. Přidáš se na jedno?"
-    # The released app sends no tour fields and must get exactly what it got before.
+    # The released app sends no tour fields, so friends read its note like any other.
     plain = ping("U Pinkasů", 2)
-    assert (plain["title"], plain["body"]) == ("Kamarád je na pivu", "@janek sedí v U Pinkasů. Nechceš se přidat?")
+    assert (plain["title"], plain["body"]) == ("@janek ti cinká", "Tour de pub: Okruh\nU Pinkasů")
     assert FriendPubActivity.objects.get(account=owner, active=True).message == "Tour de pub: Okruh"
 
     # Pinged from the counter first, then from a tour at the same pub: friends hear about the tour, once.

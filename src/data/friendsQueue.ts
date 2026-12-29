@@ -15,6 +15,7 @@
  *   - cheer:<activityId>  → react / clear reaction
  *   - fcheer:<accountId>  → "Na zdraví" to a friend sitting out / take it back
  *   - act:<clientId>      → live-or-plan broadcast, and its later end (supersedes)
+ *   - msg:<clientId>      → one Domluva message; every message is its own key
  *   - req:<identity>      → a friend request (invite code / account id / nickname)
  *
  * Flush keep/drop rule (shared mobile retry contract):
@@ -40,6 +41,7 @@ import {
   type TourPing,
 } from './friendsClient';
 import { checkInAtHome, createPartaPlan, leaveHome, type PlaceKind } from './partaPlansClient';
+import { sendTalkMessage } from './partaChatClient';
 import { createQueueStorage, createQueueLock, createCoalescingFlush } from './createQueue';
 import type { QueueSyncResult } from './apiFetch';
 import type { Pub } from './pubs';
@@ -70,6 +72,15 @@ interface ActivityPayload {
   addRecipients?: boolean;
 }
 
+export interface QueuedTalkMessage {
+  op: 'talk-message';
+  activityId: string;
+  clientId: string;
+  body: string;
+  /** ISO time I wrote it, shown while it waits. */
+  at: string;
+}
+
 /** One pending Parta write, keyed (and deduped) by {@link dedupKey}. */
 export type FriendQueueItem =
   | { op: 'rsvp'; activityId: string; response: ActivityResponseKind }
@@ -82,7 +93,8 @@ export type FriendQueueItem =
   | { op: 'end'; clientId: string; activityId?: string }
   | { op: 'request'; key: string; inviteCode?: string; accountId?: string; nickname?: string }
   | { op: 'home-checkin'; activityId: string; clientId: string }
-  | { op: 'home-leave'; activityId: string };
+  | { op: 'home-leave'; activityId: string }
+  | QueuedTalkMessage;
 
 /**
  * Composite dedup key: the SAME key means last-write-wins. `act:<clientId>` is
@@ -108,6 +120,8 @@ function dedupKey(item: FriendQueueItem): string {
     case 'home-checkin':
     case 'home-leave':
       return `home:${item.activityId}`;
+    case 'talk-message':
+      return `msg:${item.clientId}`;
   }
 }
 
@@ -153,6 +167,8 @@ function isQueueItem(value: unknown): value is FriendQueueItem {
       return typeof i.activityId === 'string' && typeof i.clientId === 'string';
     case 'home-leave':
       return typeof i.activityId === 'string';
+    case 'talk-message':
+      return typeof i.activityId === 'string' && typeof i.clientId === 'string' && typeof i.body === 'string' && typeof i.at === 'string';
     case 'end':
       return typeof i.clientId === 'string';
     case 'request':
@@ -267,6 +283,8 @@ async function deliver(item: FriendQueueItem): Promise<QueueSyncResult> {
       return classify(await checkInAtHome(item.activityId, item.clientId));
     case 'home-leave':
       return classify(await leaveHome(item.activityId));
+    case 'talk-message':
+      return classify(await sendTalkMessage(item.activityId, item.clientId, item.body));
   }
 }
 
@@ -316,6 +334,17 @@ async function flushUnlocked(signal: AbortSignal): Promise<void> {
  * key (last write wins). Never throws.
  */
 export async function enqueueFriendOp(item: FriendQueueItem): Promise<void> {
+  await storeFriendOp(item);
+  await flushFriendsQueue();
+}
+
+/** Like {@link enqueueFriendOp} for a screen that must not wait: returns once the ops are saved, delivery goes on behind it. */
+export async function queueFriendOps(items: FriendQueueItem[]): Promise<void> {
+  for (const item of items) await storeFriendOp(item);
+  void flushFriendsQueue();
+}
+
+async function storeFriendOp(item: FriendQueueItem): Promise<void> {
   if (item.op === 'activity' && !item.payload.scheduledFor) {
     item = { ...item, payload: { ...item.payload, startedAt: item.payload.startedAt ?? new Date().toISOString() } };
   }
@@ -327,7 +356,6 @@ export async function enqueueFriendOp(item: FriendQueueItem): Promise<void> {
     deduped.push(item);
     await saveQueue(deduped.slice(-MAX_QUEUE_LENGTH));
   });
-  await flushFriendsQueue();
 }
 
 function isFinishedBroadcast(item: Extract<FriendQueueItem, { op: 'activity' }>): boolean {
@@ -337,6 +365,12 @@ function isFinishedBroadcast(item: Extract<FriendQueueItem, { op: 'activity' }>)
     (!item.payload.scheduledFor && session.clientId === item.clientId) ||
     (session.pubKey === pubKey && (!activityAt || Date.parse(activityAt) <= Date.parse(session.closedAt)))
   ));
+}
+
+/** Messages of one Domluva that still wait for a signal, oldest first. */
+export async function queuedTalkMessages(activityId: string): Promise<QueuedTalkMessage[]> {
+  const queue = await runMutation(loadQueue);
+  return queue.filter((item): item is QueuedTalkMessage => item.op === 'talk-message' && item.activityId === activityId);
 }
 
 /** A newer tour ping replaces any that still wait, so a late flush never moves friends back to a pub the crew left. */

@@ -541,6 +541,8 @@ FOLLOWS_THROTTLE_RATE: str = os.environ.get("FOLLOWS_THROTTLE_RATE", "120/min")
 NIGHT_COMMENTS_THROTTLE_RATE: str = os.environ.get(
     "NIGHT_COMMENTS_THROTTLE_RATE", "30/hour"
 )
+# One message in the Domluva of a ping pushes to everyone who follows it.
+ACTIVITY_MESSAGES_THROTTLE_RATE: str = os.environ.get("ACTIVITY_MESSAGES_THROTTLE_RATE", "30/min")
 
 # Personal diary aggregates are read-only but can scan a meaningful amount of
 # history. Give them dedicated per-account budgets so a polling bug does not
@@ -814,6 +816,7 @@ REST_FRAMEWORK = {
         "friends": FRIENDS_THROTTLE_RATE,
         "follows": FOLLOWS_THROTTLE_RATE,
         "night_comments": NIGHT_COMMENTS_THROTTLE_RATE,
+        "activity_messages": ACTIVITY_MESSAGES_THROTTLE_RATE,
         "stats": STATS_THROTTLE_RATE,
         "wrapped": "20/min",
         "challenges": CHALLENGES_THROTTLE_RATE,

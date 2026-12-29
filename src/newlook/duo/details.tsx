@@ -17,6 +17,7 @@ const DETAIL_PATHS: Record<string, DetailRoute> = {
   '/nv/pivo/[id]': 'pivo',
   '/nv/kamos/[id]': 'kamos',
   '/nv/plan/[id]': 'plan',
+  '/nv/domluva/[id]': 'domluva',
   '/nv/vecer/[id]': 'vecer',
   '/nv/profil': 'profil',
   '/nv/nastaveni': 'nastaveni',

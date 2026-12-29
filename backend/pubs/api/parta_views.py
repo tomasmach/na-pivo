@@ -59,6 +59,7 @@ from .views import (
     _DRINKING_DAY_SHIFT,
     FRIEND_ACTIVITY_DEFAULT_TTL,
     FRIEND_ACTIVITY_MAX_TTL,
+    INVITATION_PUSH_CATEGORY,
     PRAGUE_TZ,
     FriendActivityView,
     _accepted_friend_ids,
@@ -285,7 +286,7 @@ def _plan_texts(actor, activity: FriendPubActivity, *, changed: bool = False):
     )
 
 
-def _notify(activity: FriendPubActivity, recipient_ids: list[int], title, body) -> None:
+def _notify(activity: FriendPubActivity, recipient_ids: list[int], title, body, *, called_off: bool = False) -> None:
     owner = activity.account
     if not recipient_ids or owner.ghost_mode:
         return
@@ -309,6 +310,7 @@ def _notify(activity: FriendPubActivity, recipient_ids: list[int], title, body) 
             "activity_id": str(activity.public_id),
             "pub_cache_key": activity.cache_key,
         },
+        category=None if called_off else INVITATION_PUSH_CATEGORY,
     )
 
 
@@ -671,7 +673,7 @@ class PartaActivityView(FriendActivityView):
                     activity=activity, response=FriendActivityResponse.Response.CANT
                 ).values_list("account_id", flat=True)
             )
-            _notify(activity, [fid for fid in _invitee_ids(activity) if fid not in cant], title, body)
+            _notify(activity, [fid for fid in _invitee_ids(activity) if fid not in cant], title, body, called_off=True)
         return response
 
 

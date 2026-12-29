@@ -49,6 +49,9 @@ import { usePubStore } from '@/stores/pubStore';
 import { useTallyStore } from '@/stores/tallyStore';
 import { DEFAULT_SHARING_PREFS, useVycepStore } from '@/stores/vycepStore';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { usePartaSignalStore } from '@/stores/partaSignalStore';
+import { usePartaStore } from '@/newlook/screens/parta/partaStore';
+import { useTalkStore } from '@/newlook/screens/parta/talkStore';
 
 const PRIVATE_STORAGE_KEYS = [
   'na-pivo-tally',
@@ -176,6 +179,10 @@ export async function clearLocalPrivateAccountData(): Promise<void> {
   useVycepStore.setState({ published: {}, ...DEFAULT_SHARING_PREFS });
   // Seen levels and unopened medals describe the outgoing account.
   useBadgeStore.getState().reset();
+  // Friends, invitations, messages and drafts, with the number they put on the Parta tab.
+  usePartaStore.setState({ dashboard: null, plans: null, pingIds: [], meetups: null });
+  useTalkStore.setState({ talks: {}, drafts: {} });
+  usePartaSignalStore.getState().setSignal({ pendingRequests: 0, unread: 0, unreadMessages: 0, liveNow: false });
   usePubStore.setState({
     revealedPub: null,
     reportedPubIds: [],

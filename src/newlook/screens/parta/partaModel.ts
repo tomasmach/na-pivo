@@ -67,6 +67,13 @@ export function clock(iso: string): string {
     : '';
 }
 
+/** When a message was written: a talk about a plan can run for days. */
+export function messageTime(iso: string, now = new Date()): string {
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return '';
+  return startOfDay(date) === startOfDay(now) ? clock(iso) : `${shortDay(iso)} ${clock(iso)}`;
+}
+
 /** Day number, day name ("Zítra, sobota") and time for a ticket. */
 export function ticketDay(iso: string, now = new Date()): { dayNum: string; dayName: string; time: string } {
   const date = new Date(iso);

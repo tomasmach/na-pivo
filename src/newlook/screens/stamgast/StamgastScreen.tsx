@@ -53,6 +53,7 @@ import { logDrink, useCounterNudges } from './counterActions';
 import { DegreePicker, KindPicker } from '../piva/StylePicker';
 import { FriendEveningCard, leaveFriendHome, useFriendHomeEvening } from '../parta/FriendEveningCard';
 import { joinNames, personInitial } from '../parta/partaModel';
+import { CounterTalk } from '../parta/Talk';
 import { useTablemates } from '../parta/tablemates';
 import { DiaryView } from './DiaryView';
 import { drinkActions } from './EveningSheets';
@@ -693,6 +694,7 @@ function CounterView() {
         ) : null}
       </ScrollView>
       <BottomFade height={tabSpace + 130} />
+      <CounterTalk bottom={tabSpace + 82} />
       <View style={{ position: 'absolute', left: SCREEN_X, right: SCREEN_X, bottom: tabSpace + 12 }}>
         <Button testID="counter-primary" height={60} label={ctaLabel} sub={ctaSub} haptic={!logsDirectly} onPress={oneMore} />
       </View>

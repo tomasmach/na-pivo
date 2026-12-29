@@ -6,7 +6,9 @@ import type * as ExpoTaskManager from 'expo-task-manager';
 
 import { fetchPubsNear, findNearbyPubs, type Pub } from '@/data/pubs';
 import { trackApiFailure, type NativeErrorCategory } from '@/data/telemetryClient';
+import type { ActivityResponseKind } from '@/data/friendsClient';
 import { t } from '@/i18n';
+import { usePartaSignalStore } from '@/stores/partaSignalStore';
 import {
   clearPendingPubReminder,
   decidePubReminderOnEnter,
@@ -109,12 +111,12 @@ function loadTaskManager(): TaskManagerModule | null {
 const TaskManager = loadTaskManager();
 
 Notifications?.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (notification) => {
+    // A message of the talk on screen just appears in it.
+    const data = notification?.request.content.data;
+    const onScreen = data?.chat === true && typeof data.activity_id === 'string' && data.activity_id === usePartaSignalStore.getState().openTalkId;
+    return { shouldShowBanner: !onScreen, shouldShowList: !onScreen, shouldPlaySound: false, shouldSetBadge: false };
+  },
 });
 
 async function setAndroidChannel(): Promise<void> {
@@ -600,6 +602,33 @@ function isPubReminderResponse(response: ExpoNotifications.NotificationResponse 
 export interface FriendTapPayload {
   activityId: string | null;
   friendshipId: string | null;
+  /** The push carries a message, so the tap opens the Domluva. */
+  chat: boolean;
+  /** The button under an invitation push that was tapped instead of the push itself. */
+  answer: ActivityResponseKind | null;
+}
+
+/** The server sends this category with pushes that invite; see INVITATION_PUSH_CATEGORY there. */
+const INVITATION_CATEGORY = 'friend_invitation';
+
+/**
+ * Jdu / Možná / Nemůžu under an invitation push. The system keeps the category between
+ * launches, so the buttons are there even when the app is not running. They open the app,
+ * because iOS does not reliably run its code in the background.
+ */
+export async function registerInvitationActions(): Promise<void> {
+  try {
+    await Notifications?.setNotificationCategoryAsync(
+      INVITATION_CATEGORY,
+      [
+        { identifier: 'going', buttonTitle: t.nv.parta.rsvpGoing, options: { opensAppToForeground: true } },
+        { identifier: 'maybe', buttonTitle: t.nv.parta.rsvpMaybe, options: { opensAppToForeground: true } },
+        { identifier: 'cant', buttonTitle: t.nv.parta.rsvpCant, options: { opensAppToForeground: true } },
+      ],
+    );
+  } catch {
+    // Without the buttons a tap still opens the ticket.
+  }
 }
 
 function isFriendResponse(response: ExpoNotifications.NotificationResponse | null): boolean {
@@ -618,9 +647,12 @@ function isFriendResponse(response: ExpoNotifications.NotificationResponse | nul
 /** Extract the activity/friendship ids a friend push carries, when present. */
 function friendTapPayload(response: ExpoNotifications.NotificationResponse | null): FriendTapPayload {
   const data = response?.notification.request.content.data;
+  const action = response?.actionIdentifier;
   return {
     activityId: typeof data?.activity_id === 'string' ? data.activity_id : null,
     friendshipId: typeof data?.friendship_id === 'string' ? data.friendship_id : null,
+    chat: data?.chat === true,
+    answer: action === 'going' || action === 'maybe' || action === 'cant' ? action : null,
   };
 }
 
@@ -630,14 +662,16 @@ function friendTapPayload(response: ExpoNotifications.NotificationResponse | nul
  * PartaScreen yet. Fires the notification's `kind` back to the caller.
  */
 export function subscribeFriendPushReceived(
-  onReceived: (kind: string) => void,
+  onReceived: (kind: string, activityId: string | null, chat: boolean) => void,
 ): ExpoNotifications.Subscription {
   if (!Notifications) {
     return { remove: () => undefined };
   }
   return Notifications.addNotificationReceivedListener((notification) => {
-    const kind = notification.request.content.data?.kind;
-    if (typeof kind === 'string' && kind.startsWith('friend_')) onReceived(kind);
+    const data = notification.request.content.data;
+    const kind = data?.kind;
+    if (typeof kind !== 'string' || !kind.startsWith('friend_')) return;
+    onReceived(kind, typeof data?.activity_id === 'string' ? data.activity_id : null, data?.chat === true);
   });
 }
 
@@ -651,7 +685,12 @@ export function subscribePubReminderTap(
   }
   return Notifications.addNotificationResponseReceivedListener((response) => {
     if (isPubReminderResponse(response)) onTap();
-    else if (onFriendTap && isFriendResponse(response)) onFriendTap(friendTapPayload(response));
+    else if (onFriendTap && isFriendResponse(response)) {
+      const payload = friendTapPayload(response);
+      onFriendTap(payload);
+      // Android leaves a notification in the shade after one of its buttons is tapped.
+      if (payload.answer) void Notifications?.dismissNotificationAsync(response.notification.request.identifier).catch(() => undefined);
+    }
   });
 }
 

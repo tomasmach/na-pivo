@@ -29,6 +29,9 @@ jest.mock('../friendsClient', () => ({
   clearFriendCheer: (...a: unknown[]) => clearFriendCheer(...(a as [])),
 }));
 
+const sendTalkMessage = jest.fn(async () => ({ ok: true }));
+jest.mock('../partaChatClient', () => ({ sendTalkMessage: (...a: unknown[]) => sendTalkMessage(...(a as [])) }));
+
 import {
   cancelQueuedPubBroadcasts,
   clearFriendsQueue,
@@ -36,6 +39,7 @@ import {
   dropQueuedTourPings,
   flushFriendsQueue,
   isRetriableFriendError,
+  queuedTalkMessages,
   type FriendQueueItem,
 } from '../friendsQueue';
 import type { Pub } from '../pubs';
@@ -383,5 +387,31 @@ describe('Dopito with a ping still waiting for signal', () => {
     shareFriendPubActivity.mockClear();
     await flushFriendsQueue();
     expect(shareFriendPubActivity).not.toHaveBeenCalled();
+  });
+});
+
+describe('Domluva messages waiting for a signal', () => {
+  it('keeps every message, in order, and sends each once under its own id', async () => {
+    sendTalkMessage.mockResolvedValue(retry() as never);
+    const say = (clientId: string, body: string) => enqueueFriendOp({ op: 'talk-message', activityId: 'ping', clientId, body, at: '2026-12-29T18:47:00Z' });
+    await say('m1', 'Jedu');
+    await say('m2', 'Už vystupuju');
+    await enqueueFriendOp({ op: 'talk-message', activityId: 'jiny', clientId: 'm3', body: 'Jinam', at: '2026-12-29T18:48:00Z' });
+    expect((await queuedTalkMessages('ping')).map((m) => m.body)).toEqual(['Jedu', 'Už vystupuju']);
+
+    sendTalkMessage.mockClear().mockResolvedValue({ ok: true });
+    await flushFriendsQueue();
+    expect(sendTalkMessage.mock.calls).toEqual([
+      ['ping', 'm1', 'Jedu'],
+      ['ping', 'm2', 'Už vystupuju'],
+      ['jiny', 'm3', 'Jinam'],
+    ]);
+    expect(await queuedTalkMessages('ping')).toEqual([]);
+  });
+
+  it('drops a message the server refuses for good', async () => {
+    sendTalkMessage.mockResolvedValue({ ok: false, code: 'chat_ended', detail: 'x' } as never);
+    await enqueueFriendOp({ op: 'talk-message', activityId: 'ping', clientId: 'm1', body: 'Haló', at: '2026-12-29T18:47:00Z' });
+    expect(await readQueue()).toEqual([]);
   });
 });

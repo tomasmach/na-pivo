@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Share, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { nvBack } from '@/newlook/navigation';
 import { useNvParams, useNvRouter } from '../../duo/details';
 import type { ColumnAction } from '../../duo/paneContext';
@@ -30,6 +31,7 @@ import { NO_VALUE } from '../../format';
 import { dialog, toast } from '../../ui/store';
 import { C, s } from '../../theme';
 import { PlanTicket } from './PartaScreen';
+import { TalkCard } from './Talk';
 import { useNvPlaceStore } from '../stamgast/placeStore';
 import { useMe } from '../profil/profilModel';
 import { joinNames, personInitial, personName, planTitle, shortDay } from './partaModel';
@@ -482,9 +484,8 @@ export function PlanScreen() {
       setFailed(next === null);
     });
   }, [id]);
-  useEffect(() => {
-    fetchDetail();
-  }, [fetchDetail]);
+  // Also on the way back from the answer sheet, so I join the people who go.
+  useFocusEffect(fetchDetail);
 
   // RSVPs and edits land in the store first; every detail fetch writes there too.
   const plan = cached ?? detail?.plan ?? null;
@@ -534,9 +535,11 @@ export function PlanScreen() {
     return (
       <Screen header={<BackHeader actions={[share]} />} gap={18}>
         <PlanTicket plan={plan} big onEnded={() => nvBack(router)} />
+        <TalkCard plan={plan} />
         <Card>
           <PeopleRow label={t.nv.parta.goingLabel} people={going} />
           <PeopleRow label={t.nv.parta.maybeLabel} people={people?.maybe ?? []} />
+          {people?.cant.length ? <PeopleRow label={t.nv.parta.cantLabel} people={people.cant} /> : null}
           {guests ? <PeopleRow label={t.nv.parta.guestsLabel} people={guests} /> : null}
           <PeopleRow
             last
@@ -605,6 +608,7 @@ export function PlanScreen() {
   return (
     <Screen header={<BackHeader actions={[share]} />} gap={18}>
       <PlanTicket plan={plan} big />
+      <TalkCard plan={plan} />
       <View style={{ backgroundColor: C.card, borderRadius: 24, padding: 16, gap: 14 }}>
         <View style={[s.row, { gap: 12, alignItems: 'flex-start' }]}>
           <Icon name="map-pin" size={20} color={C.yellow} />

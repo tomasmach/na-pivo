@@ -5803,3 +5803,20 @@ msgstr "tomorrow around {time}"
 #, python-brace-format
 msgid "{date} kolem {time}"
 msgstr "{date} around {time}"
+
+msgid "Domluva už skončila."
+msgstr "This chat is over."
+
+msgid "Zpráva už tu není."
+msgstr "That message is gone."
+
+msgid "Jsi neviditelný. Zviditelni se, ať parta ví, kdo píše."
+msgstr "You're invisible. Show yourself so the crew knows who's writing."
+
+#, python-format
+msgid "%(name)s možná dorazí"
+msgstr "%(name)s might come"
+
+#, python-format
+msgid "%(name)s nedorazí"
+msgstr "%(name)s can't make it"

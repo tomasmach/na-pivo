@@ -22,7 +22,9 @@ const mockRouter = { push: jest.fn(), back: jest.fn(), navigate: jest.fn(), canG
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => ({ id: 'plan-1' }),
+  useFocusEffect: (effect: () => void) => jest.requireActual<typeof import('react')>('react').useEffect(effect, [effect]),
 }));
+jest.mock('../Talk', () => ({ TalkCard: () => null, TalkRow: () => null }));
 jest.mock('@/newlook/navigation', () => ({ nvBack: jest.fn() }));
 jest.mock('expo-location', () => ({}));
 jest.mock('expo-calendar/legacy', () => ({}));

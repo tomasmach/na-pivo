@@ -199,6 +199,8 @@ from pubs.models import (
     EmailCredential,
     FeedbackReport,
     Follow,
+    FriendActivityChatState,
+    FriendActivityMessage,
     FriendActivityReaction,
     FriendActivityResponse,
     FriendBlock,
@@ -1333,7 +1335,7 @@ def _single_friend_shared(account: Account, friend: Account) -> tuple[list[dict]
 
 
 def _send_friend_push(
-    account_ids: list[int], title, body, data: dict, *, app_version_prefix: str | None = None
+    account_ids: list[int], title, body, data: dict, *, app_version_prefix: str | None = None, category: str | None = None
 ) -> None:
     """Best-effort Expo push fanout.
 
@@ -1394,6 +1396,7 @@ def _send_friend_push(
                     "body": rendered_body,
                     "sound": "default",
                     "data": data,
+                    **({"categoryId": category} if category else {}),
                 }
                 for token in tokens
             ]
@@ -1454,6 +1457,9 @@ def _post_expo(messages: list[dict]) -> None:
         )
 
 
+# The app shows Jdu / Možná / Nemůžu under a push of this category; apps that never registered it ignore it.
+INVITATION_PUSH_CATEGORY = "friend_invitation"
+
 _friend_push_executor = ThreadPoolExecutor(
     max_workers=max(1, int(getattr(settings, "FRIEND_PUSH_WORKERS", 2))),
     thread_name_prefix="friend-push",
@@ -1473,24 +1479,24 @@ def _resolve_pub_input(data: dict):
     )
 
 
-def _run_friend_push(account_ids: list[int], title, body, data: dict) -> None:
+def _run_friend_push(account_ids: list[int], title, body, data: dict, **options) -> None:
     """Run push delivery outside the request thread with clean DB connections."""
 
     close_old_connections()
     try:
-        _send_friend_push(account_ids, title, body, data)
+        _send_friend_push(account_ids, title, body, data, **options)
     finally:
         close_old_connections()
 
 
-def _dispatch_friend_push(account_ids: list[int], title, body, data: dict) -> None:
+def _dispatch_friend_push(account_ids: list[int], title, body, data: dict, **options) -> None:
     """Queue best-effort push without holding the API response open for Expo."""
 
     if not getattr(settings, "FRIEND_PUSH_ASYNC", True):
-        _send_friend_push(account_ids, title, body, data)
+        _send_friend_push(account_ids, title, body, data, **options)
         return
     try:
-        _friend_push_executor.submit(_run_friend_push, list(account_ids), title, body, dict(data))
+        _friend_push_executor.submit(_run_friend_push, list(account_ids), title, body, dict(data), **options)
     except RuntimeError:
         logger.warning(
             "friend push dispatch unavailable",
@@ -3809,6 +3815,8 @@ class ContentReportView(APIView):
                 )
             if data.get("checkin_id") is not None:
                 return _checkin_not_found()
+            if data.get("message_id") is not None:
+                return _message_not_found()
             return Response(
                 {"detail": "Profile not found.", "code": "profile_not_found"},
                 status=status.HTTP_404_NOT_FOUND,
@@ -3935,6 +3943,24 @@ class ContentReportView(APIView):
                 if not checkin_visible:
                     return _checkin_not_found()
 
+            # Additive (Domluva): people invited to one ping read each other's messages
+            # without being friends, so seeing the message is what allows the report.
+            message = None
+            if data.get("message_id") is not None:
+                from .parta_views import _can_see
+
+                message = (
+                    FriendActivityMessage.objects.select_related("activity__account")
+                    .filter(public_id=data["message_id"], account=target, is_removed=False)
+                    .first()
+                )
+                if (
+                    message is None
+                    or target.pk in _blocked_account_ids(reporter)
+                    or not _can_see(message.activity, reporter)
+                ):
+                    return _message_not_found()
+
             # A profile the reporter can actually see can be reported: a public
             # profile, or a non-public one they share a friendship with. "Share a
             # friendship" includes a still-pending request in either direction, not
@@ -3946,6 +3972,7 @@ class ContentReportView(APIView):
                 or night is not None
                 or comment is not None
                 or checkin is not None
+                or message is not None
                 or target.is_public
                 or Friendship.objects.filter(
                     Q(requester=reporter, recipient=target)
@@ -3994,6 +4021,9 @@ class ContentReportView(APIView):
                     },
                 }
                 night = comment.night
+            if message is not None:
+                snapshot["message_id"] = str(message.public_id)
+                snapshot["message"] = {"body": message.body, "place": message.activity.name}
             if checkin is not None:
                 snapshot["checkin_id"] = str(checkin.public_id)
                 snapshot["checkin"] = {
@@ -4030,6 +4060,13 @@ class ContentReportView(APIView):
                 target_snapshot=snapshot,
             )
         return Response(ContentReportSerializer(report).data, status=status.HTTP_201_CREATED)
+
+
+def _message_not_found() -> Response:
+    return Response(
+        {"detail": "Message not found.", "code": "message_not_found"},
+        status=status.HTTP_404_NOT_FOUND,
+    )
 
 
 def _checkin_not_found() -> Response:
@@ -5810,7 +5847,13 @@ def _friend_signal_counts(viewer: Account, blocked_ids) -> dict[str, int]:
         .exclude(actor_id__in=blocked_ids)
         .count()
     )
-    return {"incoming_count": incoming_count, "unread_count": unread_count}
+    from .parta_chat import unread_message_count
+
+    return {
+        "incoming_count": incoming_count,
+        "unread_count": unread_count,
+        "unread_messages": unread_message_count(viewer),
+    }
 
 
 class FriendsLiveView(APIView):
@@ -7984,6 +8027,10 @@ class FriendActivityView(APIView):
                             active=True,
                         )
                     else:
+                        if activity.cache_key != cache_key:
+                            # A ping from another pub is a new invitation, so its Domluva starts empty.
+                            FriendActivityMessage.objects.filter(activity=activity).delete()
+                            FriendActivityChatState.objects.filter(activity=activity).delete()
                         activity.client_id = data["client_id"]
                         activity.cache_key = cache_key
                         activity.name = data["name"]
@@ -8068,6 +8115,9 @@ class FriendActivityView(APIView):
                     gettext_lazy("%(name)s sedí v %(pub)s. Nechceš se přidat?"),
                     {"name": actor, "pub": activity.name},
                 )
+                if activity.message:
+                    title = LocalizedText(gettext_lazy("%(name)s ti cinká"), {"name": actor})
+                    body = f"{activity.message}\n{activity.name}"
                 notif_kind = FriendNotification.Kind.FRIEND_AT_PUB
                 push_kind = "friend_at_pub"
             _bulk_create_friend_notifications(
@@ -8089,6 +8139,7 @@ class FriendActivityView(APIView):
                     "activity_id": str(activity.public_id),
                     "pub_cache_key": activity.cache_key,
                 },
+                category=INVITATION_PUSH_CATEGORY,
             )
 
         fresh = (
@@ -8146,6 +8197,7 @@ class FriendActivityRespondView(APIView):
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         response_value = serializer.validated_data["response"]
+        message_body = serializer.validated_data["message"]
 
         activity = self._load_active_activity(activity_id)
         if activity is None:
@@ -8173,7 +8225,23 @@ class FriendActivityRespondView(APIView):
                 {"detail": gettext("Tahle hláška už vyšuměla."), "code": "activity_not_found"},
                 status=status.HTTP_404_NOT_FOUND,
             )
+        from .parta_chat import (
+            ANSWER_TITLES,
+            add_message,
+            chat_push_data,
+            ghost_error,
+            message_followers,
+            push_message,
+        )
 
+        if message_body:
+            precondition = ugc_consent_precondition(request)
+            if precondition is not None:
+                return precondition
+            if request.user.ghost_mode:
+                return ghost_error()
+
+        new_message = False
         try:
             with transaction.atomic():
                 # Lock the activity row so concurrent RSVPs serialise around the
@@ -8207,6 +8275,13 @@ class FriendActivityRespondView(APIView):
                     account=request.user,
                     defaults={"response": response_value},
                 )
+                if message_body:
+                    _, new_message = add_message(
+                        activity,
+                        request.user,
+                        serializer.validated_data["message_client_id"],
+                        message_body,
+                    )
         except Exception as exc:  # noqa: BLE001
             logger.error("friends: rsvp failed: %s", exc, exc_info=True)
             return _internal_error()
@@ -8217,8 +8292,8 @@ class FriendActivityRespondView(APIView):
             actor_name = _friend_display_name(request.user)
             if isinstance(actor_name, str):
                 actor_name = actor_name[:90]
-            title = LocalizedText(gettext_lazy("%(name)s už jde za tebou"), {"name": actor_name})
-            body = activity.name[:240]
+            title = LocalizedText(ANSWER_TITLES["going"], {"name": actor_name})
+            body = message_body if new_message else activity.name[:240]
             _create_friend_notification(
                 recipient=activity.account,
                 actor=request.user,
@@ -8237,7 +8312,25 @@ class FriendActivityRespondView(APIView):
                     "kind": "friend_rsvp",
                     "activity_id": str(activity.public_id),
                     "pub_cache_key": activity.cache_key,
+                    **({"chat": True} if new_message else {}),
                 },
+            )
+        if new_message:
+            followers = message_followers(activity, request.user)
+            host_heard = newly_going
+            if not host_heard and response_value != previous and activity.account_id in followers:
+                _dispatch_friend_push(
+                    [activity.account_id],
+                    LocalizedText(ANSWER_TITLES[response_value], {"name": _friend_display_name(request.user)}),
+                    message_body,
+                    chat_push_data(activity),
+                )
+                host_heard = True
+            push_message(
+                activity,
+                request.user,
+                message_body,
+                [fid for fid in followers if not (host_heard and fid == activity.account_id)],
             )
 
         fresh = (
@@ -12407,6 +12500,10 @@ def _load_export_account(account: Account) -> Account:
                 queryset=FriendActivityResponse.objects.select_related("activity"),
             ),
             Prefetch(
+                "activity_messages",
+                queryset=FriendActivityMessage.objects.select_related("activity"),
+            ),
+            Prefetch(
                 "activity_reactions",
                 queryset=FriendActivityReaction.objects.select_related("activity"),
             ),
@@ -13101,6 +13198,16 @@ def _export_account_data(account: Account) -> dict:
                     "updated_at": _iso(row.updated_at),
                 }
                 for row in account.activity_responses.all()
+            ],
+            "messages": [
+                {
+                    "id": str(row.public_id),
+                    "activity_id": str(row.activity.public_id),
+                    "body": row.body,
+                    "removed": row.is_removed,
+                    "created_at": _iso(row.created_at),
+                }
+                for row in account.activity_messages.all()
             ],
             "home_checkins": [
                 {

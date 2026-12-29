@@ -2,7 +2,7 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 
 import { endFriendPubActivity, fetchFriendsDashboard, parseActivity, respondToActivity, type RawFriendActivity } from '@/data/friendsClient';
-import { enqueueFriendOp } from '@/data/friendsQueue';
+import { enqueueFriendOp, queueFriendOps } from '@/data/friendsQueue';
 import { savePartaPlansSnapshot } from '@/data/friendsSnapshot';
 import { fetchPartaPlans, fetchPlanDetail, parsePlanDetail } from '@/data/partaPlansClient';
 import { t } from '@/i18n';
@@ -11,6 +11,7 @@ import { dialog } from '@/newlook/ui/store';
 
 import { livePingPlans } from '../partaModel';
 import { PlanScreen } from '../PartaFlows';
+import { respondToPlan } from '../planActions';
 import { usePartaStore } from '../partaStore';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -28,13 +29,16 @@ jest.mock('react-native-reanimated', () => {
   return new Proxy({ ...lean, ...extra }, { get: (target, key) => (key in target ? target[key as keyof typeof target] : chain) });
 });
 const mockParams = { id: 'ping-mine' };
+const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn(), navigate: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({ push: mockPush, back: jest.fn(), navigate: jest.fn(), canGoBack: () => true }),
+  useFocusEffect: (effect: () => void) => jest.requireActual<typeof import('react')>('react').useEffect(effect, [effect]),
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock('@/newlook/navigation', () => ({ nvBack: jest.fn() }));
 jest.mock('expo-location', () => ({}));
 jest.mock('expo-calendar/legacy', () => ({}));
+jest.mock('../Talk', () => ({ TalkCard: () => null, TalkRow: () => null }));
 jest.mock('../PartaPhotos', () => ({ FriendPhotosSection: () => null, PartaPhotoStrip: () => null }));
 jest.mock('../../stamgast/placeStore', () => ({ useNvPlaceStore: { getState: () => ({ setOutside: jest.fn() }) } }));
 jest.mock('@/newlook/components/Icon', () => ({ Icon: () => null }));
@@ -47,6 +51,7 @@ jest.mock('@/data/friendsSnapshot', () => ({
 }));
 jest.mock('@/data/friendsQueue', () => ({
   enqueueFriendOp: jest.fn(async () => undefined),
+  queueFriendOps: jest.fn(async () => undefined),
   isRetriableFriendError: (result: { code: string }) => result.code === 'network',
 }));
 jest.mock('@/data/friendsClient', () => ({
@@ -150,18 +155,35 @@ describe('live pub pings in Parta', () => {
     expect(saved.map((plan) => plan.id)).toEqual(['plan-now']);
   });
 
-  it("answers a friend's ping with Jdu and keeps the answer offline", async () => {
+  it("opens the answer to a friend's ping from its ticket", async () => {
+    await loadParta();
+    const renderer = await renderPlan('ping-friend', false);
+    expect(texts(renderer)).toEqual(expect.arrayContaining([t.nv.parta.answer, 'Jana']));
+    const answer = renderer.root.find((n: any) => n.props.testID === 'ticket-answer' && typeof n.props.onPress === 'function' && n.props.accessibilityRole === 'button');
+    act(() => answer.props.onPress());
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/nv/odpoved', params: { id: 'ping-friend' } });
+  });
+
+  it('keeps an answer and its message for later without a signal, under one client id', async () => {
     await loadParta();
     (respondToActivity as jest.Mock).mockResolvedValue({ ok: false, code: 'network', detail: '' });
-    const renderer = await renderPlan('ping-friend', false);
-    const all = texts(renderer);
-    expect(all).toEqual(expect.arrayContaining([t.nv.parta.rsvpGoing, t.nv.parta.rsvpMaybe, 'Jana']));
+    const plan = usePartaStore.getState().plans!.find((p) => p.id === 'ping-friend')!;
+    await expect(respondToPlan(plan, 'going', 'Za 20 minut.')).resolves.toBe('queued');
+    const { clientId } = (respondToActivity as jest.Mock).mock.calls[0][2];
+    expect(queueFriendOps).toHaveBeenCalledWith([
+      { op: 'rsvp', activityId: 'ping-friend', response: 'going' },
+      expect.objectContaining({ op: 'talk-message', activityId: 'ping-friend', clientId, body: 'Za 20 minut.' }),
+    ]);
+    expect(usePartaStore.getState().plans?.find((p) => p.id === 'ping-friend')?.myResponse).toBe('going');
+  });
 
-    const going = renderer.root.find((n: any) => typeof n.props.onPress === 'function' && texts({ root: n }).includes(t.nv.parta.rsvpGoing));
-    await act(async () => going.props.onPress());
-    expect(respondToActivity).toHaveBeenCalledWith('ping-friend', 'going');
-    expect(enqueueFriendOp).toHaveBeenCalledWith({ op: 'rsvp', activityId: 'ping-friend', response: 'going' });
-    expect(usePartaStore.getState().plans?.find((plan) => plan.id === 'ping-friend')?.myResponse).toBe('going');
+  it('takes the answer back when the server refuses it', async () => {
+    await loadParta();
+    (respondToActivity as jest.Mock).mockResolvedValue({ ok: false, code: 'activity_not_found', detail: 'Pryč' });
+    const plan = usePartaStore.getState().plans!.find((p) => p.id === 'ping-friend')!;
+    await expect(respondToPlan(plan, 'going')).resolves.toBe('refused');
+    expect(usePartaStore.getState().plans?.find((p) => p.id === 'ping-friend')?.myResponse).toBeNull();
+    expect(queueFriendOps).not.toHaveBeenCalled();
   });
 
   it('lets me end my own ping without signal, and does not offer to edit it', async () => {
