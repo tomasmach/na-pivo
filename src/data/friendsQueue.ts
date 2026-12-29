@@ -334,6 +334,17 @@ async function flushUnlocked(signal: AbortSignal): Promise<void> {
  * key (last write wins). Never throws.
  */
 export async function enqueueFriendOp(item: FriendQueueItem): Promise<void> {
+  await storeFriendOp(item);
+  await flushFriendsQueue();
+}
+
+/** Like {@link enqueueFriendOp} for a screen that must not wait: returns once the ops are saved, delivery goes on behind it. */
+export async function queueFriendOps(items: FriendQueueItem[]): Promise<void> {
+  for (const item of items) await storeFriendOp(item);
+  void flushFriendsQueue();
+}
+
+async function storeFriendOp(item: FriendQueueItem): Promise<void> {
   if (item.op === 'activity' && !item.payload.scheduledFor) {
     item = { ...item, payload: { ...item.payload, startedAt: item.payload.startedAt ?? new Date().toISOString() } };
   }
@@ -345,7 +356,6 @@ export async function enqueueFriendOp(item: FriendQueueItem): Promise<void> {
     deduped.push(item);
     await saveQueue(deduped.slice(-MAX_QUEUE_LENGTH));
   });
-  await flushFriendsQueue();
 }
 
 function isFinishedBroadcast(item: Extract<FriendQueueItem, { op: 'activity' }>): boolean {

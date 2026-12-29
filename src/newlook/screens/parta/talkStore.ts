@@ -112,14 +112,16 @@ export function reloadTalk(id: string): Promise<void> {
 }
 
 export async function markTalkRead(id: string, readMessageId: string): Promise<void> {
+  const generation = snapshotGeneration();
   usePartaStore.getState().patchChat(id, { unread: 0 });
   const res = await updateTalk(id, { readMessageId });
-  if (res.ok) usePartaSignalStore.getState().setUnreadMessages(res.unreadMessages);
+  if (res.ok && generation === snapshotGeneration()) usePartaSignalStore.getState().setUnreadMessages(res.unreadMessages);
 }
 
 /** The newest unread message of a talk I follow, for the counter: whoever sits in a pub has that screen open. */
-export function newestUnreadTalk(rows: readonly FriendPubActivity[]): FriendPubActivity | null {
+export function newestUnreadTalk(rows: readonly FriendPubActivity[], now = Date.now()): FriendPubActivity | null {
   return rows
+    .filter((row) => Date.parse(row.expiresAt) > now)
     .filter((row) => row.chat && row.chat.unread > 0 && !row.chat.muted && !row.chat.last.isMine && row.myResponse !== 'cant')
     .reduce<FriendPubActivity | null>((best, row) => (!best || Date.parse(row.chat!.last.createdAt) > Date.parse(best.chat!.last.createdAt) ? row : best), null);
 }

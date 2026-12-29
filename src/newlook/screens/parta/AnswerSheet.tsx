@@ -32,8 +32,18 @@ export function AnswerSheet() {
   const draftKey = `answer:${id}`;
   const draft = useTalkStore((st) => st.drafts[draftKey] ?? '');
   const [picked, setPicked] = useState<ActivityResponseKind | null>(null);
-  const [busy, setBusy] = useState(false);
+  /** The message on its way; the field keeps showing it while the draft is already gone. */
+  const [onItsWay, setOnItsWay] = useState<string | null>(null);
+  const busy = onItsWay !== null;
   const sending = useRef(false);
+  // Closed while a request runs, the sheet must not close the screen under it afterwards.
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
 
   // Opened from a talk before Parta loaded, the ticket is not in memory yet.
   const missing = !plan;
@@ -44,6 +54,7 @@ export function AnswerSheet() {
         usePartaStore.getState().upsertPlan(detail.plan);
         return;
       }
+      if (!open.current) return;
       toast({ kind: 'error', title: detail === 'gone' ? t.nv.parta.planGone : t.nv.parta.failed, icon: 'circle-alert' });
       nvBack(router);
     });
@@ -56,19 +67,24 @@ export function AnswerSheet() {
   async function send() {
     if (!plan || !answer || sending.current) return;
     sending.current = true;
-    setBusy(true);
+    setOnItsWay(message);
+    const { setDraft } = useTalkStore.getState();
+    // Gone from the draft while it is on its way, so opening the sheet again cannot send it twice.
+    setDraft(draftKey, '');
     const outcome = await respondToPlan(plan, answer, message);
     sending.current = false;
-    setBusy(false);
-    if (outcome === 'refused') return;
-    useTalkStore.getState().setDraft(draftKey, '');
+    if (outcome === 'refused') {
+      setDraft(draftKey, message);
+      setOnItsWay(null);
+      return;
+    }
     toast(
       outcome === 'queued'
         ? { kind: 'offline', title: t.nv.parta.answerQueued, icon: 'cloud-off' }
         : { kind: 'saved', title: t.nv.parta.answerSent, icon: 'check' },
     );
     void reloadTalk(id);
-    nvBack(router);
+    if (open.current) nvBack(router);
   }
 
   return (
@@ -101,7 +117,8 @@ export function AnswerSheet() {
       <View style={{ gap: 10 }}>
         <Input
           testID="answer-message"
-          value={draft}
+          value={onItsWay ?? draft}
+          editable={!busy}
           onChangeText={(text) => useTalkStore.getState().setDraft(draftKey, text)}
           placeholder={t.nv.parta.answerPlaceholder}
           accessibilityLabel={t.nv.parta.answerPlaceholder}

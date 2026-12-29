@@ -8,7 +8,7 @@ import {
   type ActivityResponseKind,
   type FriendProfile,
 } from '@/data/friendsClient';
-import { enqueueFriendOp, isRetriableFriendError } from '@/data/friendsQueue';
+import { enqueueFriendOp, isRetriableFriendError, queueFriendOps } from '@/data/friendsQueue';
 import { snapshotGeneration } from '@/data/friendsSnapshot';
 import type { PartaPlan } from '@/data/partaPlansClient';
 import { t } from '@/i18n';
@@ -84,8 +84,11 @@ export async function respondToPlan(plan: Pick<PartaPlan, 'id' | 'myResponse'>, 
   // Signed out meanwhile: neither the answer nor the message belongs to the next account.
   if (generation !== snapshotGeneration()) return 'refused';
   if (isRetriableFriendError(result)) {
-    await enqueueFriendOp({ op: 'rsvp', activityId: plan.id, response });
-    if (message) await enqueueFriendOp({ op: 'talk-message', activityId: plan.id, clientId, body: message, at: new Date().toISOString() });
+    // A connection that carries nothing takes the whole timeout again, so the sheet does not wait for the delivery.
+    await queueFriendOps([
+      { op: 'rsvp', activityId: plan.id, response },
+      ...(message ? [{ op: 'talk-message' as const, activityId: plan.id, clientId, body: message, at: new Date().toISOString() }] : []),
+    ]);
     return 'queued';
   }
   store.setMyResponse(plan.id, plan.myResponse);

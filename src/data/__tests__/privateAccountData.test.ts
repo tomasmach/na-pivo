@@ -12,6 +12,9 @@ import { usePubRatingsStore } from '@/stores/pubRatingsStore';
 import { usePubStore } from '@/stores/pubStore';
 import { useTallyStore, type TallySession } from '@/stores/tallyStore';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { usePartaStore } from '@/newlook/screens/parta/partaStore';
+import { useTalkStore } from '@/newlook/screens/parta/talkStore';
+import { usePartaSignalStore } from '@/stores/partaSignalStore';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -284,4 +287,16 @@ it('drops a photo list that was still loading for the outgoing account', async (
   expect(useBeerPhotosStore.getState().photos).toEqual([]);
   expect((await AsyncStorage.getItem('na-pivo-beer-photos')) ?? '').not.toContain('client-a');
   fetchPhotos.mockRestore();
+});
+
+it('leaves no friends, messages or drafts for the next account to see', async () => {
+  usePartaStore.setState({ plans: [{ id: 'ping' }] as never, pingIds: ['ping'], dashboard: { friends: [] } as never });
+  useTalkStore.setState({ talks: { ping: {} as never }, drafts: { ping: 'rozepsané' } });
+  usePartaSignalStore.getState().setUnreadMessages(2);
+
+  await clearLocalPrivateAccountData();
+
+  expect(usePartaStore.getState()).toMatchObject({ plans: null, pingIds: [], dashboard: null });
+  expect(useTalkStore.getState()).toMatchObject({ talks: {}, drafts: {} });
+  expect(usePartaSignalStore.getState().unreadMessages).toBe(0);
 });

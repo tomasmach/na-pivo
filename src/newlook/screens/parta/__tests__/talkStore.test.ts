@@ -25,7 +25,7 @@ const serverHas = (...messages: ReturnType<typeof message>[]) =>
 
 function row(id: string, unread: number, extra: Partial<RawFriendActivity> = {}, at = '2026-12-29T18:47:00Z') {
   const chat = unread < 0 ? null : { count: 3, unread, muted: false, last: { account: { id: 'k' }, is_mine: false, body: 'Ahoj', created_at: at } };
-  return parseActivity({ id, chat, ...extra } as RawFriendActivity);
+  return parseActivity({ id, chat, expires_at: '2026-12-29T22:42:00Z', ...extra } as RawFriendActivity);
 }
 
 beforeEach(() => {
@@ -81,7 +81,10 @@ describe('which talks call for attention', () => {
   });
 
   it('offers the counter the newest unread message', () => {
-    expect(newestUnreadTalk([...rows, row('later', 1, {}, '2026-12-29T19:00:00Z')])?.id).toBe('later');
-    expect(newestUnreadTalk([row('quiet', 0), muted])).toBeNull();
+    const now = Date.parse('2026-12-29T19:05:00Z');
+    expect(newestUnreadTalk([...rows, row('later', 1, {}, '2026-12-29T19:00:00Z')], now)?.id).toBe('later');
+    expect(newestUnreadTalk([row('quiet', 0), muted], now)).toBeNull();
+    // The saved copy still holds last night's ping when the phone has no signal.
+    expect(newestUnreadTalk(rows, Date.parse('2026-12-30T10:00:00Z'))).toBeNull();
   });
 });

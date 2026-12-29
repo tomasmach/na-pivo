@@ -2,7 +2,7 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 
 import { endFriendPubActivity, fetchFriendsDashboard, parseActivity, respondToActivity, type RawFriendActivity } from '@/data/friendsClient';
-import { enqueueFriendOp } from '@/data/friendsQueue';
+import { enqueueFriendOp, queueFriendOps } from '@/data/friendsQueue';
 import { savePartaPlansSnapshot } from '@/data/friendsSnapshot';
 import { fetchPartaPlans, fetchPlanDetail, parsePlanDetail } from '@/data/partaPlansClient';
 import { t } from '@/i18n';
@@ -51,6 +51,7 @@ jest.mock('@/data/friendsSnapshot', () => ({
 }));
 jest.mock('@/data/friendsQueue', () => ({
   enqueueFriendOp: jest.fn(async () => undefined),
+  queueFriendOps: jest.fn(async () => undefined),
   isRetriableFriendError: (result: { code: string }) => result.code === 'network',
 }));
 jest.mock('@/data/friendsClient', () => ({
@@ -169,8 +170,10 @@ describe('live pub pings in Parta', () => {
     const plan = usePartaStore.getState().plans!.find((p) => p.id === 'ping-friend')!;
     await expect(respondToPlan(plan, 'going', 'Za 20 minut.')).resolves.toBe('queued');
     const { clientId } = (respondToActivity as jest.Mock).mock.calls[0][2];
-    expect(enqueueFriendOp).toHaveBeenCalledWith({ op: 'rsvp', activityId: 'ping-friend', response: 'going' });
-    expect(enqueueFriendOp).toHaveBeenCalledWith(expect.objectContaining({ op: 'talk-message', activityId: 'ping-friend', clientId, body: 'Za 20 minut.' }));
+    expect(queueFriendOps).toHaveBeenCalledWith([
+      { op: 'rsvp', activityId: 'ping-friend', response: 'going' },
+      expect.objectContaining({ op: 'talk-message', activityId: 'ping-friend', clientId, body: 'Za 20 minut.' }),
+    ]);
     expect(usePartaStore.getState().plans?.find((p) => p.id === 'ping-friend')?.myResponse).toBe('going');
   });
 
@@ -180,7 +183,7 @@ describe('live pub pings in Parta', () => {
     const plan = usePartaStore.getState().plans!.find((p) => p.id === 'ping-friend')!;
     await expect(respondToPlan(plan, 'going')).resolves.toBe('refused');
     expect(usePartaStore.getState().plans?.find((p) => p.id === 'ping-friend')?.myResponse).toBeNull();
-    expect(enqueueFriendOp).not.toHaveBeenCalled();
+    expect(queueFriendOps).not.toHaveBeenCalled();
   });
 
   it('lets me end my own ping without signal, and does not offer to edit it', async () => {

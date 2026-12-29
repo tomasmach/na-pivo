@@ -20,8 +20,8 @@ export async function sendMessage(activityId: string, body: string): Promise<voi
   // Signed out meanwhile: the text belongs to the previous account.
   if (generation !== snapshotGeneration()) return;
   if (result.ok) {
+    // It stays on screen as "sending" until a load brings the delivered copy.
     await reloadTalk(activityId);
-    dropPending(activityId, clientId);
     return;
   }
   if (isRetriableFriendError(result)) {
@@ -87,8 +87,10 @@ export function askMute(activityId: string, muted: boolean): void {
       {
         label: muted ? t.nv.parta.talkUnmute : t.nv.parta.talkMute,
         kind: 'primary',
-        onPress: () =>
+        onPress: () => {
+          const generation = snapshotGeneration();
           void updateTalk(activityId, { muted: !muted }).then((res) => {
+            if (generation !== snapshotGeneration()) return;
             if (!res.ok) {
               toast({ kind: 'error', title: res.detail, icon: 'circle-alert' });
               return;
@@ -97,7 +99,8 @@ export function askMute(activityId: string, muted: boolean): void {
             usePartaStore.getState().patchChat(activityId, { muted: !muted });
             toast({ kind: 'saved', title: muted ? t.nv.parta.talkUnmuted : t.nv.parta.talkMuted, icon: muted ? 'bell-ring' : 'bell-off' });
             void reloadTalk(activityId);
-          }),
+          });
+        },
       },
     ],
   });
