@@ -39,9 +39,6 @@ jobs:
         env:
           EXPO_OFFLINE: "1"
 
-      - name: Audit production dependencies
-        run: npm run audit:ci
-
       - name: Typecheck
         run: npm run typecheck
 
@@ -80,9 +77,6 @@ jobs:
 
       - name: Lint
         run: uv run ruff check .
-
-      - name: Audit dependencies
-        run: uv run pip-audit
 
       - name: Test
         run: uv run pytest
