@@ -46,8 +46,9 @@ it('lights the badge when only I am at a pub', async () => {
     my_active_activity: activity,
     incoming_count: 2,
     unread_count: 1,
+    unread_messages: 3,
   });
-  expect(await fetchPartaBadge()).toEqual({ incomingCount: 2, unreadCount: 1, liveNow: true });
+  expect(await fetchPartaBadge()).toEqual({ incomingCount: 2, unreadCount: 1, unreadMessages: 3, liveNow: true });
   expect(fetchMock.mock.calls[0][0]).toBe('http://localhost/v1/friends/live?view=badge');
 
   answer(500, {});

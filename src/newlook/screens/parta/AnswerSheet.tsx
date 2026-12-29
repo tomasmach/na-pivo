@@ -18,6 +18,9 @@ import { usePartaStore } from './partaStore';
 import { respondToPlan } from './planActions';
 import { reloadTalk, useTalkStore } from './talkStore';
 
+/** iOS cuts off the caron of a closing "ď", which reaches past the letter's own width. */
+const NBSP = '\u00A0';
+
 const ANSWERS: { key: ActivityResponseKind; label: () => string; icon: IconName }[] = [
   { key: 'going', label: () => t.nv.parta.rsvpGoing, icon: 'check' },
   { key: 'maybe', label: () => t.nv.parta.rsvpMaybe, icon: 'circle-question-mark' },
@@ -90,7 +93,7 @@ export function AnswerSheet() {
   return (
     <Sheet
       title={t.nv.parta.answerTitle}
-      footer={<Button testID="answer-send" label={t.nv.parta.answerSend} icon="send" height={56} disabled={!plan || !answer || unchanged || busy} onPress={() => void send()} />}
+      footer={<Button testID="answer-send" label={`${t.nv.parta.answerSend}${NBSP}`} icon="send" height={56} disabled={!plan || !answer || unchanged || busy} onPress={() => void send()} />}
     >
       <View accessibilityRole="radiogroup" style={[s.row, { gap: 6 }]}>
         {ANSWERS.map((a) => {

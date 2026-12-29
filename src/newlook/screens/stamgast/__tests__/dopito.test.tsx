@@ -44,6 +44,7 @@ jest.mock('@/newlook/screens/tour/TourScreens', () => ({ TourRunContent: () => n
 jest.mock('@/newlook/screens/stamgast/DiaryView', () => ({ DiaryView: () => null }));
 jest.mock('@/newlook/screens/parta/FriendEveningCard', () => ({ FriendEveningCard: () => null, leaveFriendHome: jest.fn(), useFriendHomeEvening: () => null }));
 jest.mock('@/newlook/screens/parta/tablemates', () => ({ useTablemates: () => [] }));
+jest.mock('@/newlook/screens/parta/Talk', () => ({ CounterTalk: () => null }));
 jest.mock('@/data/beersClient', () => ({
   fetchBeerPage: jest.fn(async () => ({ productKey: 'pilsner-urquell', styleSettled: false, myStyle: null, degree: 12, myDegree: null })),
   submitBeerStyle: jest.fn(async () => true),

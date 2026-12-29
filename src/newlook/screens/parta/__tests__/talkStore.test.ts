@@ -1,5 +1,6 @@
 import { parseActivity, type RawFriendActivity } from '@/data/friendsClient';
 import { queuedTalkMessages } from '@/data/friendsQueue';
+import { snapshotGeneration } from '@/data/friendsSnapshot';
 import { fetchTalk, parseTalk } from '@/data/partaChatClient';
 
 import { unreadMessages } from '../partaStore';
@@ -12,12 +13,10 @@ jest.mock('@/data/friendsSnapshot', () => ({
   loadFriendsDashboardSnapshot: jest.fn(async () => null),
   loadPartaPlansSnapshot: jest.fn(async () => null),
   savePartaPlansSnapshot: jest.fn(async () => undefined),
-  snapshotGeneration: () => mockGeneration,
+  snapshotGeneration: jest.fn(() => 0),
 }));
 jest.mock('@/data/friendsQueue', () => ({ queuedTalkMessages: jest.fn(async () => []), flushFriendsQueue: jest.fn(async () => undefined) }));
 jest.mock('@/data/partaChatClient', () => ({ ...jest.requireActual('@/data/partaChatClient'), fetchTalk: jest.fn() }));
-
-let mockGeneration = 0;
 
 const message = (id: string, clientId: string | null = null) => ({ id, client_id: clientId, account: { id: 'k', display_name: 'Klára' }, is_mine: clientId !== null, body: id, created_at: '2026-12-29T18:47:00Z' });
 const serverHas = (...messages: ReturnType<typeof message>[]) =>
@@ -29,7 +28,7 @@ function row(id: string, unread: number, extra: Partial<RawFriendActivity> = {},
 }
 
 beforeEach(() => {
-  mockGeneration = 0;
+  (snapshotGeneration as jest.Mock).mockReturnValue(0);
   useTalkStore.setState({ generation: 0, talks: {}, drafts: {} });
   (queuedTalkMessages as jest.Mock).mockResolvedValue([]);
 });
@@ -59,7 +58,7 @@ describe('my messages on their way', () => {
     serverHas(message('m1'));
     await loadTalk('p');
     useTalkStore.getState().setDraft('p', 'rozepsané');
-    mockGeneration = 1;
+    (snapshotGeneration as jest.Mock).mockReturnValue(1);
     (fetchTalk as jest.Mock).mockResolvedValue({ status: 'gone' });
     await loadTalk('q');
     expect(useTalkStore.getState().talks.p).toBeUndefined();
