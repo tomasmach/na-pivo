@@ -172,7 +172,7 @@ def test_host_and_invitees_see_guests_in_the_app_without_changing_released_field
 
     rsvp = party["api"].post(f"/v1/friends/pub-activity/{plan['id']}/respond", {"response": "going"},
                              format="json", **_auth(party["jana"][0])).json()
-    assert set(rsvp) == RELEASED_ACTIVITY_KEYS
+    assert set(rsvp) == RELEASED_ACTIVITY_KEYS | {"chat"}
     dashboard = party["api"].get("/v1/friends", **_auth(party["jana"][0])).json()
     released_plan = next(row for row in dashboard["plans"] if row["id"] == plan["id"])
     assert "guests" not in released_plan and "invite_url" not in released_plan

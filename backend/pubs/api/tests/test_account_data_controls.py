@@ -1280,7 +1280,7 @@ def test_account_export_reuses_loaded_auth_relations(client):
     assert sum('"pubs_emailcredential"' in sql for sql in select_queries) == 1
     assert sum('"pubs_authidentity"' in sql for sql in select_queries) == 1
     assert sum('"pubs_offlinemutationtombstone"' in sql for sql in select_queries) == 1
-    assert len(queries.captured_queries) <= 47
+    assert len(queries.captured_queries) <= 48
 
 
 @pytest.mark.django_db
@@ -2016,6 +2016,7 @@ def test_account_export_maps_every_account_reverse_accessor_explicitly():
         "received_friendships": "social.friendships[*].recipient_id",
         "friend_pub_activities": "social.friend_activities[*].id",
         "activity_responses": "social.rsvp[*].response",
+        "activity_messages": "social.messages[*].body",
         "home_checkins": "social.home_checkins[*].activity_id",
         "activity_reactions": "social.reactions[?target=friend_activity].kind",
         "visit_reactions": "social.reactions[?target=friend_presence].kind",
@@ -2077,6 +2078,10 @@ def test_account_export_maps_every_account_reverse_accessor_explicitly():
         ),
         "export_jobs": (
             "secret/operational row: internal export job bookkeeping, not user data"
+        ),
+        "activity_chat_states": (
+            "secret/operational row: read marks and mutes of a ping's talk, deleted with "
+            "the ping a few days after it ends"
         ),
         "pending_beer_photo_file_deletions": (
             "secret/operational row: storage cleanup queue, invisible to the account"

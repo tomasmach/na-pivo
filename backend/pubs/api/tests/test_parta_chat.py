@@ -236,6 +236,15 @@ def test_an_invisible_author_is_asked_to_show_up_first(party):
     assert tonda.answer(ping, "going").status_code == status.HTTP_200_OK
 
 
+def test_my_export_holds_my_messages_only(party):
+    klara, tonda, _ = party
+    ping = klara.ping()
+    klara.say(ping, "Sedím vzadu.")
+    tonda.say(ping, "Jdu")
+    export = tonda.client.get("/v1/account/export").json()
+    assert [m["body"] for m in export["social"]["messages"]] == ["Jdu"]
+
+
 def test_a_reported_message_can_be_hidden_by_the_admin(party):
     klara, tonda, marek = party
     ping = klara.ping()

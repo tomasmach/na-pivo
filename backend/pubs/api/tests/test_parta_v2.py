@@ -532,7 +532,8 @@ def test_the_light_live_views_repeat_the_full_answer_with_fewer_queries(client, 
     assert full["my_active_activity"] is not None
     assert on_map == {"active_friends": full["active_friends"]}
     assert badge == {
-        key: full[key] for key in ("active_friends", "my_active_activity", "incoming_count", "unread_count")
+        key: full[key]
+        for key in ("active_friends", "my_active_activity", "incoming_count", "unread_count", "unread_messages")
     }
     assert map_queries < badge_queries < full_queries
     assert get("?view=unknown")[0] == full
