@@ -277,16 +277,26 @@ export const profilCs = {
     privacy: 'Zásady soukromí',
     footer: 'Bez reklam · Bez placení',
   },
-  letter: {
-    title: 'Předělal jsem to. Celý.',
-    paragraphs: [
-      'Původní vzhled se mi přestal líbit, tak jsem appku redesignoval. Nebyly to dva prompty, ale **dva týdny práce**. Dělám ji sám jako koníček a chci, aby dělala radost mně i tobě.',
-      'Jestli se ti nový vzhled nebude vůbec líbit, **fakt mě to mrzí**. Když ti vadí něco konkrétního, ozvi se mi přes **„Napiš\u00a0mi“** v Nastavení. Rád si to přečtu a zkusím to vylepšit.',
-      'Po takhle velký změně se sem tam může objevit chyba. Když na nějakou narazíš, rád se o ní dozvím a **opravím ji co nejdřív**.',
-      'S appkou mám **velký plány** a teď na ní chci pořádně máknout.',
-      'A hlavně **díky, že tu pořád jsi**. Moc si toho vážím.',
+  news: {
+    title: 'Co je nového',
+    items: [
+      {
+        title: 'Domluva',
+        text: 'K\u00a0odpovědi na cinknutí nebo pozvánku přidáš vzkaz a\u00a0všichni pozvaní si spolu můžou psát. Jdu, Možná nebo Nemůžu ťukneš rovnou v\u00a0oznámení.',
+      },
+      {
+        title: 'Žebříček party',
+        text: 'Kdo z\u00a0vás dal nejvíc piv a\u00a0obešel nejvíc hospod. Najdeš ho v\u00a0Partě.',
+      },
+      {
+        title: 'Navštíveno',
+        text: 'Na stránce hospody si odškrtneš i\u00a0ty, které znáš z\u00a0doby před appkou. Na mapě mají fajfku.',
+      },
+      {
+        title: 'Opravy',
+        text: 'Focení do deníčku na iPhonu už neskončí prázdným oknem. Mapa a\u00a0kompas líp poznají, co má zrovna otevřeno. Počítadlo si po restartu pamatuje, kde sedíš.',
+      },
     ],
-    signature: 'Na zdraví, Mach',
     done: 'Jdu na pivo',
   },
   onboarding: {
