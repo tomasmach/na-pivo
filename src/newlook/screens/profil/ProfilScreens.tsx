@@ -32,6 +32,7 @@ import {
 } from '@/data/friendsClient';
 import { enqueueFriendOp, isRetriableFriendError } from '@/data/friendsQueue';
 import { loadFriendsDashboardSnapshot } from '@/data/friendsSnapshot';
+import { localReleaseNote } from '@/data/localReleaseNote';
 import { fetchAllReleaseNotes, getCurrentAppVersion, type ReleaseNote } from '@/data/releaseNotesClient';
 import { isAppleSignInSupported, isGoogleSignInConfigured } from '@/data/socialAuth';
 import { trackClientEvent } from '@/data/telemetryClient';
@@ -2704,9 +2705,11 @@ export function NapisMiScreen() {
 
 export function OAppceScreen() {
   const version = getCurrentAppVersion();
-  const [notes, setNotes] = useState<ReleaseNote | null | 'loading' | 'error'>('loading');
+  const [bundled] = useState(() => (version ? localReleaseNote(version) : null));
+  const [notes, setNotes] = useState<ReleaseNote | null | 'loading' | 'error'>(bundled ?? 'loading');
 
   useEffect(() => {
+    if (bundled) return;
     const controller = new AbortController();
     void fetchAllReleaseNotes(controller.signal).then((result) => {
       if (controller.signal.aborted) return;
@@ -2714,7 +2717,7 @@ export function OAppceScreen() {
       setNotes(result.notes.find((note) => note.version === version) ?? result.notes[0] ?? null);
     });
     return () => controller.abort();
-  }, [version]);
+  }, [bundled, version]);
 
   const items = notes && typeof notes === 'object' ? notes.items.filter((item) => item.text.trim()) : [];
   return (

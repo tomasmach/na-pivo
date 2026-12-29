@@ -99,9 +99,9 @@ async function loadAsked(): Promise<Loaded> {
   return loaded;
 }
 
-const LETTER: ReleaseNote = { version: '2.5.0', title: '', items: [], pager: true };
+const NEWS: ReleaseNote = { version: '2.5.3', title: '', items: [] };
 
-describe('redesign letter after the 2.5.0 update', () => {
+describe('release news after the 2.5.3 update', () => {
   it('waits for the release check, then opens before every other sheet', async () => {
     const { useProfilWatchers, release } = load();
     release.setState({ checkSettled: false });
@@ -109,24 +109,24 @@ describe('redesign letter after the 2.5.0 update', () => {
     await flush();
     expect(mockPush).not.toHaveBeenCalled();
 
-    await act(async () => release.setState({ checkSettled: true, pendingNote: LETTER }));
+    await act(async () => release.setState({ checkSettled: true, pendingNote: NEWS }));
     await flush();
-    expect(mockPush.mock.calls).toEqual([['/nv/vzkaz']]);
+    expect(mockPush.mock.calls).toEqual([['/nv/novinky']]);
 
-    mockPath = '/nv/vzkaz';
+    mockPath = '/nv/novinky';
     await view.rerender({});
     await act(async () => release.getState().dismissNote());
     mockPath = '/nv/kompas';
     await view.rerender({});
     await flush();
-    expect(mockPush.mock.calls).toEqual([['/nv/vzkaz'], ['/nv/verejne-noci']]);
-    expect(release.getState().lastSeenVersion).toBe('2.5.0');
+    expect(mockPush.mock.calls).toEqual([['/nv/novinky'], ['/nv/verejne-noci']]);
+    expect(release.getState().lastSeenVersion).toBe('2.5.3');
   });
 
   it('waits out the welcome session', async () => {
     const { useProfilWatchers, onboarding, release } = load();
     onboarding.setState({ firstLaunchSession: true });
-    release.setState({ pendingNote: LETTER });
+    release.setState({ pendingNote: NEWS });
     await renderHook(() => useProfilWatchers());
     await flush();
     expect(mockPush).not.toHaveBeenCalled();

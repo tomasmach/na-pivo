@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { usePathname, useRouter, type Href } from 'expo-router';
 
 import { isLocalE2E } from '@/data/localE2E';
-import { REDESIGN_LETTER_VERSION } from '@/data/localReleaseNote';
+import { BUNDLED_NOTE_VERSION } from '@/data/localReleaseNote';
 import { getCurrentAppVersion } from '@/data/releaseNotesClient';
 import { t } from '@/i18n';
 import {
@@ -33,7 +33,7 @@ let levelCheck: string | null = null;
 let nudgeChecked = false;
 let reminderChecked = false;
 let publicNightsChecked = false;
-let letterOpened = false;
+let newsOpened = false;
 let wrappedChecked: string | null = null;
 let wrappedReady: string | null = null;
 let openSheet: string | null = null;
@@ -48,7 +48,7 @@ function release(id: string) {
  * toast when a badge goes up, the level-up sheet once per new level, the
  * one-time ask to post nights publicly, the beer year once per install when it
  * has loaded with beers in it, and the pub-reminder offer and the nickname
- * prompt once per app version. The redesign letter comes before all of them, so
+ * prompt once per app version. The release news comes before all of them, so
  * they wait until the release check settles. Sheets only open over a tab, one at
  * a time: each holds the launch-modal mutex until the user is back on a tab.
  */
@@ -63,7 +63,7 @@ export function useProfilWatchers() {
   const remindersOn = useSettingsStore((s) => s.pubReminderEnabled);
   const holder = useLaunchModalMutex((s) => s.holder);
   const releaseSettled = useReleaseStore((s) => s.checkSettled);
-  const letterPending = useReleaseStore((s) => s.pendingNote?.version === REDESIGN_LETTER_VERSION);
+  const newsPending = useReleaseStore((s) => s.pendingNote?.version === BUNDLED_NOTE_VERSION);
   const states = useAccountBadges();
   const { xp, isSignedIn } = useMe();
   const level = xp?.level ?? null;
@@ -103,10 +103,10 @@ export function useProfilWatchers() {
 
     if (!releaseSettled) return;
 
-    if (onTab && letterPending && !firstLaunch && !letterOpened) {
-      if (useLaunchModalMutex.getState().claim('letter')) {
-        letterOpened = true;
-        open('letter', '/nv/vzkaz');
+    if (onTab && newsPending && !firstLaunch && !newsOpened) {
+      if (useLaunchModalMutex.getState().claim('news')) {
+        newsOpened = true;
+        open('news', '/nv/novinky');
       }
     }
 
@@ -186,5 +186,5 @@ export function useProfilWatchers() {
         });
       }
     }
-  }, [accountId, firstLaunch, holder, isSignedIn, letterPending, level, needsNickname, onTab, releaseSettled, remindersOn, router, sessionAccount, wrappedLoaded]);
+  }, [accountId, firstLaunch, holder, isSignedIn, newsPending, level, needsNickname, onTab, releaseSettled, remindersOn, router, sessionAccount, wrappedLoaded]);
 }
