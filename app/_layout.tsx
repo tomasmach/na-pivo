@@ -79,6 +79,7 @@ import {
   consumeInitialPubReminderTap,
   initializePubReminderNotifications,
   refreshPubReminderGeofences,
+  registerInvitationActions,
   subscribeFriendPushReceived,
   subscribePubReminderTap,
   type FriendTapPayload,
@@ -104,6 +105,7 @@ import {
 } from '@/notifications/closingTimeReminder';
 import { initializeHomeTransitReminder } from '@/notifications/homeTransitReminder';
 import { initializeHomeTransit, refreshHomeTransit } from '@/transit/homeTransitSync';
+import { answerFromPush } from '@/newlook/screens/parta/planActions';
 import { C as NewLookColors, FontFiles as NewLookFontFiles } from '@/newlook/theme';
 import { hydratePubsSnapshot } from '@/data/pubs';
 import { autopublishClosedNight } from '@/data/nightAutopublish';
@@ -163,6 +165,7 @@ function seedPartaBadge(): void {
     usePartaSignalStore.getState().setSignal({
       pendingRequests: badge.incomingCount,
       unread: badge.unreadCount,
+      unreadMessages: badge.unreadMessages,
       liveNow: badge.liveNow,
     });
   });
@@ -270,8 +273,12 @@ export default function RootLayout() {
     const navigateToCounter = () => router.push('/nv/stamgast' as Href);
     // A friend push tap forces a Parta refresh (and scroll to its payload row).
     const navigateToFriends = (payload?: FriendTapPayload) => {
-      usePartaSignalStore.getState().requestRefresh(payload ?? undefined);
       router.push('/nv/parta' as Href);
+      // An answer given under the push goes first, so the ticket opens already answered.
+      const answered = payload?.activityId && payload.answer ? answerFromPush(payload.activityId, payload.answer) : null;
+      const refresh = () => usePartaSignalStore.getState().requestRefresh(payload ?? undefined);
+      if (answered) void answered.then(refresh);
+      else refresh();
     };
     // A tour reminder opens its plan; a plan deleted since falls back to the list.
     const navigateToTour = (planId: string | null) =>
@@ -334,9 +341,10 @@ export default function RootLayout() {
     // Parta badge, so it reacts without waiting for a background→foreground cycle
     // or a Parta focus (§D1). Request/accept pushes also reload an already-visible
     // Parta screen; the next dashboard/live fetch reconciles the counts.
-    const subscription = subscribeFriendPushReceived((kind) => {
+    void registerInvitationActions();
+    const subscription = subscribeFriendPushReceived((kind, activityId, chat) => {
       const signal = usePartaSignalStore.getState();
-      signal.bumpFromPush(kind);
+      signal.bumpFromPush(kind, activityId, chat);
       if (kind === 'friend_request' || kind === 'friend_accepted') {
         signal.requestRefresh();
       }

@@ -15,6 +15,7 @@ from .models import (
     ContentReport,
     DrinkLog,
     FeedbackReport,
+    FriendActivityMessage,
     Friendship,
     PublishedNight,
     PublishedNightComment,
@@ -125,6 +126,14 @@ def remove_comment(report: ContentReport) -> bool:
     return True
 
 
+def remove_message(report: ContentReport) -> bool:
+    FriendActivityMessage.objects.filter(
+        public_id=report.target_snapshot.get("message_id"), is_removed=False
+    ).update(is_removed=True)
+    _settle(report, ContentReport.Status.ACTIONED)
+    return True
+
+
 def remove_night(report: ContentReport) -> bool:
     PublishedNight.objects.filter(public_id=report.target_snapshot.get("night_id")).update(
         is_removed=True, updated_at=timezone.now()
@@ -163,6 +172,7 @@ REPORT_ACTIONS = {
     "clear_avatar": (clear_avatar, "Profilová fotka je smazaná."),
     "clear_nickname": (clear_nickname, "Přezdívka je smazaná."),
     "remove_comment": (remove_comment, "Komentář je skrytý."),
+    "remove_message": (remove_message, "Zpráva je skrytá."),
     "remove_night": (remove_night, "Večer je skrytý."),
     "hide_tour": (hide_tour, "Túra je skrytá."),
 }
@@ -187,6 +197,10 @@ def _report_item(report: ContentReport) -> Item:
         title = f"Komentář od {author}"
         quote = (snap.get("comment") or {}).get("body", "")
         actions.append(Action("remove_comment", "Skrýt komentář", "danger"))
+    elif snap.get("message_id"):
+        title = f"Zpráva v domluvě od {author}"
+        quote = (snap.get("message") or {}).get("body", "")
+        actions.append(Action("remove_message", "Skrýt zprávu", "danger"))
     elif snap.get("tour_publication_id"):
         title = f"Túra „{snap.get('title', '')}“ od {author}"
         actions.append(Action("hide_tour", "Skrýt túru", "danger"))

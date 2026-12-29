@@ -40,9 +40,9 @@ const TAB_TELEMETRY_TARGETS: Record<string, UiInteractionTarget> = {
   parta: 'tab_friends',
 };
 
-/** Waiting friend requests as a number (9+ from ten), otherwise an empty dot for news or a friend out now. */
-export function partaBadge(pendingRequests: number, unread: number, liveNow: boolean): string | null {
-  if (pendingRequests > 0) return pendingRequests > 9 ? '9+' : String(pendingRequests);
+/** Waiting friend requests and new messages as a number (9+ from ten), otherwise an empty dot for news or a friend out now. */
+export function partaBadge(waiting: number, unread: number, liveNow: boolean): string | null {
+  if (waiting > 0) return waiting > 9 ? '9+' : String(waiting);
   return unread > 0 || liveNow ? '' : null;
 }
 
@@ -52,9 +52,9 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const rail = useRailSide();
   const { book, foldX, width } = useBook();
   const current = state.routes[state.index]?.name;
-  const pendingRequests = usePartaSignalStore((st) => st.pendingRequests);
+  const waiting = usePartaSignalStore((st) => st.pendingRequests + st.unreadMessages);
   const kompasView = useSettingsStore((st) => st.kompasView);
-  const partaBadgeText = usePartaSignalStore((st) => partaBadge(st.pendingRequests, st.unread, st.liveNow));
+  const partaBadgeText = usePartaSignalStore((st) => partaBadge(st.pendingRequests + st.unreadMessages, st.unread, st.liveNow));
 
   const go = (name: string) => {
     const route = state.routes.find((r) => r.name === name);
@@ -80,7 +80,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
         haptic
         onPress={() => press(name)}
         accessibilityRole="tab"
-        accessibilityLabel={name === 'parta' && pendingRequests > 0 ? t.nv.parta.tabBadgeA11y(pendingRequests) : label}
+        accessibilityLabel={name === 'parta' && waiting > 0 ? t.nv.parta.tabBadgeA11y(waiting) : label}
         accessibilityState={{ selected: on }}
         style={[s.fill, s.center, { borderRadius: 27, gap: 3, alignSelf: 'stretch' }, vertical && { paddingHorizontal: 2 }]}
       >

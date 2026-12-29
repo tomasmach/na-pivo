@@ -45,6 +45,7 @@ const SHEETS = [
   'tour-prizvat',
   'tour-cinknout',
   'cinknout',
+  'odpoved',
   'tour-ukoncit',
   'odznak',
   'novy-level',

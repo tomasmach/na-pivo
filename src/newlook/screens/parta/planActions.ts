@@ -1,14 +1,15 @@
 import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 
+import { generateUuidV4 } from '@/data/account';
 import {
-  clearActivityResponse,
   endFriendPubActivity,
   respondToActivity,
   type ActivityResponseKind,
   type FriendProfile,
 } from '@/data/friendsClient';
 import { enqueueFriendOp, isRetriableFriendError } from '@/data/friendsQueue';
+import { snapshotGeneration } from '@/data/friendsSnapshot';
 import type { PartaPlan } from '@/data/partaPlansClient';
 import { t } from '@/i18n';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -69,20 +70,34 @@ export async function addPlanToCalendar(plan: PartaPlan): Promise<'saved' | 'clo
   }
 }
 
-/** RSVP with the old app's offline contract: optimistic, queued when there is no signal. */
-export async function respondToPlan(plan: PartaPlan, response: ActivityResponseKind | null): Promise<boolean> {
+/**
+ * Answers a ping or plan, with an optional message for its Domluva. Without a signal both wait
+ * in the queue; the message keeps its client id, so a request that did get through adds no copy.
+ */
+export async function respondToPlan(plan: Pick<PartaPlan, 'id' | 'myResponse'>, response: ActivityResponseKind, message = ''): Promise<'sent' | 'queued' | 'refused'> {
   const store = usePartaStore.getState();
-  const previous = plan.myResponse;
   store.setMyResponse(plan.id, response);
-  const result = response ? await respondToActivity(plan.id, response) : await clearActivityResponse(plan.id);
-  if (result.ok) return true;
+  const clientId = generateUuidV4();
+  const generation = snapshotGeneration();
+  const result = await respondToActivity(plan.id, response, message ? { clientId, body: message } : undefined);
+  if (result.ok) return 'sent';
+  // Signed out meanwhile: neither the answer nor the message belongs to the next account.
+  if (generation !== snapshotGeneration()) return 'refused';
   if (isRetriableFriendError(result)) {
-    await enqueueFriendOp(response ? { op: 'rsvp', activityId: plan.id, response } : { op: 'rsvp-clear', activityId: plan.id });
-    return true;
+    await enqueueFriendOp({ op: 'rsvp', activityId: plan.id, response });
+    if (message) await enqueueFriendOp({ op: 'talk-message', activityId: plan.id, clientId, body: message, at: new Date().toISOString() });
+    return 'queued';
   }
-  store.setMyResponse(plan.id, previous);
+  store.setMyResponse(plan.id, plan.myResponse);
   toast({ kind: 'error', title: result.detail, icon: 'circle-alert' });
-  return false;
+  return 'refused';
+}
+
+/** Jdu / Možná / Nemůžu tapped under a push, before any ticket is on screen. */
+export async function answerFromPush(activityId: string, response: ActivityResponseKind): Promise<void> {
+  const previous = usePartaStore.getState().plans?.find((plan) => plan.id === activityId)?.myResponse ?? null;
+  const outcome = await respondToPlan({ id: activityId, myResponse: previous }, response);
+  if (outcome === 'queued') toast({ kind: 'offline', title: t.nv.parta.answerQueued, icon: 'cloud-off' });
 }
 
 /** Ends my own pub ping after a confirm; without signal the end waits in the friends queue. */

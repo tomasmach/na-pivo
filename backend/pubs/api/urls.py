@@ -34,6 +34,7 @@ from .community_event_views import (
 )
 from .label_scan_views import BeerLabelScanView
 from .ops_views import OpsLiveView
+from .parta_chat import PartaChatMessageView, PartaChatView
 from .parta_views import (
     FriendCheerView,
     FriendPingView,
@@ -534,6 +535,16 @@ urlpatterns = [
         "friends/pub-activity/<uuid:activity_id>/checkin",
         PartaHomeCheckinView.as_view(),
         name="friends-activity-checkin",
+    ),
+    path(
+        "friends/pub-activity/<uuid:activity_id>/messages",
+        PartaChatView.as_view(),
+        name="friends-activity-messages",
+    ),
+    path(
+        "friends/messages/<uuid:message_id>",
+        PartaChatMessageView.as_view(),
+        name="friends-activity-message",
     ),
     path("friends/<uuid:account_id>/ping", FriendPingView.as_view(), name="friend-ping"),
     path("friends/<uuid:account_id>/cheer", FriendCheerView.as_view(), name="friend-cheer"),

@@ -7,6 +7,7 @@ export type DetailRoute =
   | 'pivo'
   | 'kamos'
   | 'plan'
+  | 'domluva'
   | 'vecer'
   | 'profil'
   | 'nastaveni'
@@ -24,7 +25,7 @@ export type DetailRoute =
   | 'zebricek-party';
 
 /** Pages that stand for a route with an id in its path. */
-const WITH_ID: ReadonlySet<DetailRoute> = new Set(['hospoda', 'pivo', 'kamos', 'plan', 'vecer']);
+const WITH_ID: ReadonlySet<DetailRoute> = new Set(['hospoda', 'pivo', 'kamos', 'plan', 'domluva', 'vecer']);
 
 export interface DetailPage {
   key: string;

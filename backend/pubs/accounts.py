@@ -95,6 +95,8 @@ from pubs.models import (
     EmailCredential,
     FeedbackReport,
     Follow,
+    FriendActivityChatState,
+    FriendActivityMessage,
     FriendActivityReaction,
     FriendActivityResponse,
     FriendBlock,
@@ -1933,6 +1935,7 @@ def _merge_friend_activity_tree(
         FriendPubActivityRecipient,
         FriendActivityResponse,
         FriendActivityReaction,
+        FriendActivityChatState,
     ):
         _move_parent_rows(
             model,
@@ -1948,6 +1951,7 @@ def _merge_friend_activity_tree(
         target_parent=target_activity,
         unique_fields=("device_hash",),
     )
+    FriendActivityMessage.objects.filter(activity=source_activity).update(activity=target_activity)
     FriendNotification.objects.filter(activity=source_activity).update(activity=target_activity)
     source_activity.delete()
 
@@ -2552,6 +2556,7 @@ def _merge_anonymous_account(source: Account | None, target: Account) -> None:
         FriendPubActivityRecipient,
         FriendActivityResponse,
         FriendActivityReaction,
+        FriendActivityChatState,
     ):
         _delete_or_move_account_rows(
             model,
@@ -2559,6 +2564,9 @@ def _merge_anonymous_account(source: Account | None, target: Account) -> None:
             target=target,
             unique_fields=("activity_id",),
         )
+    _delete_or_move_account_rows(
+        FriendActivityMessage, source=source, target=target, unique_fields=("client_id",)
+    )
     FriendPubActivityRecipient.objects.filter(account=target, activity__account=target).delete()
     FriendActivityResponse.objects.filter(account=target, activity__account=target).delete()
     FriendActivityReaction.objects.filter(account=target, activity__account=target).delete()

@@ -149,6 +149,10 @@ Tohle už jednou bylo a bylo zabito, spolu s glow, smyčkami a ukazateli výše:
   chybějící ceny nejsou nula.
 - **Žebříček party** řadí mě a přijaté kamarády podle piv, hospod a mapování. Kdo
   pití nesdílí, je v něm bez čísel a bez pořadí.
+- **Domluva** je jedna na cinknutí nebo plán a čtou ji všichni pozvaní, i když spolu
+  v partě nejsou. Kdo odpověděl Možná nebo Nemůžu, ví dál jen hostitel. Končí
+  s cinknutím a cinknutí z jiné hospody začíná novou. Číslo u Party počítá nové zprávy
+  a žádosti, ostatní novinky jsou jen tečka.
 - **iPhone Duo** (`src/newlook/duo/`): navigace a akce stránky stojí ve sloupci
   u hodin, kniha dělí tab v ohybu na obrazovku a její dvojče. Pravá půlka je tichá:
   jantarové tlačítko je v ní šedé, výběr vlevo nese `C.yellowSoft`.

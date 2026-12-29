@@ -3,7 +3,9 @@ import { create } from 'zustand';
 import {
   fetchFriendsDashboard,
   markFriendNotificationsRead,
+  type ActivityChat,
   type ActivityResponseKind,
+  type FriendPubActivity,
   type FriendsDashboard,
 } from '@/data/friendsClient';
 import {
@@ -13,7 +15,7 @@ import {
   savePartaPlansSnapshot,
   snapshotGeneration,
 } from '@/data/friendsSnapshot';
-import { fetchPartaPlans, fetchPartaPulse, type PartaPlan } from '@/data/partaPlansClient';
+import { fetchPartaPlans, fetchPartaPulse, type PartaPlan, type PartaPulse } from '@/data/partaPlansClient';
 import type { CommunityEventsDashboard } from '@/data/communityEventsClient';
 import { usePartaSignalStore } from '@/stores/partaSignalStore';
 
@@ -34,6 +36,10 @@ type PartaState = {
   reload: () => Promise<void>;
   /** Keeps an open Parta current with one small request; loads everything when something new arrived or every few minutes. */
   refresh: () => Promise<void>;
+  /** Brings pings, plans and their talks up to date without counting as a visit to Parta, which would clear its dot. */
+  refreshTalks: () => Promise<void>;
+  /** Changes the talk on a card wherever the ping or plan is kept. */
+  patchChat: (activityId: string, patch: Partial<ActivityChat>) => void;
   setDashboard: (fn: (d: FriendsDashboard) => FriendsDashboard) => void;
   upsertPlan: (plan: PartaPlan) => void;
   removePlan: (id: string) => void;
@@ -100,6 +106,7 @@ export const usePartaStore = create<PartaState>((set, get) => ({
         usePartaSignalStore.getState().setSignal({
           pendingRequests: dashboard.incomingRequests.length,
           unread: 0,
+          unreadMessages: unreadMessages(plans ? get().plans : [...dashboard.activeFriends, ...(dashboard.myActiveActivity ? [dashboard.myActiveActivity] : [])]),
           liveNow: dashboard.presence.length > 0 || dashboard.activeFriends.length > 0 || dashboard.myActiveActivity != null,
         });
       }
@@ -125,6 +132,29 @@ export const usePartaStore = create<PartaState>((set, get) => ({
       });
     return pulseInFlight.then(() => (needsLoad ? get().load() : undefined));
   },
+  refreshTalks: async () => {
+    const generation = snapshotGeneration();
+    const pulse = await fetchPartaPulse();
+    if (!pulse || generation !== snapshotGeneration() || generation !== get().generation) return;
+    mergePulse(pulse, generation);
+    const signal = usePartaSignalStore.getState();
+    signal.setSignal({
+      pendingRequests: pulse.live.incomingCount,
+      unread: pulse.live.unreadCount,
+      unreadMessages: pulse.live.unreadMessages,
+      liveNow: signal.liveNow,
+    });
+  },
+  patchChat: (activityId, patch) => {
+    const apply = <T extends FriendPubActivity>(row: T): T => (row.id === activityId && row.chat ? { ...row, chat: { ...row.chat, ...patch } } : row);
+    const { dashboard, plans } = get();
+    set({
+      plans: plans ? plans.map(apply) : plans,
+      dashboard: dashboard
+        ? { ...dashboard, activeFriends: dashboard.activeFriends.map(apply), myActiveActivity: dashboard.myActiveActivity ? apply(dashboard.myActiveActivity) : null }
+        : dashboard,
+    });
+  },
   setDashboard: (fn) => {
     const current = get().dashboard;
     if (current) set({ dashboard: fn(current) });
@@ -146,6 +176,31 @@ export const usePartaStore = create<PartaState>((set, get) => ({
   setMeetups: (meetups) => set({ meetups }),
 }));
 
+/** New messages in the talks I follow; the server counts them by the same rule for the tab number. */
+export function unreadMessages(rows: readonly FriendPubActivity[] | null): number {
+  return (rows ?? []).reduce((sum, row) => sum + (row.chat && !row.chat.muted && row.myResponse !== 'cant' ? row.chat.unread : 0), 0);
+}
+
+function mergePulse({ live, plans }: PartaPulse, generation: number): void {
+  const { dashboard } = usePartaStore.getState();
+  if (!dashboard || !plans) return;
+  const next = {
+    ...dashboard,
+    activeFriends: live.activeFriends,
+    myActiveActivity: live.myActiveActivity,
+    presence: live.presence,
+    myPresence: live.myPresence,
+    homePresence: live.homePresence,
+  };
+  const pings = livePingPlans(next, plans);
+  void saveFriendsDashboardSnapshot(next, generation);
+  usePartaStore.setState({
+    dashboard: next,
+    plans: [...plans, ...pings].sort(byPlanTime),
+    pingIds: pings.map((ping) => ping.id),
+  });
+}
+
 /** `'load'` when the pulse saw something only the full load can show. */
 async function applyPulse(): Promise<'applied' | 'load' | 'skipped'> {
   const generation = snapshotGeneration();
@@ -162,25 +217,12 @@ async function applyPulse(): Promise<'applied' | 'load' | 'skipped'> {
   lastPulseUnread = live.unreadCount;
   // A request or notification (an accepted request, a new plan, a "going" answer) changes lists only the full load has.
   if (!dashboard || !plans || unreadMoved || live.incomingCount !== dashboard.incomingRequests.length) return 'load';
-  const next = {
-    ...dashboard,
-    activeFriends: live.activeFriends,
-    myActiveActivity: live.myActiveActivity,
-    presence: live.presence,
-    myPresence: live.myPresence,
-    homePresence: live.homePresence,
-  };
-  const pings = livePingPlans(next, plans);
-  void saveFriendsDashboardSnapshot(next, generation);
-  usePartaStore.setState({
-    dashboard: next,
-    plans: [...plans, ...pings].sort(byPlanTime),
-    pingIds: pings.map((ping) => ping.id),
-    failed: false,
-  });
+  mergePulse(pulse, generation);
+  usePartaStore.setState({ failed: false });
   usePartaSignalStore.getState().setSignal({
     pendingRequests: live.incomingCount,
     unread: 0,
+    unreadMessages: live.unreadMessages,
     liveNow: live.presence.length > 0 || live.activeFriends.length > 0 || live.myActiveActivity != null,
   });
   return 'applied';

@@ -12,6 +12,7 @@ import { DURATION } from '@/newlook/motion';
 import { PubScreen } from '@/newlook/screens/kompas/PubScreen';
 import { KamosScreen, PivoUNekohoScreen, PlanScreen, ZebrickyScreen } from '@/newlook/screens/parta/PartaFlows';
 import { PartyBoardScreen } from '@/newlook/screens/parta/PartyBoard';
+import { TalkScreen } from '@/newlook/screens/parta/Talk';
 import { BeerScreen } from '@/newlook/screens/piva/BeerScreen';
 import { MojeHospodyScreen } from '@/newlook/screens/kompas/AddPubScreens';
 import { HlidanaPivaScreen } from '@/newlook/screens/piva/HlidanaPivaScreen';
@@ -32,6 +33,7 @@ registerDetailScreens({
   pivo: BeerScreen,
   kamos: KamosScreen,
   plan: PlanScreen,
+  domluva: TalkScreen,
   vecer: EveningDetailScreen,
   profil: ProfilScreen,
   nastaveni: NastaveniScreen,

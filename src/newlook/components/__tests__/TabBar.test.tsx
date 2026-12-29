@@ -60,11 +60,11 @@ describe('partaBadge', () => {
 
 describe('TabBar Parta badge', () => {
   afterEach(() => {
-    act(() => usePartaSignalStore.getState().setSignal({ pendingRequests: 0, unread: 0, liveNow: false }));
+    act(() => usePartaSignalStore.getState().setSignal({ pendingRequests: 0, unread: 0, unreadMessages: 0, liveNow: false }));
   });
 
   it('shows waiting requests on the tab and in its label, and drops them once handled', () => {
-    act(() => usePartaSignalStore.getState().setSignal({ pendingRequests: 2, unread: 0, liveNow: true }));
+    act(() => usePartaSignalStore.getState().setSignal({ pendingRequests: 2, unread: 0, unreadMessages: 0, liveNow: true }));
     let renderer: any;
     act(() => {
       renderer = TestRenderer.create(<TabBar {...(props as any)} />);
@@ -72,12 +72,12 @@ describe('TabBar Parta badge', () => {
     expect(badgeText(renderer)).toBe('2');
     expect(partaTab(renderer).props.accessibilityLabel).toBe(t.nv.parta.tabBadgeA11y(2));
 
-    act(() => usePartaSignalStore.getState().setSignal({ pendingRequests: 0, unread: 0, liveNow: true }));
+    act(() => usePartaSignalStore.getState().setSignal({ pendingRequests: 0, unread: 0, unreadMessages: 0, liveNow: true }));
     expect(badgeText(renderer)).toBeNull();
     expect(dots(renderer)).toHaveLength(1);
     expect(partaTab(renderer).props.accessibilityLabel).toBe(t.nv.common.tabParta);
 
-    act(() => usePartaSignalStore.getState().setSignal({ pendingRequests: 0, unread: 0, liveNow: false }));
+    act(() => usePartaSignalStore.getState().setSignal({ pendingRequests: 0, unread: 0, unreadMessages: 0, liveNow: false }));
     expect(dots(renderer)).toHaveLength(0);
   });
 });

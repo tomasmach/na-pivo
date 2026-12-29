@@ -404,16 +404,18 @@ class ContentReportRequestSerializer(serializers.Serializer):
     comment_id = serializers.UUIDField(required=False, allow_null=True)
     # Additive (Piva tab): report one beer review (a check-in the reporter can see).
     checkin_id = serializers.UUIDField(required=False, allow_null=True)
+    # Additive (Domluva): report one message of a ping or plan the reporter can see.
+    message_id = serializers.UUIDField(required=False, allow_null=True)
 
     def validate(self, attrs: dict) -> dict:
         targets = [
             key
-            for key in ("photo_id", "night_id", "comment_id", "checkin_id")
+            for key in ("photo_id", "night_id", "comment_id", "checkin_id", "message_id")
             if attrs.get(key) is not None
         ]
         if len(targets) > 1:
             raise serializers.ValidationError(
-                "Report only one target: photo, night, comment or review."
+                "Report only one target: photo, night, comment, review or message."
             )
         return attrs
 
@@ -1155,6 +1157,30 @@ class FriendActivityResponseSerializer(serializers.Serializer):
     """Request body for POST /v1/friends/pub-activity/<id>/respond (input only)."""
 
     response = serializers.ChoiceField(choices=FriendActivityResponse.Response.choices)
+    # An answer can carry a message for the Domluva; released apps send neither field.
+    message = serializers.CharField(
+        max_length=300, required=False, allow_blank=True, default="", trim_whitespace=True
+    )
+    message_client_id = serializers.UUIDField(required=False)
+
+    def validate(self, attrs: dict) -> dict:
+        if attrs.get("message") and not attrs.get("message_client_id"):
+            raise serializers.ValidationError({"message_client_id": "Required with a message."})
+        return attrs
+
+
+class FriendActivityMessageRequestSerializer(serializers.Serializer):
+    """Request body for POST /v1/friends/pub-activity/<id>/messages."""
+
+    client_id = serializers.UUIDField()
+    body = serializers.CharField(max_length=300, trim_whitespace=True)
+
+
+class FriendActivityChatPatchSerializer(serializers.Serializer):
+    """Request body for PATCH /v1/friends/pub-activity/<id>/messages."""
+
+    read_message_id = serializers.UUIDField(required=False)
+    muted = serializers.BooleanField(required=False)
 
 
 class FriendActivityReactionSerializer(serializers.Serializer):
@@ -2169,6 +2195,7 @@ class FriendPubActivitySerializer(serializers.ModelSerializer):
     my_response = serializers.SerializerMethodField()
     reactions = serializers.SerializerMethodField()
     my_reaction = serializers.SerializerMethodField()
+    chat = serializers.SerializerMethodField()
 
     class Meta:
         model = FriendPubActivity
@@ -2189,10 +2216,34 @@ class FriendPubActivitySerializer(serializers.ModelSerializer):
             "my_response",
             "reactions",
             "my_reaction",
+            "chat",
             "created_at",
             "updated_at",
         ]
         read_only_fields = fields
+
+    def get_chat(self, obj: FriendPubActivity) -> dict | None:
+        """The last message and my unread count, or null while nobody wrote."""
+        account = self.context.get("account")
+        if account is None:
+            return None
+        from .parta_chat import chat_summaries
+
+        summary = chat_summaries(account).get(obj.pk)
+        if summary is None:
+            return None
+        last = summary["last"]
+        return {
+            "count": summary["count"],
+            "unread": summary["unread"],
+            "muted": summary["muted"],
+            "last": {
+                "account": FriendProfileSerializer(last.account, context=self.context).data,
+                "is_mine": last.account_id == account.pk,
+                "body": last.body,
+                "created_at": serializers.DateTimeField().to_representation(last.created_at),
+            },
+        }
 
     def get_responses(self, obj: FriendPubActivity) -> dict:
         # Counts + GOING profiles computed in-Python over the prefetched rows so
