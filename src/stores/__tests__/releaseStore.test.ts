@@ -202,7 +202,7 @@ describe('bundled release note', () => {
   function mockBundledNote() {
     jest.doMock('../../data/localReleaseNote', () => ({
       localReleaseNote: (version: string) =>
-        version === CURRENT_VERSION ? { version, title: '', items: [], pager: true } : null,
+        version === CURRENT_VERSION ? { version, title: '', items: [] } : null,
     }));
   }
 
@@ -216,7 +216,7 @@ describe('bundled release note', () => {
     await useReleaseStore.getState().checkForUpdate();
 
     const state = useReleaseStore.getState();
-    expect(state.pendingNote).toEqual({ version: CURRENT_VERSION, title: '', items: [], pager: true });
+    expect(state.pendingNote).toEqual({ version: CURRENT_VERSION, title: '', items: [] });
     expect(state.lastSeenVersion).toBe('2.0.0');
     expect(fetchSpy).not.toHaveBeenCalled();
 
